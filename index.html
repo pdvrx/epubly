@@ -80,6 +80,8 @@
 
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
+html { overflow-x: hidden; }
+
 body {
   font-family: var(--font-sans);
   background: var(--bg);
@@ -90,6 +92,8 @@ body {
   font-size: 14px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  width: 100%;
 }
 
 header {
@@ -408,22 +412,45 @@ main.has-file #uploadZone { display: none; }
 .options-section { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1.5px solid var(--border); }
 .options-section-title {
   font-family: var(--font-mono);
-  font-size: .7rem;
-  font-weight: 600;
+  font-size: .76rem;
+  font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--text);
-  margin-bottom: .85rem;
+  color: inherit;
+  margin-bottom: 0;
 }
 .options-section-title::before { content: "\25AA  "; color: var(--accent); }
+/* Botão que abre "Opções de extração" — antes era só um texto pequeno sem
+   contorno, fácil de confundir com um rótulo estático e passar batido.
+   Agora tem cara de botão (borda, fundo, sombra) igual ao resto da UI
+   brutalista do site, pra deixar claro que dá pra clicar e tem mais coisa
+   configurável ali dentro. */
 .options-toggle {
   display: flex;
   align-items: center;
+  gap: .5rem;
   width: 100%;
-  background: none;
-  border: none;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 0;
+  padding: .85rem 1rem;
+  margin-bottom: 0;
   cursor: pointer;
-  padding: 0;
+  box-shadow: var(--shadow-hard);
+  transition: transform .1s ease, box-shadow .1s ease, background .12s ease, color .12s ease;
+}
+.options-toggle:hover, .options-toggle:focus-visible {
+  background: var(--text);
+  color: var(--bg);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.options-toggle:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--accent); }
+.options-section.open .options-toggle {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 2px 2px 0 var(--accent);
 }
 .options-chevron {
   margin-left: auto;
@@ -431,11 +458,12 @@ main.has-file #uploadZone { display: none; }
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 6px solid var(--text);
+  border-top: 6px solid currentColor;
+  flex-shrink: 0;
   transition: transform .2s ease;
 }
 .options-section.open .options-chevron { transform: rotate(180deg); }
-.options-collapse { display: none; }
+.options-collapse { display: none; margin-top: 1rem; }
 .options-section.open .options-collapse { display: block; }
 .options-grid {
   display: grid;
@@ -490,6 +518,7 @@ main.has-file #uploadZone { display: none; }
   visibility: hidden;
   opacity: 0;
   width: 240px;
+  width: min(240px, calc(100vw - 2.5rem));
   background: var(--text);
   border: 1.5px solid var(--border);
   color: var(--bg);
@@ -975,6 +1004,7 @@ footer { position: relative; z-index: 1; }
 }
 .koreader-ip-input-wrap input {
   flex: 1;
+  min-width: 0;
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: 0;
@@ -1120,8 +1150,10 @@ footer { position: relative; z-index: 1; }
   header { padding: 0 1rem; height: 56px; }
   .logo { font-size: 1.1rem; }
   .nav-label { display: none; }
-  .nav-btn { padding: 0 .6rem; }
-  .btn-donate { font-size: .68rem; padding: 0 .75rem; }
+  .header-right { gap: .35rem; }
+  .nav-btn { padding: 0 .55rem; }
+  .lang-globe { padding: 0 .55rem; }
+  .btn-donate { font-size: .68rem; padding: 0 .75rem; margin-left: 0; }
   main { padding: 2.25rem 1rem; }
   .hero h1 { font-size: 1.9rem; }
   #uploadZone { padding: 2rem 1rem; }
@@ -1129,6 +1161,22 @@ footer { position: relative; z-index: 1; }
   .options-grid { grid-template-columns: 1fr; }
   .card { padding: 1.25rem 1rem; }
   .btn-download, .btn-secondary { width: 100%; }
+  .modal-overlay { padding: .75rem; }
+  .modal-header { padding: 1.25rem 1.25rem 0; }
+  .modal-body { padding: 0 1.25rem 1.25rem; }
+  .koreader-ip-input-wrap { flex-direction: column; }
+  .koreader-ip-input-wrap button { width: 100%; justify-content: center; }
+}
+
+/* Telas bem estreitas (~320-400px): o header ainda aperta com 4 botões-ícone
+   + seletor de idioma + CTA de doação, então tira a palavra "Epubly" (o ícone
+   sozinho já identifica a marca) e enxuga os espaçamentos ao máximo. */
+@media (max-width: 400px) {
+  .logo-text { display: none; }
+  .header-right { gap: .25rem; }
+  .nav-btn { padding: 0 .45rem; }
+  .lang-globe { padding: 0 .45rem; }
+  .btn-donate { padding: 0 .6rem; font-size: .65rem; }
 }
 
 /* === Masthead === */
@@ -1316,6 +1364,13 @@ main.has-file .stage-2, main.has-file .stage-3 { display: flex; }
   line-height: 1.5;
 }
 .result-next strong { color: var(--text); }
+
+/* === QR code do PIX: nunca deixa a imagem gerada pela lib estourar a
+   largura do modal em telas estreitas === */
+#qrcode-wrap { max-width: 100%; }
+#qrcode-container { max-width: 100%; box-sizing: border-box; }
+#qrcode { max-width: 100%; }
+#qrcode img, #qrcode canvas, #qrcode table { max-width: 100%; height: auto; }
 </style>
 </head>
 <body>
@@ -1323,7 +1378,7 @@ main.has-file .stage-2, main.has-file .stage-3 { display: flex; }
 <header>
   <div class="logo">
     <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true" style="margin-right:5px;flex-shrink:0"><rect x="2.2" y="5.4" width="13" height="16.4" fill="#fff" stroke="currentColor" stroke-width="1.7"/><rect x="9.3" y="3" width="13.5" height="16.4" fill="currentColor"/><rect x="11.8" y="6.7" width="8.4" height="1.6" fill="#fff"/><rect x="11.8" y="9.7" width="8.4" height="1.6" fill="#fff"/><rect x="11.8" y="12.7" width="5.4" height="1.6" fill="#2B2BF0"/></svg>
-    Epubly
+    <span class="logo-text">Epubly</span>
   </div>
   <div class="header-right">
     <button class="nav-btn" id="aboutBtn" type="button">
@@ -1428,7 +1483,7 @@ main.has-file .stage-2, main.has-file .stage-3 { display: flex; }
       <div class="options-collapse" id="optionsCollapse">
       <div class="options-grid">
         <label class="option-card">
-          <label class="toggle"><input type="checkbox" id="splitDouble" checked><span class="toggle-slider"></span></label>
+          <label class="toggle"><input type="checkbox" id="splitDouble"><span class="toggle-slider"></span></label>
           <span class="option-text"><span class="option-title" data-i18n="splitDouble">Separar páginas duplas</span><span class="option-desc" data-i18n="splitDoubleDesc">Divide spreads escaneados em páginas simples</span></span>
         </label>
         <label class="option-card">
@@ -2292,7 +2347,7 @@ $('processBtn').addEventListener('click', async function () {
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
-        results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, selectedPages, function(i, t) {
+        results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, cleanText, selectedPages, function(i, t) {
           setProgress(10 + (i / t) * 78, 'Extraindo página ' + i + '/' + t + '...');
         });
         pageImages = [];
@@ -2307,7 +2362,7 @@ $('processBtn').addEventListener('click', async function () {
           addLog(results.length + ' páginas extraídas', 'ok');
         } catch (workerErr) {
           addLog('Worker indisponível — fallback local…', 'warn');
-          results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, selectedPages, function(i, t) {
+          results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, cleanText, selectedPages, function(i, t) {
             setProgress(10 + (i / t) * 78, 'Extraindo página ' + i + '/' + t + '...');
           });
           pageImages = [];
@@ -3751,8 +3806,15 @@ async function extractWithWorker(file, selectedPages, onProgress) {
 }
 
 // ── Extract digital text (fallback local) ─────────────────────────────────────
-async function extractDigitalText(doc, splitDouble, twoColumns, selectedPages, onProgress) {
+async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selectedPages, onProgress) {
   var results = [];
+  // Aplica a união de palavras hifenizadas em fim de linha (opção "Corrigir
+  // hifenizações"). Faltava aqui: essa função só cuidava do texto no branch
+  // de fallback (coluna única simples), mas o caminho principal — páginas
+  // classificadas em blocos via classifyBlocksFromLines/blocksToText, usado
+  // para os artigos acadêmicos em duas colunas — nunca passava pela limpeza,
+  // então a opção não tinha efeito nenhum nesse caso (o mais comum).
+  var _fixHyphens = function(s) { return cleanText ? fixHyphensStr(s) : s; };
   var total = doc.numPages;
   var selected = [];
   for (var i = 1; i <= total; i++) {
@@ -3917,17 +3979,17 @@ async function extractDigitalText(doc, splitDouble, twoColumns, selectedPages, o
           addLog('p.' + (idx + 1) + ': 2 colunas, ' + leftBlocks.length + '+' + rightBlocks.length + ' blocos (L=' + colSplit.left.length + ' R=' + colSplit.right.length + ' linhas)', 'ok');
         }
         var _allBlocks = leftBlocks.concat(rightBlocks);
-        var _text2 = blocksToText(_allBlocks);
+        var _text2 = _fixHyphens(blocksToText(_allBlocks));
         results.push({ text: _text2, pageNum: pageNum, side: null, dataUrl: null, tableRegions: (leftBlocks._tableRegions || []).concat(rightBlocks._tableRegions || []) });
       } else {
         // Página marcada como 2-col no documento mas esta página específica
         // não tem separação clara -> trata como coluna única.
         var _blocksSingle = classifyBlocksFromLines(allLines, vp, idx === 0, _runHeader, idx === 0, _inReferencesState);
         _inReferencesState = _blocksSingle._inReferences || _inReferencesState;
-        results.push({ text: blocksToText(_blocksSingle), pageNum: pageNum, side: null, dataUrl: null, tableRegions: _blocksSingle._tableRegions });
+        results.push({ text: _fixHyphens(blocksToText(_blocksSingle)), pageNum: pageNum, side: null, dataUrl: null, tableRegions: _blocksSingle._tableRegions });
       }
     } else {
-      var cleaned = stripMarkers(fixHyphensStr(_pageItemsToText(tc.items)));
+      var cleaned = stripMarkers(_fixHyphens(_pageItemsToText(tc.items)));
       results.push({ text: cleaned, pageNum, side: null, dataUrl: null });
     }
   }
