@@ -43,6 +43,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0D0E0C">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Raw light surfaces */
@@ -1371,186 +1374,213 @@ main.has-file .stage-2, main.has-file .stage-3 { display: flex; }
 #qrcode-container { max-width: 100%; box-sizing: border-box; }
 #qrcode { max-width: 100%; }
 #qrcode img, #qrcode canvas, #qrcode table { max-width: 100%; height: auto; }
+
+/* ═════ EPUBLY — tela de e-ink: papel cinza-esverdeado, tinta preta, pontilhado, inversão no lugar de transição ═════ */
+:root{--paper:#DCDFD4;--screen:#ECEEE6;--ink:#0D0E0C;--gr:#3A3D37;--mist:#A7AB9F;--flag:#D2331F;
+--bg:#ECEEE6;--surface:#ECEEE6;--surface2:#ECEEE6;--surface-alt:#DCDFD4;--surface-hover:#DCDFD4;--inset:#DCDFD4;--border:#0D0E0C;--border-soft:#A7AB9F;--border-lit:#A7AB9F;--border-hover:#0D0E0C;--text:#0D0E0C;--text-muted:#3A3D37;--text-dim:#6B6F66;--accent:#0D0E0C;--accent-hover:#3A3D37;--accent-soft:#DCDFD4;--radius:2px;--radius-lg:4px;--font-sans:'Atkinson Hyperlegible',system-ui,sans-serif;--font-display:'Archivo',system-ui,sans-serif}
+body.ep{margin:0;padding:0;background:var(--screen);color:var(--ink);font:400 1rem/1.55 var(--font-sans);-webkit-font-smoothing:antialiased}
+.ep *{box-sizing:border-box}
+.ep button{font:inherit;color:inherit}
+.ep :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ep-side :focus-visible{outline-color:var(--screen)}
+.ep-shell{display:grid;grid-template-columns:minmax(340px,38%) minmax(0,1fr);min-height:100vh}
+.ep-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:space-between;background:var(--ink);color:var(--screen);overflow:hidden}
+.ep-brand{position:relative;padding:clamp(24px,3vw,44px)}
+.ep-brand::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(236,238,230,.32) 1px,transparent 1.5px) 0 0/7px 7px;-webkit-mask:linear-gradient(160deg,#000 0,transparent 64%);mask:linear-gradient(160deg,#000 0,transparent 64%)}
+.ep-mark{position:relative;margin:0 0 clamp(20px,4vh,44px);font:800 clamp(4.4rem,12.4vw,10.2rem)/.78 var(--font-display);font-stretch:62%;font-variation-settings:"wdth" 62;letter-spacing:-.025em}
+.ep-brand h1{position:relative;margin:0 0 10px;max-width:16ch;font:700 1.55rem/1.12 var(--font-display);font-stretch:75%}
+.ep-brand p{position:relative;margin:0;max-width:36ch;color:#C9CCC1}
+.ep-toc{padding:0 clamp(24px,3vw,44px) clamp(22px,3vh,38px)}
+.ep-langs,.ep-langs[hidden]{display:inline-flex!important;margin:0 0 22px;border:1.5px solid rgba(236,238,230,.55)}
+.ep .lang-pill{all:unset;box-sizing:border-box;min-width:46px;padding:7px 0;text-align:center;font-weight:700;font-size:.82rem;letter-spacing:.06em;cursor:pointer;color:var(--screen)}
+.ep .lang-pill+.lang-pill{border-left:1.5px solid rgba(236,238,230,.55)}
+.ep .lang-pill:hover{background:rgba(236,238,230,.14)}
+.ep .lang-pill.active{background:var(--screen);color:var(--ink)}
+.ep-links{list-style:none;margin:0 0 20px;padding:0;display:flex;flex-wrap:wrap;gap:6px 20px}
+.ep-links button,.ep-links a{all:unset;cursor:pointer;color:#C9CCC1;font-size:.92rem;text-underline-offset:4px}
+.ep-links button:hover,.ep-links a:hover{color:var(--screen);text-decoration:underline}
+.ep-count{margin:0;font-size:.86rem;color:#B7BAAF}
+.ep-count span:nth-child(odd){color:var(--screen);font-weight:700}
+.ep-main{padding:clamp(26px,5vw,72px) clamp(18px,5vw,72px) 88px;max-width:900px;margin:0}
+.ep-tip{display:flex;gap:12px;align-items:flex-start;margin:0 0 30px;padding:12px 14px;background:var(--paper);border-left:6px solid var(--ink)}
+.ep-tip[hidden]{display:none}
+.ep-tip p{margin:0;flex:1}
+#welcomeTipClose{all:unset;cursor:pointer;font-size:1.5rem;line-height:1;padding:0 4px}
+.ep-step{margin:0 0 clamp(38px,6vh,66px)}
+.ep-st{display:flex;align-items:flex-end;gap:14px;margin:0 0 20px;font:700 1.4rem/1 var(--font-display);font-stretch:75%}
+.ep-st i{font:800 4.4rem/.78 var(--font-display);font-stretch:62%;font-style:normal;color:transparent;-webkit-text-stroke:2px var(--ink)}
+.ep-s2,.ep-s3{display:none}
+main.has-file .ep-s2,main.has-file .ep-s3{display:block}
+#uploadZone{position:relative;display:grid;grid-template-columns:minmax(0,172px) 1fr;gap:clamp(18px,3vw,34px);align-items:center;padding:clamp(18px,3vw,30px);background:var(--paper);cursor:pointer}
+#uploadZone::before{content:"";position:absolute;inset:-9px;pointer-events:none;background:
+linear-gradient(var(--ink),var(--ink)) 0 0/20px 2px,linear-gradient(var(--ink),var(--ink)) 0 0/2px 20px,
+linear-gradient(var(--ink),var(--ink)) 100% 0/20px 2px,linear-gradient(var(--ink),var(--ink)) 100% 0/2px 20px,
+linear-gradient(var(--ink),var(--ink)) 0 100%/20px 2px,linear-gradient(var(--ink),var(--ink)) 0 100%/2px 20px,
+linear-gradient(var(--ink),var(--ink)) 100% 100%/20px 2px,linear-gradient(var(--ink),var(--ink)) 100% 100%/2px 20px;background-repeat:no-repeat}
+#uploadZone:hover,#uploadZone.drag-over{background:var(--ink);color:var(--screen)}
+#einkCv{display:block;width:100%;height:auto;background:#fff;border:6px solid var(--ink);outline:2px solid var(--mist);outline-offset:3px}
+#einkCv.flash{animation:flash .42s steps(1)}
+@keyframes flash{0%{filter:invert(1)}34%{filter:invert(0)}67%{filter:invert(1)}100%{filter:invert(0)}}
+.ep-drop h3{margin:0 0 8px;font:800 clamp(1.7rem,3.2vw,2.5rem)/1 var(--font-display);font-stretch:68%}
+.ep-drop p{margin:0 0 16px;max-width:38ch}
+#selectFileBtn{all:unset;box-sizing:border-box;display:inline-block;padding:11px 18px;border:2px solid currentColor;font-weight:700;cursor:pointer}
+#selectFileBtn:hover{background:var(--ink);color:var(--screen);border-color:var(--screen)}
+#uploadZone:hover #selectFileBtn:hover{background:var(--screen);color:var(--ink)}
+#einkNote{display:block;margin-top:12px;font-size:.84rem;opacity:.78}
+#fileInfo{display:none;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-top:22px;padding:12px 14px;border:2px solid var(--ink)}
+#fileInfo.show{display:flex}
+#fileName{font-weight:700;word-break:break-word}
+#fileDetails{color:var(--text-muted);font-size:.9rem}
+#changeFileBtn{all:unset;margin-left:auto;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+#estimateStrip{margin:12px 0 0;color:var(--text-muted)}
+#estimateStrip b{color:var(--ink)}
+#settingsPanel{display:none}#settingsPanel.show{display:block}
+.ep-hint{margin:0 0 20px;color:var(--text-muted)}
+.ep-form{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px}
+.ep-form .f{display:flex;flex-direction:column;gap:2px;font-size:.88rem;color:var(--text-muted)}
+.ep input[type=text],.ep select{width:100%;padding:9px 0;font:inherit;font-size:1.02rem;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;appearance:none;-webkit-appearance:none}
+.ep input[type=text]:focus,.ep select:focus{outline:0;background:var(--paper)}
+#pageRangeInput.invalid{border-bottom-color:var(--flag)}
+.page-range-status{font-size:.84rem}
+#optionsToggle{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;margin-top:26px;padding:12px 0;border-top:2px solid var(--ink);font:700 1.1rem var(--font-display);font-stretch:80%;cursor:pointer}
+#optionsToggle::after{content:"+";font-size:1.4rem;line-height:1}
+#optionsSection.open #optionsToggle::after{content:"\2013"}
+#optionsCollapse{display:none}#optionsSection.open #optionsCollapse{display:block}
+.opt{display:grid;grid-template-columns:24px 1fr;gap:14px;padding:13px 0;border-top:1px solid var(--mist);cursor:pointer}
+.opt input{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:1px 0 0;border:2px solid var(--ink);display:grid;place-content:center;background:transparent;cursor:pointer}
+.opt input:checked{background:var(--ink)}
+.opt input:checked::after{content:"";width:9px;height:9px;background:var(--screen)}
+.opt b{display:block}.opt small{display:block;color:var(--text-muted);font-size:.9rem}
+#processBtn{display:none;width:100%;padding:22px 24px;border:0;background:var(--ink);color:var(--screen);text-align:left;font:800 1.6rem/1 var(--font-display);font-stretch:68%;cursor:pointer}
+#processBtn.show{display:block}
+#processBtn:hover{background:var(--screen);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+#pagesPreview{display:none;margin-top:22px}#pagesPreview.show{display:block}
+#progressSection{display:none;margin-top:30px}#progressSection.show{display:block}
+.ep-ph{display:flex;justify-content:space-between;margin-bottom:8px;font:700 1rem var(--font-display)}
+.ep-track{height:24px;padding:3px;border:2px solid var(--ink)}
+.ep-seg{height:100%;-webkit-mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 12px);mask:repeating-linear-gradient(90deg,#000 0 9px,transparent 9px 12px)}
+#progressFill{height:100%;width:0;background:var(--ink);transition:width .35s steps(8)}
+#statusLine{min-height:1.5em;margin-top:10px;color:var(--text-muted)}
+#statusLine.err{color:var(--flag)}
+#resultSection{margin-top:22px;padding:24px;background:var(--ink);color:var(--screen)}
+#resultSection>*+*{margin-top:14px}
+#resultStats{margin:0;font:700 1.2rem/1.25 var(--font-display);font-stretch:80%}
+#downloadBtn{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:17px;background:var(--screen);color:var(--ink);font:800 1.3rem var(--font-display);font-stretch:68%;cursor:pointer}
+#downloadBtn:hover{background:var(--mist)}
+#downloadBtn svg{width:22px;height:22px}
+.ep-next{margin:0;font-size:.92rem;color:#C9CCC1}
+@media(max-width:900px){.ep-shell{display:flex;flex-direction:column}.ep-side{display:contents}
+.ep-brand{order:1;background:var(--ink);color:var(--screen)}.ep-main{order:2;width:100%}.ep-toc{order:3;padding-top:26px;background:var(--ink);color:var(--screen)}
+.ep-mark{font-size:min(30vw,9rem)}#uploadZone{grid-template-columns:112px 1fr}.ep-form{grid-template-columns:1fr}.ep-langs{bottom:auto;top:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* configuração: painel próprio, dois grupos claros, opções visíveis como botões que se invertem quando ligadas */
+#settingsPanel{padding:clamp(18px,3vw,30px);background:var(--paper);border:2px solid var(--ink)}
+.ep-hint{margin:0 0 22px;padding-bottom:16px;border-bottom:1px solid var(--mist)}
+.ep-gh{margin:0 0 16px;font:700 1.15rem/1 var(--font-display);font-stretch:80%}
+.ep-form{margin-bottom:30px}
+#settingsPanel input[type=text]:focus,#settingsPanel select:focus{background:var(--screen)}
+#optionsToggle{margin-top:0;padding:0 0 16px;border-top:0;font-size:1.15rem}
+#optionsSection.open #optionsCollapse{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{grid-template-columns:1fr 24px;align-items:start;gap:12px;padding:14px;border:2px solid var(--ink);background:var(--screen);min-height:96px}
+.opt input{grid-column:2;grid-row:1;margin:0}
+.opt>span{grid-column:1;grid-row:1}
+.opt b{font-size:1.02rem}
+.opt:has(input:checked){background:var(--ink);color:var(--screen)}
+.opt:has(input:checked) small{color:#C9CCC1}
+.opt:has(input:checked) input{background:var(--screen);border-color:var(--screen)}
+.opt:has(input:checked) input::after{background:var(--ink)}
+@media(max-width:700px){#optionsSection.open #optionsCollapse{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
-
-<header>
-  <div class="logo">
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true" style="margin-right:5px;flex-shrink:0"><rect x="2.2" y="5.4" width="13" height="16.4" fill="#fff" stroke="currentColor" stroke-width="1.7"/><rect x="9.3" y="3" width="13.5" height="16.4" fill="currentColor"/><rect x="11.8" y="6.7" width="8.4" height="1.6" fill="#fff"/><rect x="11.8" y="9.7" width="8.4" height="1.6" fill="#fff"/><rect x="11.8" y="12.7" width="5.4" height="1.6" fill="#2B2BF0"/></svg>
-    <span class="logo-text">Epubly</span>
-  </div>
-  <div class="header-right">
-    <button class="nav-btn" id="aboutBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-      <span class="nav-label" data-i18n="about">Sobre</span>
-    </button>
-    <button class="nav-btn" id="sendSettingsBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      <span class="nav-label">E-reader</span>
-    </button>
-    <a class="nav-btn" href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
-      <span class="nav-label">GitHub</span>
-    </a>
-    <div class="lang-menu">
-      <button class="nav-btn lang-globe" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Idioma">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span class="lang-globe-current" id="langCurrentLabel">PT</span>
-      </button>
-      <div class="lang-dropdown" id="langDropdown" hidden>
-        <button type="button" class="lang-pill" data-lang="pt">PT</button>
-        <button type="button" class="lang-pill" data-lang="en">EN</button>
-        <button type="button" class="lang-pill" data-lang="es">ES</button>
-      </div>
-    </div>
-    <button class="btn-donate" id="donateBtn" type="button" data-i18n="donate">Apoio</button>
-  </div>
-</header>
-
-<main>
-  <div class="hero">
+<body class="ep">
+<div class="ep-shell">
+<aside class="ep-side">
+  <div class="ep-brand">
+    <div class="ep-mark" aria-label="Epubly">epubly</div>
     <h1 data-i18n="heroTitle">Converter PDF em EPUB</h1>
     <p data-i18n="heroSub">Extração de texto e estrutura de capítulos para e-readers. PDFs digitalizados ou com camada de texto.</p>
-    <div class="hero-eyebrow" data-i18n="heroEyebrow">Feito para acadêmicos</div>
+  </div>
+  <nav class="ep-toc" aria-label="Menu">
+    <div class="ep-langs" id="langDropdown" role="group" aria-label="Idioma"><button type="button" class="lang-pill" data-lang="pt">PT</button><button type="button" class="lang-pill" data-lang="en">EN</button><button type="button" class="lang-pill" data-lang="es">ES</button></div>
+    <button id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Idioma" hidden><b id="langCurrentLabel">PT</b></button>
+    <ul class="ep-links">
+      <li><button id="aboutBtn" type="button" data-i18n="about">Sobre</button></li>
+      <li><button id="sendSettingsBtn" type="button">E-reader</button></li>
+      <li><a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a></li>
+      <li><button id="donateBtn" type="button" data-i18n="donate">Apoio</button></li>
+    </ul>
+    <p class="ep-count"><span id="footerCounterNum">0</span> <span data-i18n="booksRescued">conversões</span> · <span id="userCounterNum">0</span> <span data-i18n="statUser">por você</span></p>
+  </nav>
+</aside>
+<main class="ep-main">
+  <div class="ep-tip" id="welcomeTip" hidden>
+    <p><strong data-i18n="welcomeTitle">Primeira vez aqui?</strong> <span data-i18n="welcomeText">Solte um PDF abaixo pra começar. O Epubly detecta sozinho se é escaneado ou digital.</span></p>
+    <button id="welcomeTipClose" type="button" aria-label="Fechar" data-i18n-title="welcomeGotIt">&times;</button>
   </div>
 
-  <ol class="flow-steps" aria-label="Como funciona">
-    <li class="flow-step">
-      <span class="flow-step-num">1</span>
-      <span class="flow-step-text"><strong data-i18n="flowStep1t">Envie o PDF</strong><span data-i18n="flowStep1">Escaneado ou com texto</span></span>
-    </li>
-    <li class="flow-step-div" aria-hidden="true"></li>
-    <li class="flow-step">
-      <span class="flow-step-num">2</span>
-      <span class="flow-step-text"><strong data-i18n="flowStep2t">Ajuste (opcional)</strong><span data-i18n="flowStep2">Título, idioma, OCR</span></span>
-    </li>
-    <li class="flow-step-div" aria-hidden="true"></li>
-    <li class="flow-step">
-      <span class="flow-step-num">3</span>
-      <span class="flow-step-text"><strong data-i18n="flowStep3t">Baixe o EPUB</strong><span data-i18n="flowStep3">Ou envie pro e-reader</span></span>
-    </li>
-  </ol>
-
-  <div class="console">
-    <div class="console-bar">
-      <span class="console-dot"></span>
-      <span class="console-bar-title">EPUBLY</span>
-      <span class="console-bar-meta">PDF &rarr; EPUB</span>
-    </div>
-    <div class="console-body">
-  <div class="welcome-tip" id="welcomeTip" hidden>
-    <svg class="welcome-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-    <p><strong data-i18n="welcomeTitle">Primeira vez aqui?</strong> <span data-i18n="welcomeText">Solte um PDF abaixo pra começar. O Epubly detecta sozinho se é escaneado ou digital — as opções abaixo são só pra ajustar detalhes, não são obrigatórias.</span></p>
-    <button class="welcome-tip-close" id="welcomeTipClose" type="button" aria-label="Fechar" data-i18n-title="welcomeGotIt">&times;</button>
-  </div>
-
-  <div class="stage-label stage-1"><span class="stage-num">1</span><span data-i18n="stageUpload">Envie seu arquivo</span></div>
-  <div id="uploadZone">
-    <div class="upload-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
-    <h3 data-i18n="dropTitle" style="font-family:var(--font-display);font-size:1.25rem;font-weight:700;letter-spacing:-.01em;margin-bottom:0.4rem;">Arraste seu PDF aqui</h3>
-    <p data-i18n="dropSub" style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.5rem;">Suporte a PDFs escaneados, páginas duplas e baixa qualidade</p>
-    <button class="btn-ghost" id="selectFileBtn" data-i18n="selectFile">Selecionar arquivo</button>
-  </div>
-  <input type="file" id="fileInput" accept=".pdf" style="display:none">
-
-  <div class="file-info" id="fileInfo">
-    <div class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
-    <div class="file-meta"><strong id="fileName"></strong><span id="fileDetails"></span></div>
-    <button type="button" class="btn-file-change" id="changeFileBtn" data-i18n="changeFile">Trocar</button>
-  </div>
-  <div class="estimate-strip" id="estimateStrip" style="display:none;">
-    <div class="estimate-item"><span class="estimate-prefix" data-i18n="estPrefix">Tempo estimado:</span><span class="estimate-label" id="estTime">—</span></div>
-  </div>
-
-  <div class="stage-label stage-2"><span class="stage-num">2</span><span data-i18n="stageConfigure">Configure (opcional)</span></div>
-  <div class="settings-panel card" id="settingsPanel">
-    <div class="card-head">
-      <div class="card-label" data-i18n="settings">Configurações</div>
-      <p class="card-hint" data-i18n="settingsHint">Metadados do EPUB e parâmetros de extração.</p>
-    </div>
-    <div class="settings-grid">
-      <div class="setting-item"><label data-i18n="bookTitle">Título do livro</label><input type="text" id="bookTitle" placeholder="Ex: Dom Casmurro"></div>
-      <div class="setting-item"><label data-i18n="author">Autor</label><input type="text" id="bookAuthor" placeholder="Ex: Machado de Assis"></div>
-      <div class="setting-item"><label data-i18n="language">Idioma do texto</label><select id="bookLang"><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="fr">Francês</option><option value="de">Alemão</option><option value="it">Italiano</option><option value="la">Latim</option></select></div>
-      <div class="setting-item" id="pageRangeItem" style="display:none;"><label>Páginas <span id="pageRangeTotalLabel"></span></label><input type="text" id="pageRangeInput" class="page-range-input" placeholder="Em branco = todas. Ex: 1-10, 15"><span class="page-range-status" id="pageRangeStatus"></span></div>
-    </div>
-    <div class="options-section" id="optionsSection">
-      <button type="button" class="options-section-title options-toggle" id="optionsToggle" aria-expanded="false" aria-controls="optionsCollapse">
-        <span data-i18n="optionsTitle">Opções de extração</span>
-        <span class="options-chevron" aria-hidden="true"></span>
-      </button>
-      <div class="options-collapse" id="optionsCollapse">
-      <div class="options-grid">
-        <label class="option-card">
-          <label class="toggle"><input type="checkbox" id="splitDouble"><span class="toggle-slider"></span></label>
-          <span class="option-text"><span class="option-title" data-i18n="splitDouble">Separar páginas duplas</span><span class="option-desc" data-i18n="splitDoubleDesc">Divide spreads escaneados em páginas simples</span></span>
-        </label>
-        <label class="option-card">
-          <label class="toggle"><input type="checkbox" id="cleanText" checked><span class="toggle-slider"></span></label>
-          <span class="option-text"><span class="option-title" data-i18n="cleanText">Corrigir hifenizações</span><span class="option-desc" data-i18n="cleanTextDesc">Une palavras cortadas no fim da linha</span></span>
-        </label>
-        <label class="option-card">
-          <label class="toggle"><input type="checkbox" id="twoColumns"><span class="toggle-slider"></span></label>
-          <span class="option-text"><span class="option-title" data-i18n="twoColumns">Texto em duas colunas</span><span class="option-desc" data-i18n="twoColumnsDesc">Lê coluna esquerda e depois direita</span></span>
-        </label>
-        <label class="option-card option-wide">
-          <label class="toggle"><input type="checkbox" id="forceOCR"><span class="toggle-slider"></span></label>
-          <span class="option-text">
-            <span class="option-title">
-              <span data-i18n="forceOCR">Forçar OCR</span>
-              <span class="info-trigger">?
-                <span class="info-tooltip">Esta opção deve ser usada apenas se o PDF for escaneado, tiver qualidade muito baixa ou se a extração padrão falhar.</span>
-              </span>
-            </span>
-            <span class="option-desc" data-i18n="forceOCRDesc">Recomendado para scans, PDFs antigos ou extração digital ruim</span>
-          </span>
-        </label>
-      </div>
+  <section class="ep-step">
+    <h2 class="ep-st"><i>1</i><span data-i18n="stageUpload">Envie seu arquivo</span></h2>
+    <div id="uploadZone">
+      <canvas id="einkCv" width="300" height="400" aria-hidden="true"></canvas>
+      <div class="ep-drop">
+        <h3 data-i18n="dropTitle">Arraste seu PDF aqui</h3>
+        <p data-i18n="dropSub">Suporte a PDFs escaneados, páginas duplas e baixa qualidade</p>
+        <button id="selectFileBtn" type="button" data-i18n="selectFile">Selecionar arquivo</button>
+        <small id="einkNote"></small>
       </div>
     </div>
-  </div>
+    <input type="file" id="fileInput" accept=".pdf" style="display:none">
+    <div id="fileInfo"><strong id="fileName"></strong><span id="fileDetails"></span><button type="button" id="changeFileBtn" data-i18n="changeFile">Trocar</button></div>
+    <p id="estimateStrip" style="display:none;"><span data-i18n="estPrefix">Tempo estimado:</span> <b id="estTime">—</b></p>
+  </section>
 
-  <div class="stage-label stage-3"><span class="stage-num">3</span><span data-i18n="stageConvert">Converta</span></div>
-  <button class="process-btn" id="processBtn" data-i18n="convert">Converter para EPUB</button>
+  <section class="ep-step ep-s2">
+    <h2 class="ep-st"><i>2</i><span data-i18n="stageConfigure">Configure (opcional)</span></h2>
+    <div id="settingsPanel">
+      <p class="ep-hint" data-i18n="settingsHint">Metadados do EPUB e parâmetros de extração.</p>
+      <h3 class="ep-gh" data-i18n="groupBook">Sobre o livro</h3>
+      <div class="ep-form">
+        <label class="f"><span data-i18n="bookTitle">Título do livro</span><input type="text" id="bookTitle" placeholder="Ex: Dom Casmurro"></label>
+        <label class="f"><span data-i18n="author">Autor</span><input type="text" id="bookAuthor" placeholder="Ex: Machado de Assis"></label>
+        <label class="f"><span data-i18n="language">Idioma do texto</span><select id="bookLang"><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="fr">Francês</option><option value="de">Alemão</option><option value="it">Italiano</option><option value="la">Latim</option></select></label>
+        <div class="f" id="pageRangeItem" style="display:none;"><span>Páginas <span id="pageRangeTotalLabel"></span></span><input type="text" id="pageRangeInput" class="page-range-input" placeholder="Em branco = todas. Ex: 1-10, 15"><span class="page-range-status" id="pageRangeStatus"></span></div>
+      </div>
+      <div id="optionsSection" class="open">
+        <button type="button" id="optionsToggle" aria-expanded="true" aria-controls="optionsCollapse"><span data-i18n="optionsTitle">Opções de extração</span></button>
+        <div id="optionsCollapse">
+          <label class="opt"><input type="checkbox" id="splitDouble"><span><b data-i18n="splitDouble">Separar páginas duplas</b><small data-i18n="splitDoubleDesc">Divide spreads escaneados em páginas simples</small></span></label>
+          <label class="opt"><input type="checkbox" id="cleanText" checked><span><b data-i18n="cleanText">Corrigir hifenizações</b><small data-i18n="cleanTextDesc">Une palavras cortadas no fim da linha</small></span></label>
+          <label class="opt"><input type="checkbox" id="twoColumns"><span><b data-i18n="twoColumns">Texto em duas colunas</b><small data-i18n="twoColumnsDesc">Lê coluna esquerda e depois direita</small></span></label>
+          <label class="opt"><input type="checkbox" id="articleMode"><span><b data-i18n="articleMode">Modo artigo científico</b><small data-i18n="articleModeDesc">Resumo, seções, citações em bloco e notas. Deixe desligado para livros.</small></span></label>
+          <label class="opt" title="Esta opção deve ser usada apenas se o PDF for escaneado, tiver qualidade muito baixa ou se a extração padrão falhar."><input type="checkbox" id="forceOCR"><span><b data-i18n="forceOCR">Forçar OCR</b><small data-i18n="forceOCRDesc">Recomendado para scans, PDFs antigos ou extração digital ruim</small></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <div class="pages-preview" id="pagesPreview"><div class="pages-preview-header" data-i18n="pagesDetected">Páginas detectadas</div><div class="pages-grid" id="pagesGrid"></div></div>
-
-  <div class="progress-section" id="progressSection">
-    <div class="progress-card">
-      <div class="progress-header"><span class="progress-label" id="progressLabel">Convertendo</span><span class="progress-pct" id="progressPct">0%</span></div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <section class="ep-step ep-s3">
+    <h2 class="ep-st"><i>3</i><span data-i18n="stageConvert">Converta</span></h2>
+    <button id="processBtn" type="button" data-i18n="convert">Converter para EPUB</button>
+    <div class="pages-preview" id="pagesPreview"><div class="pages-preview-header" data-i18n="pagesDetected">Páginas detectadas</div><div class="pages-grid" id="pagesGrid"></div></div>
+    <div id="progressSection">
+      <div class="ep-ph"><span id="progressLabel">Convertendo</span><span id="progressPct">0%</span></div>
+      <div class="ep-track"><div class="ep-seg"><div id="progressFill"></div></div></div>
       <div class="status-line" id="statusLine"></div>
       <div class="log-errors" id="logErrors"></div>
-      <div class="result-inline" id="resultSection" style="display:none;">
-        <p class="result-ok-text" id="resultStats"></p>
-        <button class="btn-download" id="downloadBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span data-i18n="download">Baixar EPUB</span></button>
-        <div id="opdsCodeRow" style="display:none;width:100%;align-items:center;justify-content:space-between;gap:.6rem;padding:.5rem .75rem;border-top:1px solid var(--border);margin-top:.25rem;">
-          <span style="font-size:.75rem;color:var(--text-dim);display:flex;align-items:center;gap:.4rem;">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-            Salvo no catálogo OPDS
-          </span>
-          <button id="openSettingsLink" type="button" style="background:none;border:none;padding:0;font-size:.75rem;color:var(--text-muted);cursor:pointer;font-family:inherit;text-decoration:underline;">Como acessar</button>
+      <div id="resultSection" style="display:none;">
+        <p id="resultStats"></p>
+        <button id="downloadBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg><span data-i18n="download">Baixar EPUB</span></button>
+        <div id="opdsCodeRow" style="display:none;width:100%;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem 0 0;border-top:1px solid var(--mist);">
+          <span style="font-size:.85rem;">Salvo no catálogo OPDS</span>
+          <button id="openSettingsLink" type="button" style="all:unset;cursor:pointer;font-size:.85rem;text-decoration:underline;text-underline-offset:3px;">Como acessar</button>
         </div>
-        <div class="result-next">
-          <strong data-i18n="resultNextTitle">E agora?</strong> <span data-i18n="resultNextText">Baixe o arquivo ou envie direto pro seu e-reader sem cabo — configure uma vez e todo EPUB novo aparece sozinho na sua estante.</span>
-        </div>
+        <p class="ep-next"><strong data-i18n="resultNextTitle">E agora?</strong> <span data-i18n="resultNextText">Baixe o arquivo ou envie direto pro seu e-reader sem cabo.</span></p>
       </div>
     </div>
-  </div>
-    </div>
-  </div>
+  </section>
 </main>
-
-<footer>
-  <div class="footer-status">
-    <span class="status-brand">epubly</span>
-    <span class="status-sep">·</span>
-    <span><span class="status-num" id="footerCounterNum">0</span> <span data-i18n="booksRescued">conversões</span></span>
-    <span class="status-sep">·</span>
-    <span><span class="status-num" id="userCounterNum">0</span> <span data-i18n="statUser">por você</span></span>
-  </div>
-</footer>
+</div>
 
 <script>
 // ========================
@@ -1627,6 +1657,11 @@ var I18N = {
     twoColumns:   'Texto em duas colunas',
     forceOCR:     'Forçar OCR',
     forceOCRLog:  'OCR forçado — lendo páginas como imagem',
+    groupBook: 'Sobre o livro',
+    imageOnlyConfirm: '{n} página(s) só têm imagem (ex.: aberturas de capítulo), sem texto. Ler os títulos delas com OCR para montar o índice? (poucas chamadas ao serviço de visão)',
+    articleMode: 'Modo artigo científico',
+    articleModeDesc: 'Resumo, seções, citações em bloco e notas. Deixe desligado para livros.',
+    noTextConfirm: 'Este PDF não tem texto selecionável suficiente. Usar OCR (envia as páginas como imagem para o serviço de visão)?',
     ocrModeBook:  'OCR: modo livro/scan',
     ocrModeArticle:'OCR: modo artigo acadêmico',
     ocrModeCols:  'OCR: duas colunas',
@@ -1731,6 +1766,11 @@ var I18N = {
     twoColumns:   'Two-column text',
     forceOCR:     'Force OCR',
     forceOCRLog:  'Forced OCR — reading pages as images',
+    groupBook: 'About the book',
+    imageOnlyConfirm: '{n} page(s) have only an image (e.g. chapter openers) and no text. Read their titles with OCR to build the contents? (a few calls to the vision service)',
+    articleMode: 'Scientific article mode',
+    articleModeDesc: 'Abstract, sections, block quotes and notes. Leave off for books.',
+    noTextConfirm: 'This PDF has no usable selectable text. Use OCR (pages are sent as images to the vision service)?',
     ocrModeBook:  'OCR: book/scan mode',
     ocrModeArticle:'OCR: academic article mode',
     ocrModeCols:  'OCR: two columns',
@@ -1835,6 +1875,11 @@ var I18N = {
     twoColumns:   'Texto en dos columnas',
     forceOCR:     'Forzar OCR',
     forceOCRLog:  'OCR forzado — leyendo páginas como imagen',
+    groupBook: 'Sobre el libro',
+    imageOnlyConfirm: '{n} página(s) solo tienen imagen (p. ej. aperturas de capítulo) y no tienen texto. ¿Leer sus títulos con OCR para armar el índice? (pocas llamadas al servicio de visión)',
+    articleMode: 'Modo artículo científico',
+    articleModeDesc: 'Resumen, secciones, citas en bloque y notas. Déjalo apagado para libros.',
+    noTextConfirm: 'Este PDF no tiene texto seleccionable suficiente. ¿Usar OCR (las páginas se envían como imagen al servicio de visión)?',
     ocrModeBook:  'OCR: modo libro/escaneo',
     ocrModeArticle:'OCR: modo artículo académico',
     ocrModeCols:  'OCR: dos columnas',
@@ -2187,9 +2232,9 @@ async function showThumbnails(doc, total) {
 
 // ── Unified API call ──────────────────────────────────────────────────────────
 var OR_MODELS = [
-  'qwen/qwen2.5-vl-72b-instruct',
-  'qwen/qwen2.5-vl-32b-instruct',
-  'qwen/qwen2.5-vl-7b-instruct'
+  'qwen/qwen3-vl-235b-a22b-instruct',  // primário: mais novo e mais barato que o 2.5-VL-72B
+  'qwen/qwen3-vl-32b-instruct',        // fallback
+  'qwen/qwen3-vl-8b-instruct'          // último fallback
 ];
 var modelIndex = 0;
 var modelCycleCount = 0;
@@ -2224,7 +2269,7 @@ var WORKER_URL = window.location.hostname === 'localhost' || window.location.hos
   ? 'http://localhost:8787/ocr'
   : 'https://epubly-worker.pedro06bf.workers.dev/ocr';
 
-async function callAI(parts, maxTokens) {
+async function callAI(parts, maxTokens, modelOverride) {
   var messages = [{ role: 'user', content: [] }];
   for (var i = 0; i < parts.length; i++) {
     var p = parts[i];
@@ -2241,7 +2286,7 @@ async function callAI(parts, maxTokens) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: workingModel,
+      model: modelOverride || workingModel,
       max_tokens: maxTokens || 2048,
       temperature: 0,
       messages: messages
@@ -2316,8 +2361,18 @@ $('processBtn').addEventListener('click', async function () {
     // ── Detect if PDF has selectable text (skip OCR if yes) ──────
     var detected  = await detectDigitalPDF(pdfDoc, selectedPages);
     var isDigital = detected.isDigital && !forceOCR;
+    addLog('Detecção: ' + detected.textPages + '/' + detected.sampled + ' páginas amostradas com texto selecionável (mediana ' + detected.medianChars + ' caracteres por página)', 'ok');
+    if (!forceOCR && !detected.isDigital) {
+      // OCR desligado + PDF sem texto: não roda OCR escondido — pergunta.
+      if (!confirm(T.noTextConfirm)) { restoreConversionControls(); return; }
+      addLog('OCR ativado por confirmação: o PDF não tem texto selecionável suficiente', 'warn');
+    } else if (!forceOCR) {
+      addLog('OCR desligado — usando o texto embutido no PDF', 'ok');
+      if (detected.noisy) addLog('⚠ O texto embutido parece ter erros de OCR antigo (ex.: "~" no lugar de "ã", acentos perdidos). Se o resultado sair ruim, ligue "Forçar OCR".', 'warn');
+    }
     var pageImages, results;
     var ocrOpts = null;
+    var failedPages = [];
 
     if (forceOCR) {
       addLog(T.forceOCRLog, 'ok');
@@ -2344,6 +2399,12 @@ $('processBtn').addEventListener('click', async function () {
             addLog('Artigo acadêmico — extração local com estrutura (§SECTION§)', 'ok');
           }
         } catch (artDetectErr) { /* segue com worker */ }
+      }
+      if (!useLocalExtract && !EXTRACT_URL) {
+        useLocalExtract = true;     // sem serviço remoto de extração: sempre no navegador
+      } else if (!useLocalExtract && await docHasStandaloneImages(pdfDoc, selectedPages)) {
+        useLocalExtract = true;
+        addLog('PDF com imagens — extração local para inserir cada imagem original na posição certa', 'ok');
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
@@ -2425,8 +2486,10 @@ $('processBtn').addEventListener('click', async function () {
                   };
                   addLog('p.' + batch[j].originalPage + ' recuperada', 'ok');
                 } catch(singleErr) {
+                  failedPages.push(batch[j].originalPage);
                   results[batchStart + j] = {
-                    text: '[erro na transcrição desta página]',
+                    text: '[Página ' + batch[j].originalPage + ' não pôde ser transcrita]',
+                    failed: true,
                     pageNum: batch[j].originalPage,
                     side: batch[j].side,
                     dataUrl: batch[j].dataUrl
@@ -2445,7 +2508,14 @@ $('processBtn').addEventListener('click', async function () {
       }
       await Promise.all(wavePromises);
     }
+    results.forEach(function(r, ri) { if (r && pageImages[ri]) r.splitFrac = pageImages[ri].splitFrac; });
+    try { await verifyOcrCompleteness(results, pageImages, pdfDoc, lang, cleanText, ocrOpts); }
+    catch (vErr) { console.warn('[Epubly] verificação de completude falhou:', vErr); }
     results = results.filter(Boolean);
+    if (failedPages.length) {
+      failedPages.sort(function(a, b) { return a - b; });
+      addLog('⚠ ' + failedPages.length + ' página(s) NÃO transcrita(s): ' + failedPages.join(', ') + ' — ficaram marcadas no EPUB; reprocese-as pelo intervalo de páginas.', 'err');
+    }
     } // end if(!isDigital)
 
     var usedOcr = forceOCR || !isDigital;
@@ -2453,7 +2523,9 @@ $('processBtn').addEventListener('click', async function () {
     // ── Post-processing ───────────────────────────────────────────────
     setProgress(86, 'Limpando e normalizando texto…');
     results = removeInlinePageNumbers(results);
-    results = fixStickyWords(results);
+    results = fixFrontMatter(results);
+    var hyphVocab = cleanText ? buildHyphenVocab(results) : null;
+    results = fixStickyWords(results, cleanText, hyphVocab);
     // NOTA: a limpeza de hifenização e a checagem de qualidade de espaçamento
     // (com reprocesso da página em modelo maior quando suspeita) já acontecem
     // POR PÁGINA dentro de geminiOCRBatch — não se tenta mais adivinhar por
@@ -2462,6 +2534,7 @@ $('processBtn').addEventListener('click', async function () {
     // (rebuildLineFromGlyphs), então também não precisa dessa correção.
     results = normalizeTextSpacing(results);
     results = removeRepeatedHeadersFooters(results);
+    results = mergeWrappedSections(results);
     results = stripInteriorRunningHeaders(results);
     results = extractFootnotes(results);
     if (usedOcr) {
@@ -2473,17 +2546,35 @@ $('processBtn').addEventListener('click', async function () {
       setProgress(87, 'Extraindo figuras e gráficos…');
       addLog('Extraindo figuras e gráficos…');
       results = await addDigitalFigures(results, pdfDoc);
+      results = await readImageOnlyPageTitles(results, pdfDoc);
     } else if (usedOcr) {
       setProgress(87, 'Recortando tabelas e quadros…');
       addLog('Recortando tabelas/quadros como imagem…');
-      results = await addOcrTableImages(results);
+      results = await addOcrTableImages(results, pdfDoc);
+      // Páginas com [FIGURA…]: a imagem da página vem dos pixels originais, não da cópia reduzida do OCR
+      var _figRe = /\[(FIGURA|IMAGEM|ILUSTRA[ÇC][ÃA]O|GRAVURA|FOTO|MAPA|GR[ÁA]FICO|DIAGRAMA)/i;
+      for (var fri = 0; fri < results.length; fri++) {
+        var fr = results[fri];
+        if (fr && fr.text && _figRe.test(fr.text)) {
+          var og = await cropNativeFromPage(pdfDoc, fr.pageNum, fr.side, fr.splitFrac, 0, 1, { trim: false, pad: 0 });
+          if (og) fr.origImg = og;
+        }
+      }
     }
 
     setProgress(88, T.building);
     addLog(T.building);
-    var coverDataUrl = (!isDigital && pageImages.length > 0) ? pageImages[0].dataUrl : null;
-    var chapterMap = await detectChapters(results, lang, title);
-    epubBlob = buildEPUB(results, title, author, lang, chapterMap, coverDataUrl);
+    var coverDataUrl = (!isDigital && pageImages.length > 0) ? pageImages[0].dataUrl
+      : (isDigital ? await renderPdfCover(pdfDoc, selectedPages) : null);
+    // Mesmo filtro que buildEPUB aplica: os índices de página do mapa de capítulos
+    // precisam apontar para a MESMA lista que buildEPUB usa (antes desalinhavam
+    // quando havia páginas em branco).
+    var chapterPages = results.filter(function(p) {
+      var t = String(p.text || '').trim();
+      return t && t !== '[em branco]';
+    });
+    var chapterMap = await detectChapters(chapterPages, lang, title);
+    epubBlob = await buildEPUB(results, title, author, lang, chapterMap, coverDataUrl);
     setProgress(100, T.done);
     incrementCounter();
     incrementUserCounter();
@@ -2498,7 +2589,8 @@ $('processBtn').addEventListener('click', async function () {
     }, 0);
     addLog(results.length + ' ' + T.pages + ' · ~' + words.toLocaleString() + ' ' + T.words, 'ok');
 
-    $('resultStats').textContent = T.epubReady + ' — ' + results.length + ' ' + T.pages + ' · ~' + words.toLocaleString() + ' ' + T.words;
+    $('resultStats').textContent = T.epubReady + ' — ' + results.length + ' ' + T.pages + ' · ~' + words.toLocaleString() + ' ' + T.words +
+      (failedPages.length ? ' · ⚠ ' + failedPages.length + ' pág. com falha' : '');
     $('resultSection').style.display = 'flex';
 
     $('downloadBtn').onclick = function () {
@@ -2533,6 +2625,103 @@ $('processBtn').addEventListener('click', async function () {
 });
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+// Capa para PDFs digitais (nos escaneados a capa já é a imagem da 1ª página).
+async function renderPdfCover(doc, selectedPages) {
+  try {
+    var first = 1;
+    if (selectedPages) {
+      var arr = Array.from(selectedPages).sort(function(a, b) { return a - b; });
+      if (arr.length) first = arr[0];
+    }
+    var page = await doc.getPage(first);
+    var vp = page.getViewport({ scale: 1.2 });
+    var c = document.createElement('canvas');
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';            // pdf.js desenha com fundo transparente; JPEG o tornaria preto
+    ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    return c.toDataURL('image/jpeg', 0.8);
+  } catch (e) { return null; }
+}
+
+// Compara o OCR com a camada de texto do PDF (quando existe, ex.: scan com OCR
+// embutido ou "forçar OCR" em PDF digital). Página cujo OCR tem bem menos texto
+// que a camada é reprocessada 1x, página a página; se continuar curta, avisa.
+// Compara CARACTERES alfanuméricos (palavras quebradas em vários itens inflariam a camada).
+async function verifyOcrCompleteness(results, pageImages, doc, lang, clean, ocrOpts) {
+  var alnum = function(s) { return String(s || '').replace(/§[^§\n]*§/g, ' ').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').length; };
+  var byPage = {};
+  for (var i = 0; i < results.length; i++) {
+    var r = results[i];
+    if (!r || r.failed) continue;
+    (byPage[r.pageNum] = byPage[r.pageNum] || []).push(i);
+  }
+  var nums = Object.keys(byPage), flagged = 0, recovered = 0;
+  for (var k = 0; k < nums.length; k++) {
+    var pn = +nums[k], idxs = byPage[pn];
+    // tabela vira imagem de propósito: a camada tem texto que o OCR não transcreve
+    if (idxs.some(function(ix) { return /§TABLEIMG§/.test(results[ix].text); })) continue;
+    var layerChars = 0;
+    try {
+      var pg = await doc.getPage(pn);
+      var tc = await pg.getTextContent();
+      layerChars = alnum(tc.items.map(function(it) { return it.str; }).join(' '));
+    } catch (e) { continue; }
+    if (layerChars < 200) continue;                       // sem camada de texto útil
+    var ocrChars = idxs.reduce(function(s, ix) { return s + alnum(results[ix].text); }, 0);
+    // Limiar medido num livro real: o total do EPUB bateu 99,9% com a camada e a mediana por
+    // página foi 0,99; um parágrafo faltando (~20% da página) fica em ~0,8. Com 0,6 isso passava.
+    if (ocrChars >= layerChars * 0.85 || layerChars - ocrChars < 250) continue;
+    flagged++;
+    var retry = [], ok = true;
+    for (var q = 0; q < idxs.length; q++) {
+      try {
+        var t = await geminiOCRBatch([pageImages[idxs[q]]], lang, clean, ocrOpts);
+        retry.push(t[0] || '');
+      } catch (e) { ok = false; break; }
+    }
+    var retryChars = ok ? retry.reduce(function(s, t) { return s + alnum(t); }, 0) : 0;
+    if (ok && retryChars > ocrChars * 1.15) {
+      for (var w = 0; w < idxs.length; w++) results[idxs[w]].text = retry[w];
+      recovered++;
+      addLog('p.' + pn + ': OCR incompleto detectado e recuperado (' + ocrChars + ' → ' + retryChars + ' caracteres)', 'ok');
+    } else {
+      addLog('⚠ p.' + pn + ': o OCR pode ter omitido trechos (' + ocrChars + ' caracteres lidos vs ~' + layerChars + ' na camada de texto do PDF)', 'warn');
+    }
+  }
+  if (flagged) addLog('Verificação de completude: ' + flagged + ' página(s) suspeita(s), ' + recovered + ' recuperada(s)', flagged === recovered ? 'ok' : 'warn');
+}
+
+// Páginas sem texto, só com a imagem (ex.: abertura de capítulo desenhada): o título não existe como texto, então o
+// índice não o enxerga. Lê só essas páginas por OCR (poucas chamadas), com confirmação do usuário, e acrescenta o título.
+async function readImageOnlyPageTitles(results, doc) {
+  var only = results.filter(function(r) { return r && r.figures && r.figures.length && /^(?:\s*\u00A7FIGSLOT\u00A7\S+\s*)+$/.test(r.text || ''); });
+  if (!only.length || only.length > 40) return results;
+  if (!confirm((T.imageOnlyConfirm || '{n} pages have only an image. Read their titles with OCR?').replace('{n}', only.length))) {
+    addLog('⚠ ' + only.length + ' página(s) só com imagem ficaram sem título no índice', 'warn'); return results;
+  }
+  var sentence = function(t) { return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
+  var imgs = [];
+  try { imgs = await extractPages(doc, false, new Set(only.map(function(r) { return r.pageNum; })), function() {}); } catch (e) { return results; }
+  var done = 0;
+  for (var i = 0; i < imgs.length; i++) {
+    var r = only.filter(function(x) { return x.pageNum === imgs[i].originalPage; })[0];
+    if (!r) continue;
+    try {
+      var res = await callAI([{ text: 'Esta é uma página de abertura de capítulo. Leia o texto impresso nela. Responda SOMENTE com o texto, uma linha por elemento (número do capítulo, se houver, e depois o título). Sem comentários.' },
+        { inline_data: { mime_type: 'image/jpeg', data: imgs[i].dataUrl.split(',')[1] } }], 200);
+      if (!res.ok) continue;
+      var lines = (await parseAIResponse(res)).split('\n').map(function(x) { return x.replace(/[#*\u00A7]/g, '').trim(); }).filter(Boolean).slice(0, 4);
+      if (!lines.length) continue;
+      var head = /^\d{1,2}$/.test(lines[0]) ? 'Capítulo ' + lines[0] + (lines.length > 1 ? ' — ' + sentence(lines.slice(1).join(' ')) : '') : sentence(lines.join(' '));
+      r.text = '\u00A7SECTION\u00A7 ' + head + '\n\n' + r.text; done++;
+    } catch (e) { /* segue com as demais */ }
+  }
+  addLog(done + ' título(s) de página só com imagem lido(s) por OCR', done ? 'ok' : 'warn');
+  return results;
+}
+
 function resetConversion() {
   restoreConversionControls();
   $('pagesPreview').classList.add('show');
@@ -2571,6 +2760,23 @@ function addLog(msg, type) {
 }
 
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+// Centro da MAIOR corrida de colunas "sem tinta" (limiar entre o p20 e o p80 das colunas da faixa).
+// Retorna -1 se não houver vão claro (quem chama usa o centro da página).
+function findGutterOffset(colInk) {
+  var n = colInk.length;
+  if (!n) return -1;
+  var s = Array.from(colInk).sort(function(a, b) { return a - b; });
+  var p20 = s[Math.floor(n * 0.20)], p80 = s[Math.floor(n * 0.80)];
+  var thr = p20 + 0.25 * (p80 - p20);
+  var best = 0, bestStart = -1, run = 0;
+  for (var i = 0; i <= n; i++) {
+    if (i < n && colInk[i] <= thr) { run++; }
+    else { if (run > best) { best = run; bestStart = i - run; } run = 0; }
+  }
+  if (bestStart < 0 || best < 3) return -1;
+  return bestStart + Math.floor(best / 2);
+}
 
 function isBlankImage(canvas) {
   try {
@@ -2617,20 +2823,21 @@ async function extractPages(doc, splitDouble, selectedPages, onProgress) {
     if (isDouble) {
       var gutterX = Math.floor(c.width / 2);
       try {
+        // ANTES: cortava na coluna MAIS ESCURA perto do centro. Sem sombra de lombada
+        // essa coluna é texto, e o corte atravessava a página direita (medido em um
+        // livro real: 32 de 71 spreads, ~840 palavras cortadas ao meio — o OCR então
+        // recebia começos de linha na imagem errada e inventava o resto).
+        // AGORA: corta no centro da MAIOR faixa de colunas sem tinta na região central.
         var ctx2 = c.getContext('2d');
-        var scanW = Math.floor(c.width * 0.1);
-        var scanStart = Math.floor(c.width / 2) - Math.floor(scanW / 2);
-        var imgData = ctx2.getImageData(scanStart, 0, scanW, c.height);
-        var colDark = new Float32Array(scanW);
+        var bandStart = Math.floor(c.width * 0.35);
+        var bandW = Math.floor(c.width * 0.30);
+        var imgData = ctx2.getImageData(bandStart, 0, bandW, c.height);
+        var colDark = new Float32Array(bandW);
         for (var px = 0; px < imgData.data.length; px += 4) {
-          var col = Math.floor((px / 4) % scanW);
-          colDark[col] += (255 - imgData.data[px]);
+          colDark[Math.floor((px / 4) % bandW)] += (255 - imgData.data[px]);
         }
-        var darkest = 0, darkCol = Math.floor(scanW / 2);
-        for (var ci2 = 0; ci2 < scanW; ci2++) {
-          if (colDark[ci2] > darkest) { darkest = colDark[ci2]; darkCol = ci2; }
-        }
-        gutterX = scanStart + darkCol;
+        var gOff = findGutterOffset(colDark);
+        if (gOff >= 0) gutterX = bandStart + gOff;
       } catch(e) { /* fallback to center */ }
 
       var splitX = gutterX;
@@ -2644,13 +2851,13 @@ async function extractPages(doc, splitDouble, selectedPages, onProgress) {
         cv.getContext('2d').drawImage(c, s.x, 0, s.w, c.height, 0, 0, s.w, c.height);
         var dataUrl = cv.toDataURL('image/jpeg', 0.82);
         var pct = isBlankImage(cv);
-        if (pct > 0.95) return;
-        pages.push({ dataUrl: dataUrl, originalPage: i, side: s.side, wasSplit: true });
+        if (pct > 0.995) return;   // 0.95 descartava meias-páginas com pouco texto (medido: 7 de 142 metades com texto); em branco de verdade ≈ 1.0
+        pages.push({ dataUrl: dataUrl, originalPage: i, side: s.side, wasSplit: true, splitFrac: splitX / c.width });
       });
     } else {
       var dataUrl2 = c.toDataURL('image/jpeg', 0.82);
       var pct2 = isBlankImage(c);
-      if (pct2 <= 0.95) {
+      if (pct2 <= 0.995) {   // mesmo critério das metades: 0.95 descartava páginas com pouco texto
         pages.push({ dataUrl: dataUrl2, originalPage: i, side: null, wasSplit: false });
       }
     }
@@ -2663,25 +2870,220 @@ async function extractPages(doc, splitDouble, selectedPages, onProgress) {
 // ── Extração de figuras/gráficos para PDFs digitais (sem OCR) ────────────────
 // Detecta bandas verticais sem texto que contenham imagens ou desenhos vetoriais
 // e as recorta como figuras, evitando duplicar o texto que já flui como parágrafos.
+// ── Imagens ORIGINAIS do PDF ─────────────────────────────────────────────────
+// Em vez de renderizar a página e recortar (recria a imagem, com perda e em resolução
+// menor), lê o objeto de imagem do PDF (pixels nativos) e o insere como está, em PNG
+// sem perdas, na posição vertical em que aparece no texto.
+// Observação: o pdf.js entrega a imagem JÁ DECODIFICADA; os bytes JPEG originais não
+// ficam acessíveis, então fotos viram PNG com exatamente os mesmos pixels.
+
+// kind: 1 = 1 bit/pixel (scans JBIG2/CCITT), 2 = RGB 24 bits, 3 = RGBA 32 bits.
+// region opcional {x0,y0,x1,y1} em pixels — decodifica só o necessário.
+function pdfImageToRGBA(img, region) {
+  var W = img && img.width, Hh = img && img.height, src = img && img.data;
+  if (!src || !W || !Hh) return null;
+  var x0 = 0, y0 = 0, x1 = W, y1 = Hh;
+  if (region) {
+    x0 = Math.max(0, Math.floor(region.x0)); y0 = Math.max(0, Math.floor(region.y0));
+    x1 = Math.min(W, Math.ceil(region.x1));  y1 = Math.min(Hh, Math.ceil(region.y1));
+  }
+  var w = x1 - x0, h = y1 - y0;
+  if (w < 1 || h < 1) return null;
+  var out = new Uint8ClampedArray(w * h * 4), o = 0, x, y;
+  if (img.kind === 1) {                       // 1 = branco; linhas alinhadas em byte
+    var rowBytes = (W + 7) >> 3;
+    for (y = y0; y < y1; y++) {
+      var rb = y * rowBytes;
+      for (x = x0; x < x1; x++) {
+        var v = ((src[rb + (x >> 3)] >> (7 - (x & 7))) & 1) ? 255 : 0;
+        out[o++] = v; out[o++] = v; out[o++] = v; out[o++] = 255;
+      }
+    }
+  } else if (img.kind === 2) {
+    for (y = y0; y < y1; y++) {
+      var p3 = (y * W + x0) * 3;
+      for (x = x0; x < x1; x++, p3 += 3) { out[o++] = src[p3]; out[o++] = src[p3 + 1]; out[o++] = src[p3 + 2]; out[o++] = 255; }
+    }
+  } else if (img.kind === 3) {
+    for (y = y0; y < y1; y++) {
+      var p4 = (y * W + x0) * 4;
+      for (x = x0; x < x1; x++, p4 += 4) { out[o++] = src[p4]; out[o++] = src[p4 + 1]; out[o++] = src[p4 + 2]; out[o++] = src[p4 + 3]; }
+    }
+  } else return null;
+  return { w: w, h: h, rgba: out };
+}
+
+// Caixa que contém a tinta (pixels escuros). null se a região está em branco.
+// Ignora a faixa preta da borda do scan / sombra de lombada / riscos soltos: agrupamento FINO de
+// colunas com tinta, perto de uma lateral e separado do conteúdo por um vão em branco, não conta.
+// (Moldura que faz parte da figura fica colada ao conteúdo, sem vão, e é preservada.)
+function inkBounds(rgba, w, h) {
+  var cols = new Uint32Array(w), x, y, p;
+  for (y = 0; y < h; y++) {
+    for (x = 0, p = y * w * 4; x < w; x++, p += 4) { if (rgba[p] < 160) cols[x]++; }
+  }
+  var cMin = Math.max(2, Math.round(h * 0.002));
+  var clusters = [], start = -1, last = -1;
+  for (x = 0; x < w; x++) {
+    if (cols[x] >= cMin) {
+      if (start < 0) start = x;
+      else if (x - last > 8) { clusters.push([start, last]); start = x; }
+      last = x;
+    }
+  }
+  if (start >= 0) clusters.push([start, last]);
+  var skip = new Uint8Array(w), minGap = Math.max(20, Math.round(w * 0.02));
+  var lo = 0, hi = clusters.length - 1;
+  while (hi > lo) {                       // lateral direita
+    var cr = clusters[hi], prev = clusters[hi - 1];
+    if ((cr[1] - cr[0]) <= 40 && cr[0] > 0.80 * w && (cr[0] - prev[1]) >= minGap) { for (x = cr[0]; x <= cr[1]; x++) skip[x] = 1; hi--; }
+    else break;
+  }
+  while (lo < hi) {                       // lateral esquerda
+    var cl = clusters[lo], next = clusters[lo + 1];
+    if ((cl[1] - cl[0]) <= 40 && cl[1] < 0.20 * w && (next[0] - cl[1]) >= minGap) { for (x = cl[0]; x <= cl[1]; x++) skip[x] = 1; lo++; }
+    else break;
+  }
+  var rows = new Uint32Array(h), cols2 = new Uint32Array(w), total = 0;
+  for (y = 0; y < h; y++) {
+    for (x = 0, p = y * w * 4; x < w; x++, p += 4) {
+      if (!skip[x] && rgba[p] < 160) { rows[y]++; cols2[x]++; total++; }
+    }
+  }
+  if (total < w * h * 0.0015) return null;
+  var rMin = Math.max(2, Math.round(w * 0.002));
+  var y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+  while (y0 < h && rows[y0] < rMin) y0++;
+  while (y1 > y0 && rows[y1] < rMin) y1--;
+  while (x0 < w && cols2[x0] < cMin) x0++;
+  while (x1 > x0 && cols2[x1] < cMin) x1--;
+  if (x1 - x0 < 20 || y1 - y0 < 12) return null;
+  return { x0: x0, y0: y0, x1: x1 + 1, y1: y1 + 1 };
+}
+
+function rgbaToDataUrl(rgba, w, h) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  return c.toDataURL('image/png');
+}
+
+// Percorre as operações da página: posição de cada imagem (CTM) e contagem de vetores.
+async function scanPageOps(page) {
+  var res = { placements: [], vectorOps: 0 };
+  var OPS = (typeof pdfjsLib !== 'undefined' && pdfjsLib.OPS) ? pdfjsLib.OPS : null;
+  var Util = (typeof pdfjsLib !== 'undefined' && pdfjsLib.Util) ? pdfjsLib.Util : null;
+  if (!OPS || !Util) return res;
+  var vp = page.getViewport({ scale: 1 });
+  var ol;
+  try { ol = await page.getOperatorList(); } catch (e) { return res; }
+  var ctm = [1, 0, 0, 1, 0, 0], stack = [];
+  for (var i = 0; i < ol.fnArray.length; i++) {
+    var fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === OPS.save) stack.push(ctm.slice());
+    else if (fn === OPS.restore) { if (stack.length) ctm = stack.pop(); }
+    else if (fn === OPS.transform) ctm = Util.transform(ctm, a);
+    else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject || fn === OPS.paintInlineImageXObject) {
+      var m = Util.transform(vp.transform, ctm);
+      var X = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]];
+      var Y = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
+      var inline = (fn === OPS.paintInlineImageXObject);
+      var info = inline ? a[0] : null;
+      res.placements.push({
+        id: inline ? null : a[0],
+        inline: inline ? info : null,
+        rect: [Math.min.apply(null, X), Math.min.apply(null, Y), Math.max.apply(null, X), Math.max.apply(null, Y)],
+        pw: inline ? (info && info.width) : a[1], ph: inline ? (info && info.height) : a[2],
+        // em pé e sem rotação (só então o recorte por proporção é confiável)
+        upright: m[0] > 0 && m[3] < 0 && Math.abs(m[1]) < 0.01 * Math.abs(m[0]) && Math.abs(m[2]) < 0.01 * Math.abs(m[3])
+      });
+    }
+    else if (fn === OPS.constructPath || fn === OPS.fill || fn === OPS.eoFill || fn === OPS.stroke || fn === OPS.fillStroke) res.vectorOps++;
+  }
+  return res;
+}
+
+function getPdfImageObject(page, pl) {
+  if (pl.inline) return Promise.resolve(pl.inline);
+  return new Promise(function(resolve) {
+    var done = false;
+    var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 5000);
+    try {
+      var store = /^g_/.test(pl.id) ? page.commonObjs : page.objs;
+      store.get(pl.id, function(o) { if (!done) { done = true; clearTimeout(t); resolve(o); } });
+    } catch (e) { clearTimeout(t); resolve(null); }
+  });
+}
+
+// Imagem do PDF -> PNG (região opcional em pixels). Aceita ImageBitmap (alguns navegadores).
+async function pdfImageToPngDataUrl(img, region) {
+  if (!img) return null;
+  if (img.bitmap && !img.data) {
+    var c0 = document.createElement('canvas'); c0.width = img.bitmap.width; c0.height = img.bitmap.height;
+    c0.getContext('2d').drawImage(img.bitmap, 0, 0);
+    if (!region) return c0.toDataURL('image/png');
+    var rw = Math.round(region.x1 - region.x0), rh = Math.round(region.y1 - region.y0);
+    var c1 = document.createElement('canvas'); c1.width = rw; c1.height = rh;
+    c1.getContext('2d').drawImage(c0, Math.round(region.x0), Math.round(region.y0), rw, rh, 0, 0, rw, rh);
+    return c1.toDataURL('image/png');
+  }
+  var dec = pdfImageToRGBA(img, region);
+  return dec ? rgbaToDataUrl(dec.rgba, dec.w, dec.h) : null;
+}
+
+// Recorta uma faixa [yTop,yBottom] (pt, do topo da página) direto dos PIXELS ORIGINAIS do scan.
+// trim: remove a margem em branco ao redor da tinta. Devolve null se a faixa está em branco.
+async function cropFromScan(scanPl, scanObj, xLeft, xRight, yTop, yBottom, trim) {
+  var r = scanPl.rect, rw = r[2] - r[0], rh = r[3] - r[1];
+  var sx = scanObj.width / rw, sy = scanObj.height / rh;
+  var reg = {
+    x0: Math.max(0, (xLeft - r[0]) * sx), x1: Math.min(scanObj.width, (xRight - r[0]) * sx),
+    y0: Math.max(0, (yTop - r[1]) * sy),  y1: Math.min(scanObj.height, (yBottom - r[1]) * sy)
+  };
+  if (reg.y1 - reg.y0 < 24 || reg.x1 - reg.x0 < 24) return null;
+  if (scanObj.bitmap && !scanObj.data) return await pdfImageToPngDataUrl(scanObj, reg);
+  var dec = pdfImageToRGBA(scanObj, reg);
+  if (!dec) return null;
+  var box = inkBounds(dec.rgba, dec.w, dec.h);
+  if (!box) return null;
+  if (!trim) return rgbaToDataUrl(dec.rgba, dec.w, dec.h);
+  var m = 12;
+  var bx0 = Math.max(0, box.x0 - m), by0 = Math.max(0, box.y0 - m);
+  var bx1 = Math.min(dec.w, box.x1 + m), by1 = Math.min(dec.h, box.y1 + m);
+  var cw = bx1 - bx0, ch = by1 - by0, sub = new Uint8ClampedArray(cw * ch * 4);
+  for (var yy = 0; yy < ch; yy++) {
+    var s = ((by0 + yy) * dec.w + bx0) * 4;
+    sub.set(dec.rgba.subarray(s, s + cw * 4), yy * cw * 4);
+  }
+  return rgbaToDataUrl(sub, cw, ch);
+}
+
+// Maior imagem em página inteira (o "scan" de fundo), em pé.
+function pickScanPlacement(placements, pageArea) {
+  var best = null;
+  placements.forEach(function(pl) {
+    var a = (pl.rect[2] - pl.rect[0]) * (pl.rect[3] - pl.rect[1]);
+    if (pl.upright && a >= 0.6 * pageArea && (!best || a > best.a)) best = { pl: pl, a: a };
+  });
+  return best ? best.pl : null;
+}
+
+// Imagem que se repete em várias páginas (logotipo, ornamento) não é conteúdo.
+var _figureRepeat = {};
+function resetFigureRepeats() { _figureRepeat = {}; }
+
 async function extractPageRegions(page, tableRegions) {
   var vp1 = page.getViewport({ scale: 1 });
-  var H = vp1.height, W = vp1.width;
+  var H = vp1.height, W = vp1.width, pageArea = W * H;
   var wantTables = !!(tableRegions && tableRegions.length);
-  var hasImage = false, vectorOps = 0;
-  try {
-    var ol = await page.getOperatorList();
-    var OPS = (typeof pdfjsLib !== 'undefined' && pdfjsLib.OPS) ? pdfjsLib.OPS : null;
-    if (!OPS) return [];
-    for (var oi = 0; oi < ol.fnArray.length; oi++) {
-      var fn = ol.fnArray[oi];
-      if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject ||
-          fn === OPS.paintImageMaskXObject || fn === OPS.paintInlineImageXObject ||
-          fn === OPS.paintImageXObjectRepeat) hasImage = true;
-      else if (fn === OPS.constructPath || fn === OPS.fill || fn === OPS.eoFill ||
-               fn === OPS.stroke || fn === OPS.fillStroke) vectorOps++;
-    }
-  } catch (e) { if (!wantTables) return []; }
-  var wantFigures = hasImage || vectorOps >= 60;
+  var ops = await scanPageOps(page);
+  var scanPl = pickScanPlacement(ops.placements, pageArea);
+  var solos = ops.placements.filter(function(pl) {
+    if (pl === scanPl || !pl.upright) return false;
+    var w = pl.rect[2] - pl.rect[0], h = pl.rect[3] - pl.rect[1];
+    return w >= 30 && h >= 30 && w * h >= 0.012 * pageArea && w * h < 0.6 * pageArea && (pl.pw || 0) >= 24 && (pl.ph || 0) >= 24;
+  }).sort(function(a, b) { return a.rect[1] - b.rect[1]; });
+  var hasImage = ops.placements.length > 0;
+  var wantFigures = hasImage || ops.vectorOps >= 60;
   if (!wantFigures && !wantTables) return [];
 
   var tc;
@@ -2712,52 +3114,139 @@ async function extractPageRegions(page, tableRegions) {
     else { if (run >= minBand) bands.push({ top: runStart * STRIP, bottom: k * STRIP }); run = 0; }
   }
   if (run >= minBand) bands.push({ top: runStart * STRIP, bottom: (botGuard + 1) * STRIP });
-  if (!bands.length && !wantTables) return [];
-
-  var scale = 2;
-  var vp = page.getViewport({ scale: scale });
-  var canvas = document.createElement('canvas');
-  canvas.width = vp.width; canvas.height = vp.height;
-  try {
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-  } catch (e) { return []; }
 
   var figs = [];
-  bands.forEach(function(band) {
-    var cy = Math.round(band.top * scale);
-    var ch = Math.round((band.bottom - band.top) * scale);
-    if (ch < 40) return;
-    if (cy + ch > canvas.height) ch = canvas.height - cy;
-    if (ch < 40) return;
+  var renderCanvas = null, renderScale = 2;
+  async function renderFallbackCrop(top, bottom) {   // só para o que NÃO tem imagem original (desenho vetorial, tabela digital)
+    if (!renderCanvas) {
+      var vp = page.getViewport({ scale: renderScale });
+      renderCanvas = document.createElement('canvas');
+      renderCanvas.width = vp.width; renderCanvas.height = vp.height;
+      try { await page.render({ canvasContext: renderCanvas.getContext('2d'), viewport: vp }).promise; }
+      catch (e) { renderCanvas = null; return null; }
+    }
+    var cy = Math.max(0, Math.round(top * renderScale));
+    var ch = Math.round((bottom - top) * renderScale);
+    if (cy + ch > renderCanvas.height) ch = renderCanvas.height - cy;
+    if (ch < 30) return null;
     var crop = document.createElement('canvas');
-    crop.width = canvas.width; crop.height = ch;
-    crop.getContext('2d').drawImage(canvas, 0, cy, canvas.width, ch, 0, 0, canvas.width, ch);
-    var blank = isBlankImage(crop);
-    if (blank > 0.985) return;
-    figs.push({ dataUrl: crop.toDataURL('image/jpeg', 0.85), top: band.top });
-  });
-
-  if (wantTables) {
-    tableRegions.forEach(function(reg) {
-      var cy = Math.round(reg.top * scale);
-      var ch = Math.round((reg.bottom - reg.top) * scale);
-      if (cy < 0) cy = 0;
-      if (cy + ch > canvas.height) ch = canvas.height - cy;
-      if (ch < 30) return;
-      var crop = document.createElement('canvas');
-      crop.width = canvas.width; crop.height = ch;
-      crop.getContext('2d').drawImage(canvas, 0, cy, canvas.width, ch, 0, 0, canvas.width, ch);
-      figs.push({ dataUrl: crop.toDataURL('image/jpeg', 0.85), top: reg.top, isTable: true });
-    });
+    crop.width = renderCanvas.width; crop.height = ch;
+    crop.getContext('2d').drawImage(renderCanvas, 0, cy, renderCanvas.width, ch, 0, 0, renderCanvas.width, ch);
+    if (isBlankImage(crop) > 0.985) return null;
+    return crop.toDataURL('image/jpeg', 0.85);
   }
+
+  // 1) Imagens soltas: o ORIGINAL, como está.
+  for (var si = 0; si < solos.length; si++) {
+    var pl = solos[si];
+    var key = (pl.pw || 0) + 'x' + (pl.ph || 0) + '@' + Math.round(pl.rect[1] / 20);
+    _figureRepeat[key] = (_figureRepeat[key] || 0) + 1;
+    if (_figureRepeat[key] > 2) continue;       // repetida em 3+ páginas: decorativa
+    var obj = await getPdfImageObject(page, pl);
+    var du = null;
+    try { du = await pdfImageToPngDataUrl(obj, null); } catch (e) { du = null; }
+    if (du) {
+      figs.push({ dataUrl: du, mime: 'image/png', original: true, top: pl.rect[1], bottom: pl.rect[3], left: pl.rect[0], right: pl.rect[2] });
+    } else {
+      var fb = await renderFallbackCrop(pl.rect[1], pl.rect[3]);
+      if (fb) figs.push({ dataUrl: fb, mime: 'image/jpeg', original: false, top: pl.rect[1], bottom: pl.rect[3], left: 0, right: W });
+    }
+  }
+
+  // 2) Faixas sem texto: se a página é um scan, recorta dos PIXELS ORIGINAIS do scan; senão (vetor), renderiza.
+  var scanObj = scanPl ? await getPdfImageObject(page, scanPl) : null;
+  for (var bi = 0; bi < bands.length; bi++) {
+    var band = bands[bi];
+    var covered = solos.some(function(pl) {
+      var ov = Math.min(band.bottom, pl.rect[3]) - Math.max(band.top, pl.rect[1]);
+      return ov > 0.3 * (band.bottom - band.top);
+    });
+    if (covered) continue;
+    if (scanObj) {
+      var sd = null;
+      try { sd = await cropFromScan(scanPl, scanObj, 0, W, band.top, band.bottom, true); } catch (e) { sd = null; }
+      if (sd) figs.push({ dataUrl: sd, mime: 'image/png', original: true, top: band.top, bottom: band.bottom, left: 0, right: W });
+    } else if (ops.vectorOps >= 60) {      // desenho vetorial: não existe imagem original, só dá para renderizar
+      var rd = await renderFallbackCrop(band.top, band.bottom);
+      if (rd) figs.push({ dataUrl: rd, mime: 'image/jpeg', original: false, top: band.top, bottom: band.bottom, left: 0, right: W });
+    }
+  }
+
+  // 3) Tabelas detectadas: do scan (pixels originais) ou renderizadas (tabela digital não tem imagem original).
+  if (wantTables) {
+    for (var ti = 0; ti < tableRegions.length; ti++) {
+      var reg = tableRegions[ti];
+      var td = null, tmime = 'image/png', torig = true;
+      if (scanObj) { try { td = await cropFromScan(scanPl, scanObj, 0, W, reg.top, reg.bottom, true); } catch (e) { td = null; } }
+      if (!td) { td = await renderFallbackCrop(Math.max(0, reg.top), reg.bottom); tmime = 'image/jpeg'; torig = false; }
+      if (td) figs.push({ dataUrl: td, mime: tmime, original: torig, top: reg.top, bottom: reg.bottom, left: 0, right: W, isTable: true });
+    }
+  }
+  figs.sort(function(a, b) { return a.top - b.top; });
   return figs;
+}
+
+// Insere marcadores de figura entre os blocos, pela posição vertical (y em espaço PDF, origem embaixo).
+function insertFigureSlots(blocks, slots) {
+  if (!slots || !slots.length) return blocks;
+  var s = slots.slice().sort(function(a, b) { return b.y - a.y; });
+  var out = [], si = 0;
+  blocks.forEach(function(b) {
+    var by = (b.lines && b.lines[0] && typeof b.lines[0].y === 'number') ? b.lines[0].y : null;
+    while (si < s.length && by !== null && s[si].y > by) {
+      out.push({ type: 'figslot', text: '\u00A7FIGSLOT\u00A7' + s[si].slot }); si++;
+    }
+    out.push(b);
+  });
+  while (si < s.length) { out.push({ type: 'figslot', text: '\u00A7FIGSLOT\u00A7' + s[si].slot }); si++; }
+  return out;
+}
+
+// O PDF tem imagens de conteúdo (não só o scan de fundo)? Se tem, a extração local as insere no lugar.
+async function docHasStandaloneImages(doc, selectedPages) {
+  try {
+    var pool = [];
+    for (var i = 1; i <= doc.numPages; i++) { if (!selectedPages || selectedPages.has(i)) pool.push(i); }
+    var K = Math.min(12, pool.length);
+    for (var k = 0; k < K; k++) {
+      var pn = pool[K === 1 ? 0 : Math.round(k * (pool.length - 1) / (K - 1))];
+      var page = await doc.getPage(pn);
+      var vp = page.getViewport({ scale: 1 }), area = vp.width * vp.height;
+      var ops = await scanPageOps(page);
+      for (var j = 0; j < ops.placements.length; j++) {
+        var pl = ops.placements[j], w = pl.rect[2] - pl.rect[0], h = pl.rect[3] - pl.rect[1];
+        if (pl.upright && w >= 60 && h >= 60 && w * h >= 0.02 * area && w * h < 0.6 * area) return true;
+      }
+    }
+  } catch (e) { /* segue com o caminho normal */ }
+  return false;
+}
+
+// OCR: recorta uma faixa (frações da altura da página) direto dos pixels originais do scan.
+async function cropNativeFromPage(doc, pageNum, side, splitFrac, tFrac, bFrac, opts) {
+  try {
+    opts = opts || {};
+    var page = await doc.getPage(pageNum);
+    var vp = page.getViewport({ scale: 1 }), W = vp.width, H = vp.height;
+    var ops = await scanPageOps(page);
+    var scanPl = pickScanPlacement(ops.placements, W * H * 0.5);
+    if (!scanPl) return null;
+    var obj = await getPdfImageObject(page, scanPl);
+    if (!obj) return null;
+    var f0 = (side === 'dir' && isFinite(splitFrac)) ? splitFrac : 0;
+    var f1 = (side === 'esq' && isFinite(splitFrac)) ? splitFrac : 1;
+    var pad = opts.pad == null ? 0.012 : opts.pad;
+    var t = Math.max(0, tFrac - pad), b = Math.min(1, bFrac + pad);
+    return await cropFromScan(scanPl, obj, f0 * W, f1 * W, t * H, b * H, opts.trim !== false);
+  } catch (e) { return null; }
 }
 
 async function addDigitalFigures(results, doc) {
   if (!doc) return results;
+  resetFigureRepeats();
   for (var ri = 0; ri < results.length; ri++) {
     var p = results[ri];
-    if (!p || !p.pageNum) continue;
+    if (!p || !p.pageNum || p.figuresDone) continue;
     try {
       var page = await doc.getPage(p.pageNum);
       var figs = await extractPageRegions(page, p.tableRegions);
@@ -2768,14 +3257,24 @@ async function addDigitalFigures(results, doc) {
 }
 
 async function detectDigitalPDF(doc, selectedPages) {
-  var total = doc.numPages;
-  var sampled = 0, totalChars = 0, twoColPages = 0;
-  for (var i = 1; i <= total && sampled < 5; i++) {
-    if (selectedPages && !selectedPages.has(i)) continue;
-    var page = await doc.getPage(i);
+  // ANTES: olhava só as 5 primeiras páginas e decidia pela MÉDIA de caracteres. Capa,
+  // folha de rosto, página em branco e ficha catalográfica puxavam a média para baixo e
+  // ligavam o OCR sozinho em livros que têm texto. AGORA: amostra até 8 páginas
+  // espalhadas pelo documento e decide pela FRAÇÃO de páginas com texto.
+  var pool = [];
+  for (var pi0 = 1; pi0 <= doc.numPages; pi0++) { if (!selectedPages || selectedPages.has(pi0)) pool.push(pi0); }
+  var K = Math.min(8, pool.length), sampleList = [];
+  for (var k0 = 0; k0 < K; k0++) sampleList.push(pool[K === 1 ? 0 : Math.round(k0 * (pool.length - 1) / (K - 1))]);
+  var sampled = 0, textPages = 0, twoColPages = 0, charCounts = [], noisyHits = 0, noisyChars = 0;
+  for (var si = 0; si < sampleList.length; si++) {
+    var page = await doc.getPage(sampleList[si]);
     var tc   = await page.getTextContent();
-    var text = tc.items.map(function(it){ return it.str; }).join('');
-    totalChars += text.replace(/\s/g, '').length;
+    var text = tc.items.map(function(it){ return it.str; }).join(' ');
+    var nChars = text.replace(/\s/g, '').length;
+    charCounts.push(nChars);
+    if (nChars > 100) textPages++;
+    noisyHits  += (text.match(/[A-Za-zÀ-ÿ]~/g) || []).length;   // "reputa~ao": sinal típico de OCR antigo embutido
+    noisyChars += nChars;
     // Detectar duas colunas via histograma de densidade X
     var wItems = tc.items.filter(function(it){ return it.str && it.str.trim().length > 0 && (it.width||0) > 1; });
     if (wItems.length > 15) {
@@ -2799,15 +3298,23 @@ async function detectDigitalPDF(doc, selectedPages) {
     }
     sampled++;
   }
-  var isDigital = sampled > 0 && (totalChars / sampled) > 100;
+  var isDigital = sampled > 0 && (textPages / sampled) >= 0.5;
   var hasTwoColumns = isDigital && sampled > 0 && (twoColPages / sampled) >= 0.40;
   if (hasTwoColumns) addLog('Layout de duas colunas detectado — usando extração local', 'ok');
-  return { isDigital: isDigital, hasTwoColumns: hasTwoColumns };
+  charCounts.sort(function(a, b) { return a - b; });
+  var medianChars = charCounts.length ? charCounts[Math.floor(charCounts.length / 2)] : 0;
+  // Camada de texto embutida de baixa qualidade (OCR antigo: "0" no lugar de "o", "~" no lugar de "ã")
+  var noiseRate = noisyChars > 0 ? (noisyHits / noisyChars * 1000) : 0;
+  var noisy = isDigital && noiseRate > 1;
+  return { isDigital: isDigital, hasTwoColumns: hasTwoColumns, sampled: sampled, textPages: textPages, medianChars: medianChars, noisy: noisy, noiseRate: noiseRate };
 }
 
 // ── Article layout detection & classification ────────────────────────────────
 
 function isScientificArticle(items, vp) {
+  // Modo artigo é uma escolha do usuário (opções de extração), não uma adivinhação: desligado = caminho genérico.
+  var _am = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById('articleMode') : null;
+  if (!_am || !_am.checked) return false;
   if (!items || items.length === 0) return false;
   var W = vp.width, H = vp.height, score = 0;
   var fontSizes = items.map(function(it){ return Math.abs(it.transform[0]); });
@@ -3177,12 +3684,20 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   // Fix 3a: filtrar zonas de header/footer e numeros de pagina isolados
   var _pageNumRe = /^\d{1,3}$/;
   // Cabecalho/rodape corrente de periodico: nome + vol./n./ano, ISSN, DOI, faixa de paginas
+  // Linha que é só folio ("12", "- 12 -") ou cabeçalho corrente com número de página; nota de rodapé de uma linha e
+  // última referência da página NÃO são folio (antes eram arrancadas por estarem isoladas no fim).
+  function _isFolioLine(l) {
+    var tt = ((l && l.text) || '').trim();
+    return /^[-–—\s]*\d{1,4}[-–—\s]*$/.test(tt) || (_runHeadRe.test(tt) && (/^\d{1,4}\s/.test(tt) || /\s\d{1,4}$/.test(tt)));
+  }
   var _runHeadRe = /(\bissn\b|doi\s*:|\bvol\.?\s*\d|\bn[º°o]?\.\s*\d|\bp(?:ag|p)?\.?\s*\d{1,4}\s*[-–]\s*\d{1,4})/i;
   lines = lines.filter(function(l) {
     var yRel = 1 - (l.y / H); // 0=topo, 1=base
     if (yRel < 0.04 || yRel > 0.96) return false; // zona header/footer
     if (_pageNumRe.test(l.text.trim())) return false; // numero de pagina solto
-    if ((yRel < 0.10 || yRel > 0.93) && _runHeadRe.test(l.text)) return false; // cabecalho/rodape corrente
+    // Referência bibliográfica ("…, v. 25, p. 1127-1144, 2004.") também casa _runHeadRe: só é cabeçalho/rodapé se
+    // começa ou termina com o número da página, ou é curta.
+    if ((yRel < 0.10 || yRel > 0.93) && _runHeadRe.test(l.text) && (/^\s*\d{1,4}\s/.test(l.text) || /\s\d{1,4}\s*$/.test(l.text) || l.text.trim().length < 60)) return false; // cabecalho/rodape corrente
     // Cabecalho corrente: titulo do artigo repetido no topo das paginas internas
     if (!allowTitle && runHeader && yRel < 0.16) {
       var _ln = String(l.text || '').replace(/^\d{1,4}\s+/, '').replace(/[.…]+\s*$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -3341,7 +3856,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       }
       if (cut >= 0) {
         var okAll = true;
-        for (var ci = 0; ci <= cut; ci++) { if (!_removable(lines[ci])) { okAll = false; break; } }
+        for (var ci = 0; ci <= cut; ci++) {
+          var _lt = (lines[ci].text || '').trim();
+          if (!_removable(lines[ci]) || !(_isFolioLine(lines[ci]) || _runHeadRe.test(_lt) || (typeof runHeader === 'string' && runHeader && _lt.indexOf(runHeader) >= 0))) { okAll = false; break; }
+        }
         if (okAll) lines.splice(0, cut + 1);
       }
     }
@@ -3349,7 +3867,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // Rodape (base) — em qualquer pagina
     while (lines.length > 3 && guard++ < 3) {
       var bot = lines[lines.length - 1];
-      if ((1 - bot.y / H) > 0.84 && (lines[lines.length - 2].y - lines[lines.length - 1].y) > bigGap && _removable(bot)) lines.pop();
+      if ((1 - bot.y / H) > 0.84 && (lines[lines.length - 2].y - lines[lines.length - 1].y) > bigGap && _removable(bot) && _isFolioLine(bot)) lines.pop();
       else break;
     }
   })();
@@ -3382,7 +3900,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
     function isTabular(l) {
       var fz = l.fontSize || 10;
-      return l.text && maxGap(l) > fz * 3;
+      return l.text && (maxGap(l) > fz * 3 || /^(?:[\d.,]+%?\s+){2,}[\d.,]+%?$/.test(l.text.trim()));
     }
     var capRe = /^\s*(quadro|tabela|table|tabla)\s+\d+/i;
     function addRegion(s, e) {
@@ -3431,6 +3949,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
         var s = i, e = last;
         if (s > 0 && capRe.test(lines[s - 1].text)) s--;
         if (e < lines.length - 1 && capRe.test(lines[e + 1].text)) e++;
+        if (s > 0 && !capRe.test(lines[s - 1].text) && lines[s - 1].text.trim().length <= 40 && !/[.!?:]\s*$/.test(lines[s - 1].text) && !lines[s - 1]._isTable) s--;
+        if (e < lines.length - 1 && /^\s*fonte\s*:/i.test(lines[e + 1].text)) e++;
         var yHi = -Infinity, yLo = Infinity, fsHi = 10;
         for (var m = s; m <= e; m++) {
           lines[m]._isTable = true;
@@ -3595,7 +4115,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // menor) e citação em bloco com a fonte do corpo (fs igual ao corpo,
     // exige bater com essa fonte igual — uma linha de fonte diferente nunca
     // seria confundida com continuação de nenhuma das duas).
-    if (current && current.type === 'quote' && _notCentered && !_isSectionStart(t, _inReferences) &&
+    if (current && current.type === 'quote' && (_notCentered || (current._qX != null && Math.abs(line.xMin - current._qX) < vp.width * 0.012)) && !_isSectionStart(t, _inReferences) &&
         current._qFs != null && Math.abs(fs - current._qFs) < 0.6 &&
         (_isIndented || (_isSmall && !_isFootnoteLine))) {
       appendLine(line);
@@ -3619,6 +4139,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       inAbstract = false; inKeywords = false;
       pushBlock('quote', line);
       current._qFs = fs;
+      current._qX = line.xMin;
       return;
     }
     // Início de nota de rodapé: pequena, alinhada à esquerda, faixa inferior ou marcador
@@ -3755,11 +4276,16 @@ function blocksToText(blocks) {
 }
 
 // ── Extract via Worker (pdfminer server-side) ────────────────────────────────
-var EXTRACT_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+// Extração remota de texto: SÓ em desenvolvimento local. Em produção ficava apontando para um túnel
+// temporário (*.trycloudflare.com) que recebia o PDF inteiro de quem usa o site — contradiz o aviso de
+// que nenhum arquivo é armazenado, e esse tipo de túnel não é permanente. O Worker do Epubly
+// (worker.js) não tem rota /extract. Sem URL, a extração é sempre feita no navegador.
+var EXTRACT_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? 'http://localhost:8787/extract'
-  : 'https://parks-sand-hewlett-katrina.trycloudflare.com/extract';
+  : '';
 
 async function extractWithWorker(file, selectedPages, onProgress) {
+  if (!EXTRACT_URL) throw new Error('Extração remota desativada');
   // Converter PDF para base64
   var arrayBuffer = await file.arrayBuffer();
   var bytes = new Uint8Array(arrayBuffer);
@@ -3814,7 +4340,9 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
   // classificadas em blocos via classifyBlocksFromLines/blocksToText, usado
   // para os artigos acadêmicos em duas colunas — nunca passava pela limpeza,
   // então a opção não tinha efeito nenhum nesse caso (o mais comum).
-  var _fixHyphens = function(s) { return cleanText ? fixHyphensStr(s) : s; };
+  // A decisão de hífen agora é feita UMA vez, no documento inteiro (com vocabulário),
+  // em fixStickyWords — aqui fica neutra para não decidir cedo demais.
+  var _fixHyphens = function(s) { return s; };
   var total = doc.numPages;
   var selected = [];
   for (var i = 1; i <= total; i++) {
@@ -3824,6 +4352,21 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
   var _isArticle = false;
   var _runHeader = '';
   var _inReferencesState = false;
+  resetFigureRepeats();
+
+  // Imagens originais da página + marcadores de posição (y = centro vertical da figura, espaço PDF)
+  async function _pageFigs(pg, pgNum, tableRegions) {
+    var figs = [];
+    try { figs = (await extractPageRegions(pg, tableRegions)) || []; } catch (e) { figs = []; }
+    figs.forEach(function(fg, k) { fg.slot = pgNum + '_' + k; });
+    return figs;
+  }
+  function _slotsFor(figs, vpg) {
+    return figs.map(function(fg) {
+      var l = fg.left == null ? 0 : fg.left, r = fg.right == null ? vpg.width : fg.right;
+      return { slot: fg.slot, y: vpg.height - (fg.top + fg.bottom) / 2, cx: (l + r) / 2, wide: (r - l) > 0.55 * vpg.width };
+    });
+  }
 
   for (var idx = 0; idx < selected.length; idx++) {
     onProgress(idx + 1, selected.length);
@@ -3856,8 +4399,10 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       if (idx <= 2) {
         addLog('Página ' + (idx + 1) + ': ' + _blocks.length + ' blocos detectados', 'ok');
       }
-      var _text = blocksToText(_blocks);
-      results.push({ text: _text, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _blocks._tableRegions });
+      var _tr1 = _blocks._tableRegions;
+      var _figs1 = await _pageFigs(page, pageNum, _tr1);
+      var _text = _fixHyphens(blocksToText(insertFigureSlots(_blocks, _slotsFor(_figs1, vp))));
+      results.push({ text: _text, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _tr1, figures: _figs1.length ? _figs1 : undefined, figuresDone: true });
       continue;
     }
 
@@ -3868,9 +4413,10 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     // havia 3 implementações independentes da mesma coisa no arquivo — a
     // mesma página podia agrupar diferente dependendo de qual caminho de
     // código ela caía. Agora as duas chamam a função global groupIntoLines().
-    function _pageItemsToText(itemList) {
+    function _pageItemsToText(itemList, slots) {
       var pLines = groupIntoLines(itemList, vp, _glyphLines);
-      if (!pLines.length) return '';
+      var pending = (slots || []).slice().sort(function(a, b) { return b.y - a.y; });
+      if (!pLines.length) return pending.map(function(s) { return '\u00A7FIGSLOT\u00A7' + s.slot; }).join('\n\n');
       var pGaps = [];
       for (var pgi = 1; pgi < pLines.length; pgi++) pGaps.push(pLines[pgi - 1].y - pLines[pgi].y);
       pGaps.sort(function(a, b) { return a - b; });
@@ -3878,6 +4424,11 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       var pThreshold = pMedGap * 1.8;
       var pParas = [], pCur = [], pPrevY = null;
       pLines.forEach(function(l) {
+        while (pending.length && pending[0].y > l.y) {
+          if (pCur.length) { pParas.push(pCur.join(' ')); pCur = []; }
+          pParas.push('\u00A7FIGSLOT\u00A7' + pending.shift().slot);
+          pPrevY = null;
+        }
         var lt = l.text;
         if (l.isBold && l.isItalic) lt = '***' + lt + '***';
         else if (l.isBold)          lt = '**' + lt + '**';
@@ -3889,6 +4440,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
         pPrevY = l.y;
       });
       if (pCur.length) pParas.push(pCur.join(' '));
+      while (pending.length) pParas.push('\u00A7FIGSLOT\u00A7' + pending.shift().slot);
       return pParas.join('\n\n').trim();
     }
 
@@ -3978,19 +4530,29 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
         if (idx <= 2) {
           addLog('p.' + (idx + 1) + ': 2 colunas, ' + leftBlocks.length + '+' + rightBlocks.length + ' blocos (L=' + colSplit.left.length + ' R=' + colSplit.right.length + ' linhas)', 'ok');
         }
-        var _allBlocks = leftBlocks.concat(rightBlocks);
+        var _trAll = (leftBlocks._tableRegions || []).concat(rightBlocks._tableRegions || []);
+        var _figs2 = await _pageFigs(page, pageNum, _trAll);
+        var _gx = (typeof _gutterX === 'number') ? _gutterX : vp.width / 2;
+        var _slL = [], _slR = [];
+        _slotsFor(_figs2, vp).forEach(function(s) { if (s.wide || s.cx < _gx) _slL.push(s); else _slR.push(s); });
+        var _allBlocks = insertFigureSlots(leftBlocks, _slL).concat(insertFigureSlots(rightBlocks, _slR));
         var _text2 = _fixHyphens(blocksToText(_allBlocks));
-        results.push({ text: _text2, pageNum: pageNum, side: null, dataUrl: null, tableRegions: (leftBlocks._tableRegions || []).concat(rightBlocks._tableRegions || []) });
+        results.push({ text: _text2, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _trAll, figures: _figs2.length ? _figs2 : undefined, figuresDone: true });
       } else {
         // Página marcada como 2-col no documento mas esta página específica
         // não tem separação clara -> trata como coluna única.
         var _blocksSingle = classifyBlocksFromLines(allLines, vp, idx === 0, _runHeader, idx === 0, _inReferencesState);
         _inReferencesState = _blocksSingle._inReferences || _inReferencesState;
-        results.push({ text: _fixHyphens(blocksToText(_blocksSingle)), pageNum: pageNum, side: null, dataUrl: null, tableRegions: _blocksSingle._tableRegions });
+        var _tr3 = _blocksSingle._tableRegions;
+        var _figs3 = await _pageFigs(page, pageNum, _tr3);
+        results.push({ text: _fixHyphens(blocksToText(insertFigureSlots(_blocksSingle, _slotsFor(_figs3, vp)))), pageNum: pageNum, side: null, dataUrl: null, tableRegions: _tr3, figures: _figs3.length ? _figs3 : undefined, figuresDone: true });
       }
     } else {
-      var cleaned = stripMarkers(_fixHyphens(_pageItemsToText(tc.items)));
-      results.push({ text: cleaned, pageNum, side: null, dataUrl: null });
+      var _figs4 = await _pageFigs(page, pageNum, null);
+      var _raw4 = _fixHyphens(_pageItemsToText(tc.items, _slotsFor(_figs4, vp)));
+      // stripMarkers remove §…§: aplica só nos parágrafos de texto, preservando os marcadores de figura
+      var cleaned = _raw4.split('\n\n').map(function(pp) { return pp.indexOf('\u00A7FIGSLOT\u00A7') === 0 ? pp : stripMarkers(pp); }).join('\n\n');
+      results.push({ text: cleaned, pageNum, side: null, dataUrl: null, figures: _figs4.length ? _figs4 : undefined, figuresDone: true });
     }
   }
   return results;
@@ -4092,7 +4654,10 @@ function buildOCRPrompt(n, lang, clean, ocrOpts) {
     '- Tabelas/quadros: NUNCA reconstrua em texto nem use <table>. Capture a tabela INTEIRA como imagem, emitindo UMA linha:\n' +
     '    §TABLEIMG§ top=<fração> bottom=<fração> | <legenda completa, ex: Quadro 1 - ...>\n' +
     '  onde top/bottom = posição vertical da tabela NA PÁGINA, de 0.0 (topo) a 1.0 (base). Inclua toda a moldura/células. Não transcreva o conteúdo da tabela.\n' +
-    '- Figuras: [FIGURA: descrição] ou [FIGURA: descrição. Legenda: ...]\n' +
+    '- Figuras (diagramas, gráficos, mapas, fotografias, ilustrações): NUNCA descreva a figura e NUNCA transcreva o texto que está dentro dela.\n' +
+    '  Capture a figura INTEIRA como imagem, emitindo UMA linha, no mesmo formato das tabelas:\n' +
+    '    §TABLEIMG§ top=<fração> bottom=<fração> | <legenda IMPRESSA na página, ou nada se não houver>\n' +
+    '  A legenda é somente o texto impresso junto da figura (ex.: "Figura 2 - ..."). Não invente descrição.\n' +
     '- Negrito: **texto** | Itálico: *texto*\n' +
     '- Fórmulas complexas: [FÓRMULA]\n' +
     '- Sem comentários seus — só o texto do documento\n' +
@@ -4112,7 +4677,7 @@ function buildOCRPrompt(n, lang, clean, ocrOpts) {
   );
 }
 
-async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry) {
+async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry, _forceModel) {
   // Nome mantido por compatibilidade com o resto do arquivo — o provedor real
   // é Qwen2.5-VL via OpenRouter (cadeia OR_MODELS: 72B → 32B → 7B), não Gemini.
   var n = pages.length;
@@ -4140,7 +4705,8 @@ async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry) {
   while (totalAttempts < maxAttempts) {
     totalAttempts++;
     try {
-      var res = await callAI(parts, maxTok);
+      var modelUsed = _forceModel || workingModel;
+      var res = await callAI(parts, maxTok, modelUsed);
 
       if (!res.ok) {
         var errBody = await res.json().catch(function () { return {}; });
@@ -4155,8 +4721,13 @@ async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry) {
         }
 
         if (res.status === 404 || res.status === 400) {
-          var switched = switchToNextModel();
-          if (switched) continue;
+          // Só troca o modelo global se ninguém trocou enquanto esta requisição
+          // voou (lotes rodam 3 em paralelo e pulavam modelos da cadeia).
+          if (!_forceModel) {
+            if (workingModel !== modelUsed) continue;
+            var switched = switchToNextModel();
+            if (switched) continue;
+          }
         }
         throw new Error('API ' + res.status + ': ' + errMsg.slice(0, 200));
       }
@@ -4179,17 +4750,29 @@ async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry) {
           return firstHalf.concat(secondHalf);
         } else if (maxTok < 8192) {
           addLog('Resposta cortada — tentando de novo com mais espaço', 'warn');
-          parts._forceMaxTok = Math.min(8192, maxTok * 2);
-          var res2 = await callAI(parts, parts._forceMaxTok);
+          var _bigTok = Math.min(8192, maxTok * 2);
+          var res2 = await callAI(parts, _bigTok, modelUsed);
           if (res2.ok) {
             var _parsed2 = await parseAIResponseFull(res2);
-            full = _parsed2.content; // aceita mesmo se cortar de novo — teto já é o máximo razoável
+            full = _parsed2.content;
+            if (_parsed2.finishReason === 'length') {
+              addLog('⚠ p.' + pages[0].originalPage + ' pode estar incompleta (cortada mesmo com limite maior)', 'warn');
+            }
           }
+        } else {
+          addLog('⚠ p.' + pages[0].originalPage + ' pode estar incompleta (limite de tokens)', 'warn');
         }
       }
 
       var texts = [];
       var sections = full.split(/===\s*PAGINA\s*\d+\s*===/i);
+      // Se o modelo esqueceu o 1º cabeçalho (menos marcadores que páginas) e
+      // há texto ANTES do primeiro marcador, esse texto é a página 1 — antes
+      // era descartado em silêncio.
+      var _markerCount = sections.length - 1;
+      if (_markerCount < n && sections[0] && sections[0].trim()) {
+        sections = [''].concat([sections[0]], sections.slice(1));
+      }
       for (var k = 1; k <= n; k++) {
         texts.push(sections[k] ? sections[k].trim() : '');
       }
@@ -4198,24 +4781,21 @@ async function geminiOCRBatch(pages, lang, clean, ocrOpts, _isQualityRetry) {
         for (var m = 1; m < n; m++) texts.push('');
       }
       // Limpeza determinística (sem adivinhação de espaço) — ver checkSpacingQuality.
-      if (clean) texts = texts.map(fixHyphensStr);
+      // (hifenização é resolvida no documento inteiro, em fixStickyWords)
 
       // Reprocessa o lote com o modelo MAIOR da cadeia se alguma página saiu
       // com espaçamento suspeito — em vez de aceitar e tentar remendar depois.
       // Só faz isso 1x (via _isQualityRetry) e só se ainda há modelo melhor
       // disponível (modelIndex > 0), pra não disparar loop caro.
-      if (!_isQualityRetry && modelIndex > 0) {
+      if (!_isQualityRetry && modelUsed !== OR_MODELS[0]) {
         var anySuspicious = texts.some(function(t) { return checkSpacingQuality(t).suspicious; });
         if (anySuspicious) {
-          var savedIndex = modelIndex, savedModel = workingModel;
-          modelIndex = 0; workingModel = OR_MODELS[0];
-          addLog('Espaçamento suspeito — reprocessando com ' + workingModel, 'warn');
+          addLog('Espaçamento suspeito — reprocessando com ' + OR_MODELS[0], 'warn');
           try {
-            var betterTexts = await geminiOCRBatch(pages, lang, clean, ocrOpts, true);
-            modelIndex = savedIndex; workingModel = savedModel; // volta ao modelo em uso
-            return betterTexts;
+            // Modelo passado por parâmetro: não mexe em modelIndex/workingModel,
+            // que outros lotes em paralelo estão usando.
+            return await geminiOCRBatch(pages, lang, clean, ocrOpts, true, OR_MODELS[0]);
           } catch (retryErr) {
-            modelIndex = savedIndex; workingModel = savedModel;
             // se o reprocesso falhar, segue com o resultado original em vez de perder a página
           }
         }
@@ -4241,11 +4821,50 @@ var FRAGMENT_STOPWORDS = new Set([
   'el','la','los','las','un','una','y','en','del','al','le','les','des','du','sur'
 ]);
 
-function fixHyphensStr(str) {
+// Palavras que, quando aparecem inteiras antes do hífen, indicam composto/prefixo
+// que mantém o hífen mesmo quebrado no fim da linha (pré-escolar, norte-americano).
+// Só entram palavras que NÃO são sílaba de quebra comum ("sem-pre", "ex-tensão",
+// "sul-fato" ficaram de fora de propósito). Heurística sem dicionário: o ideal é
+// uma checagem por frequência no documento inteiro (ver plano, Fase 1).
+var HYPHEN_KEEP_LEFT = new Set([
+  'vice','pré','pró','pós','recém','além','aquém','norte','afro','anglo','luso',
+  'ítalo','franco','sino','greco','ibero','indo','sócio','político','histórico',
+  'econômico','jurídico','teórico','self','well'
+]);
+var HYPHEN_CONJ = new Set(['e','ou','and','or','y','et','und']);
+
+// Vocabulário do documento inteiro (palavras que NÃO estão quebradas no fim de
+// linha). Serve para decidir "socio-\nlogia" (une) vs "norte-\namericano" (mantém):
+// se "norte-americano" aparece inteiro em outro ponto do texto, o hífen é real.
+function buildHyphenVocab(pages) {
+  var L = 'A-Za-zÀ-ÖØ-öø-ÿ';
+  var brk = new RegExp('[' + L + ']+-(?:[ \\t]*\\n[ \\t]*|[ \\t]+)[a-zà-öø-ÿ][' + L + ']*', 'g');
+  var tok = new RegExp('[' + L + ']+(?:-[' + L + ']+)*', 'g');
+  var vocab = {};
+  (pages || []).forEach(function(p) {
+    var t = String(p.text || '').replace(brk, ' ').toLowerCase();
+    (t.match(tok) || []).forEach(function(w) { vocab[w] = (vocab[w] || 0) + 1; });
+  });
+  return vocab;
+}
+
+function fixHyphensStr(str, vocab) {
   if (!str) return '';
-  return String(str)
-    .replace(/-\s*\n\s*([a-záéíóúãõçà-üñ])/gi, '$1')
-    .replace(/([^\s\-])\-\s+([a-záéíóúãõçà-üñ])/gi, '$1$2');
+  var L = 'A-Za-zÀ-ÖØ-öø-ÿ';
+  // palavra-<quebra de linha ou espaço>fragmento em minúscula
+  var re = new RegExp('([' + L + ']+)-(?:[ \\t]*\\n[ \\t]*|[ \\t]+)([a-zà-öø-ÿ][' + L + ']*)', 'g');
+  return String(str).replace(re, function(m, left, right) {
+    // "pré- e pós-graduação": o 'e' não é continuação da palavra
+    if (HYPHEN_CONJ.has(right.toLowerCase())) return left + '- ' + right;
+    if (vocab) {
+      var cj = vocab[(left + right).toLowerCase()] || 0;
+      var ch = vocab[(left + '-' + right).toLowerCase()] || 0;
+      if (ch > cj) return left + '-' + right;
+      if (cj > ch) return left + right;
+    }
+    if (HYPHEN_KEEP_LEFT.has(left.toLowerCase())) return left + '-' + right;
+    return left + right;
+  });
 }
 
 function stripMarkers(str) {
@@ -4281,8 +4900,24 @@ function checkSpacingQuality(text) {
 
 function isPrintedPageNumberLine(line) {
   var t = String(line || '').trim();
-  return /^\d{1,4}$/.test(t)
-    || /^(?:p(?:agina|áginas?|p\.?|pp\.?)|page)\s*\d{1,4}$/i.test(t);
+  if (/^\d{1,4}$/.test(t)) {
+    // 4 dígitos entre 1000 e 2100 é quase sempre um ano em linha própria, não página
+    if (t.length === 4 && +t >= 1000 && +t <= 2100) return false;
+    return true;
+  }
+  return /^(?:p(?:agina|áginas?|p\.?|pp\.?)|page)\s*\d{1,4}$/i.test(t);
+}
+
+// Remove o número inicial SÓ quando é cabeçalho corrente ("182 EL PODER DEL ESTADO":
+// número + 2 ou mais palavras em CAIXA ALTA). "25 anos depois" e "1 INTRODUÇÃO" ficam.
+function stripLeadingPageNumberHeader(line) {
+  var t = String(line || '').trim();
+  var m = t.match(/^\d{1,4}\s+(.+)$/);
+  if (!m) return t;
+  var words = m[1].split(/\s+/);
+  var isUp = function(w) { return /^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.,:\-'’]+$/.test(w); };
+  if (words.length >= 2 && isUp(words[0]) && isUp(words[1])) return m[1].trim();
+  return t;
 }
 
 function stripLeadingPrintedPageNumber(line) {
@@ -4321,21 +4956,19 @@ function buildRepeatedLineIndex(pages) {
 }
 
 function removeInlinePageNumbers(pages) {
-  // \d{1,3} (não \d{1,4}): protege anos entre parênteses como (1930), (1971) — que
-  // são extremamente comuns em artigos — removendo apenas números de página curtos.
-  var re = /\s*[\(\[]\s*\d{1,3}\s*[\)\]]\s*/g;
+  // ANTES: apagava qualquer "(12)" / "[3]" no meio do texto (citações numéricas,
+  // enumerações "(1) ... (2) ...") e qualquer número no início de linha
+  // ("25 anos depois" virava "anos depois"). Agora só remove linhas que são
+  // SÓ o número de página e cabeçalhos correntes numerados em CAIXA ALTA.
   return pages.map(function(p) {
-    var text = String(p.text || '').replace(re, ' ');
-    var lines = text.split('\n');
+    var lines = String(p.text || '').split('\n');
     var cleaned = [];
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
-      if (!line) {
-        cleaned.push('');
-        continue;
-      }
+      if (!line) { cleaned.push(''); continue; }
       if (isPrintedPageNumberLine(line)) continue;
-      line = stripLeadingPrintedPageNumber(line);
+      if (/^[\(\[]\s*\d{1,3}\s*[\)\]]$/.test(line)) continue;
+      line = stripLeadingPageNumberHeader(line);
       if (!line) continue;
       cleaned.push(line);
     }
@@ -4363,12 +4996,11 @@ function snapSplitAtForPage(text, splitAt) {
   return lineStart;
 }
 
-function fixStickyWords(pages) {
+function fixStickyWords(pages, cleanText, hyphVocab) {
   var reL = '[' + LETTER_CHARS + ']';
-  var hyph = new RegExp('(' + reL + ')-\\n(' + reL + ')', 'gi');
   var brk  = new RegExp('(' + reL + ')\\n(' + reL + ')', 'gi');
   return pages.map(function(p) {
-    var fixed = p.text.replace(hyph, '$1$2');
+    var fixed = cleanText ? fixHyphensStr(p.text, hyphVocab) : p.text;
     fixed = fixed.replace(brk, function(match, a, b, idx, whole) {
       var lineStart = whole.lastIndexOf('\n', idx - 1) + 1;
       var lineSoFar = whole.slice(lineStart, idx + match.length);
@@ -4462,7 +5094,7 @@ function normalizeArticleMarkers(pages) {
 }
 
 // Recorta tabelas/quadros marcados por §TABLEIMG§ como imagem da pagina (modo OCR)
-async function addOcrTableImages(pages) {
+async function addOcrTableImages(pages, doc) {
   var re = /^\xA7TABLEIMG\xA7\s*top\s*=\s*([0-9]*\.?[0-9]+)\s*bottom\s*=\s*([0-9]*\.?[0-9]+)\s*(?:\|\s*)?(.*)$/i;
   for (var ri = 0; ri < pages.length; ri++) {
     var p = pages[ri];
@@ -4474,11 +5106,14 @@ async function addOcrTableImages(pages) {
       if (!m) { out.push(lines[li]); continue; }
       var top = parseFloat(m[1]), bottom = parseFloat(m[2]);
       var caption = (m[3] || '').trim();
-      var crop = p.dataUrl ? await cropDataUrlBand(p.dataUrl, top, bottom) : null;
+      // Pixels ORIGINAIS do scan (resolução nativa, sem perdas); só cai no recorte da imagem
+      // enviada ao OCR (JPEG, escala menor) se a página não tiver imagem rasterizada.
+      var native = doc ? await cropNativeFromPage(doc, p.pageNum, p.side, p.splitFrac, top, bottom) : null;
+      var crop = native || (p.dataUrl ? await cropDataUrlBand(p.dataUrl, top, bottom) : null);
       if (crop) {
         if (!p.figures) p.figures = [];
         var k = p.figures.length;
-        p.figures.push({ dataUrl: crop, isTable: true, caption: caption });
+        p.figures.push({ dataUrl: crop, mime: native ? 'image/png' : 'image/jpeg', original: !!native, isTable: true, caption: caption });
         out.push('\xA7FIGSLOT\xA7' + k);
       } else if (caption) {
         out.push(caption);
@@ -4501,6 +5136,51 @@ function isMajorSectionTitleLine(line) {
   return !!(matchChapterLabel(line) || matchRomanNumeralSection(line) || matchTopLevelSection(line));
 }
 
+// Título de seção quebrado em várias linhas: cada linha saía como um §SECTION§. Junta as continuações.
+function mergeWrappedSections(pages) {
+  var SEC = '\u00A7SECTION\u00A7';
+  return pages.map(function(p) {
+    var out = [];
+    String(p.text || '').split('\n\n').forEach(function(x) {
+      var prev = out.length ? out[out.length - 1] : null;
+      if (prev && prev.indexOf(SEC) === 0 && x.indexOf(SEC) === 0) {
+        var a = prev.slice(SEC.length).trim(), b = x.slice(SEC.length).trim();
+        if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 &&
+            (/[:,]$/.test(a) || (isMostlyUppercaseLine(a) && isMostlyUppercaseLine(b)))) { out[out.length - 1] = SEC + a + ' ' + b; return; }
+      }
+      out.push(x);
+    });
+    return Object.assign({}, p, { text: out.join('\n\n') });
+  });
+}
+
+// Abertura do artigo (entre §TITLE§ e o resumo): títulos em outros idiomas viram subtítulo e nomes viram autores,
+// em vez de autores/citação/seção (que iam parar no índice).
+function fixFrontMatter(pages) {
+  return pages.map(function(p) {
+    var ps = String(p.text || '').split('\n\n'), ti = -1, ai = -1, i;
+    for (i = 0; i < ps.length; i++) {
+      if (ti < 0 && ps[i].indexOf('\u00A7TITLE\u00A7') === 0) ti = i;
+      else if (ti >= 0 && /^\u00A7(?:ABSTRACT-LABEL|ABSTRACT-BODY|KEYWORDS)\u00A7/.test(ps[i])) { ai = i; break; }
+    }
+    if (ti < 0 || ai < 0 || ai - ti < 2) return p;
+    var alts = [], authors = [], keep = [];
+    for (var j = ti + 1; j < ai; j++) {
+      if (/^\u00A7AFFIL\u00A7/.test(ps[j])) { keep.push(ps[j]); continue; }
+      var tx = ps[j].replace(/^\u00A7[A-Z0-9-]+\u00A7/, '').replace(/\s+/g, ' ').trim();
+      if (!tx) continue;
+      var words = tx.split(' ').length;
+      if (isMostlyUppercaseLine(tx) && words <= 8) authors.push(tx);
+      else if (alts.length && /^[a-zà-ÿ]/.test(tx)) alts[alts.length - 1] += ' ' + tx;
+      else if (words > 8 || /:/.test(tx)) alts.push(tx);
+      else authors.push(tx);
+    }
+    var mid = alts.map(function(a) { return '\u00A7SUBTITLE\u00A7' + a; });
+    if (authors.length) mid.push('\u00A7AUTHORS\u00A7' + authors.join(' \u00B7 '));
+    return Object.assign({}, p, { text: ps.slice(0, ti + 1).concat(mid, keep, ps.slice(ai)).join('\n\n') });
+  });
+}
+
 function stripInteriorRunningHeaders(pages) {
   if (pages.length < 3) return pages;
   var removed = 0;
@@ -4517,6 +5197,7 @@ function stripInteriorRunningHeaders(pages) {
       }
       if (!handledFirst) {
         handledFirst = true;
+        if (/^\u00A7[A-Z-]+\u00A7/.test(line)) { kept.push(raw); return; }   // §SECTION§/§TITLE§: título de verdade
         var probe = stripLeadingPrintedPageNumber(line);
         if (probe && isMostlyUppercaseLine(probe) && !isMajorSectionTitleLine(probe)) {
           removed++;
@@ -4550,9 +5231,11 @@ function removeRepeatedHeadersFooters(pages) {
         return;
       }
       if (isPrintedPageNumberLine(line)) return;
-      line = stripLeadingPrintedPageNumber(line);
-      if (!line) return;
-      var key = normalizeLineForRepeatKey(line);
+      // O número inicial só é usado para COMPARAR com os cabeçalhos repetidos;
+      // a linha original é mantida (antes toda linha perdia o número inicial).
+      var probe = stripLeadingPrintedPageNumber(line);
+      if (!probe) return;
+      var key = normalizeLineForRepeatKey(probe);
       if (key && repeated[key]) return;
       cleaned.push(line);
     });
@@ -5198,6 +5881,7 @@ async function detectChapters(pages, lang, title) {
 
   var aiChapters = [];
   try {
+    if (prompt.length > 90000) throw new Error('índice grande demais para uma única chamada — usa só a detecção local');
     var res = await callAI([{ text: prompt }], 1536);
     if (!res.ok) throw new Error('status ' + res.status);
     var raw = await parseAIResponse(res) || '[]';
@@ -5211,96 +5895,76 @@ async function detectChapters(pages, lang, title) {
 }
 
 // ── Page text → HTML (handles tables and figures) ───────────────────────────
-function pageToHtml(p) {
-  var text = p.text || '';
-
-  var html = '';
-  var remaining = text;
-
-  var tableRe = /(<table[\s\S]*?<\/table>)/i;
-  var figRe   = /\[FIGURA\]([\s\S]*?)\[\/FIGURA\]/i;
-
-  while (remaining.length > 0) {
-    var tableMatch = tableRe.exec(remaining);
-    var figMatch   = figRe.exec(remaining);
-
-    var nextTable = tableMatch ? tableMatch.index : Infinity;
-    var nextFig   = figMatch   ? figMatch.index   : Infinity;
-
-    if (nextTable === Infinity && nextFig === Infinity) {
-      html += plainTextToHtml(remaining);
-      break;
-    }
-
-    if (nextTable <= nextFig) {
-      if (nextTable > 0) html += plainTextToHtml(remaining.slice(0, nextTable));
-      html += sanitizeTable(tableMatch[1]);
-      remaining = remaining.slice(nextTable + tableMatch[1].length);
-    } else {
-      if (nextFig > 0) html += plainTextToHtml(remaining.slice(0, nextFig));
-      var caption = figMatch[1].trim();
-      if (p.dataUrl) {
-        html += '<div class="figura"><img src="' + p.dataUrl + '" alt="' + esc(caption) + '" style="max-width:100%;height:auto;"/>';
-        if (caption) html += '<p class="figura-caption"><em>' + esc(caption) + '</em></p>';
-        html += '</div>';
-      } else if (caption) {
-        html += '<p class="figura-caption"><em>[Figura: ' + esc(caption) + ']</em></p>';
-      }
-      remaining = remaining.slice(nextFig + figMatch[0].length);
-    }
-  }
-  return html;
-}
-
+// Markup inline: ***negrito+itálico***, **negrito**, *itálico*.
+// O delimitador precisa colar no texto (sem espaço logo depois de abrir nem antes
+// de fechar), então asteriscos soltos de nota ("Autor* e Coautor*") não viram itálico.
 function parseInlineMarkup(text) {
+  var core = '([^\\s*](?:[^*]*?[^\\s*])?)';
+  var tripleRe = new RegExp('\\*\\*\\*' + core + '\\*\\*\\*');
+  var boldRe   = new RegExp('\\*\\*' + core + '\\*\\*');
+  var italicRe = new RegExp('\\*' + core + '\\*');
   var result = '';
-  var remaining = text;
-  var boldRe   = /\*\*([^*]+)\*\*/;
-  var italicRe = /\*([^*]+)\*/;
+  var remaining = String(text == null ? '' : text);
   while (remaining.length > 0) {
-    var bm = boldRe.exec(remaining);
-    var im = italicRe.exec(remaining);
-    var nb = bm ? bm.index : Infinity;
-    var ni = im ? im.index : Infinity;
-    if (nb === Infinity && ni === Infinity) {
-      result += esc(remaining);
-      break;
-    }
-    if (nb <= ni) {
-      result += esc(remaining.slice(0, nb));
-      result += '<strong>' + esc(bm[1]) + '</strong>';
-      remaining = remaining.slice(nb + bm[0].length);
-    } else {
-      result += esc(remaining.slice(0, ni));
-      result += '<em>' + esc(im[1]) + '</em>';
-      remaining = remaining.slice(ni + im[0].length);
-    }
+    var cands = [
+      { m: tripleRe.exec(remaining), tag: 'strong-em' },
+      { m: boldRe.exec(remaining),   tag: 'strong' },
+      { m: italicRe.exec(remaining), tag: 'em' }
+    ].filter(function(c) { return c.m; });
+    if (!cands.length) { result += esc(remaining); break; }
+    cands.sort(function(a, b) { return a.m.index - b.m.index; });  // estável: triple > bold > italic no empate
+    var best = cands[0];
+    result += esc(remaining.slice(0, best.m.index));
+    var inner = esc(best.m[1]);
+    if (best.tag === 'strong-em') result += '<strong><em>' + inner + '</em></strong>';
+    else if (best.tag === 'strong') result += '<strong>' + inner + '</strong>';
+    else result += '<em>' + inner + '</em>';
+    remaining = remaining.slice(best.m.index + best.m[0].length);
   }
   return result;
 }
 
-function plainTextToHtml(text) {
-  return text.split(/\n\n+/).map(function(para) {
-    para = para.trim();
-    if (!para) return '';
-    var line = para.replace(/([\w\u00C0-\u024F\u00F1\u00D1,;:])\n([\w\u00C0-\u024F\u00F1\u00D1])/g, '$1 $2')
-                   .replace(/\n/g, ' ')
-                   .replace(/  +/g, ' ');
-    return '<p>' + parseInlineMarkup(line) + '</p>';
-  }).filter(Boolean).join('\n');
+// Une o parágrafo que atravessa a virada de página (a última linha de uma página
+// continua na primeira da seguinte). Só age dentro de um mesmo capítulo e depois
+// do fatiamento por splitAt, para não invalidar os offsets do mapa de capítulos.
+function mergeCrossPageParagraphs(pages, hyphVocab) {
+  var out = pages.map(function(p) { return Object.assign({}, p); });
+  var prev = -1;
+  for (var j = 0; j < out.length; j++) {
+    var bt = String(out[j].text || '').replace(/^\s+/, '');
+    if (!bt) continue;
+    if (prev < 0) { prev = j; continue; }
+    var a = out[prev], b = out[j];
+    var at = String(a.text || '').replace(/\s+$/, '');
+    var aLines = at.split('\n');
+    var aLast = aLines[aLines.length - 1].trim();
+    var cut = bt.search(/\n\s*\n/);
+    var bFirst = (cut === -1 ? bt : bt.slice(0, cut)).trim();
+    var bRest  = cut === -1 ? '' : bt.slice(cut).replace(/^\s+/, '');
+    var skip = !aLast || !bFirst ||
+      /^[\u00A7<\[]/.test(aLast) || /^[\u00A7<\[]/.test(bFirst) || />$/.test(aLast);
+    var merge = false;
+    if (!skip) {
+      var bLower  = /^[a-zà-öø-ÿ]/.test(bFirst) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(bFirst);
+      var endsSentence = /[.!?…]["”’')\]»]*$/.test(aLast) || /:$/.test(aLast);
+      var lw = (aLast.match(/([A-Za-zÀ-ÿ]+)$/) || [])[1];
+      var endsStop = !!lw && lw.length <= 4 && FRAGMENT_STOPWORDS.has(lw.toLowerCase());
+      merge = (!endsSentence && bLower) || /,$/.test(aLast) || (endsStop && !endsSentence);
+    }
+    if (merge) {
+      var joined = (/[A-Za-zÀ-ÿ]-$/.test(aLast) && /^[a-zà-öø-ÿ]/.test(bFirst))
+        ? fixHyphensStr(at + '\n' + bFirst, hyphVocab)
+        : at + ' ' + bFirst;
+      a.text = joined;
+      b.text = bRest;
+      if (bRest) prev = j;      // senão a página foi totalmente absorvida
+    } else {
+      prev = j;
+    }
+  }
+  return out;
 }
 
-function sanitizeTable(tableHtml) {
-  var clean = tableHtml
-    .replace(/<table[^>]*>/i, '<table>')
-    .replace(/<tr[^>]*>/gi, '<tr>')
-    .replace(/<th[^>]*>/gi, '<th>')
-    .replace(/<td[^>]*>/gi, '<td>')
-    .replace(/<\/?(thead|tbody|tfoot)[^>]*>/gi, '');
-  return clean;
-}
-
-// ── EPUB builder ──────────────────────────────────────────────────────────────
 function looksLikeStandaloneHeading(para) {
   var s = String(para || '').replace(/\s+/g, ' ').trim();
   if (!s || s.length < 4 || s.length > 70) return false;
@@ -5319,7 +5983,7 @@ function looksLikeStandaloneHeading(para) {
   return false;
 }
 
-function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures) {
+function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt) {
   var html = '';
   var lines = text.split('\n');
   var inTable = false;
@@ -5412,10 +6076,10 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures) {
       if (mt === 'FIGSLOT')        {
         if (figures && figures.length) {
           for (var _fi = 0; _fi < figures.length; _fi++) {
-            if (('' + _fi) === mv || figures[_fi].id === mv) {
+            if (('' + _fi) === mv || figures[_fi].id === mv || figures[_fi].slot === mv) {
               var _fg = figures[_fi];
               _fg._rendered = true;
-              html += '<div class="figura"><img src="img/' + (_fg.id || ('fig_' + _fi)) + '.jpg" alt="Tabela"/>' +
+              html += '<div class="figura"><img src="img/' + (_fg.id || ('fig_' + _fi)) + '.' + (_fg.ext || 'jpg') + '" alt="' + (_fg.caption ? esc(_fg.caption) : (_fg.isTable ? 'Tabela' : 'Figura')) + '"/>' +
                 (_fg.caption ? '<p class="legenda"><em>' + esc(_fg.caption) + '</em></p>' : '') + '</div>\n';
               return;
             }
@@ -5434,8 +6098,9 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures) {
       var desc    = (figMatch[2] || figMatch[1] || 'Figura').trim();
       var caption = (figMatch[3] || '').trim();
       if (dataUrl && imgId) {
-        html += '<div class="figura"><img src="img/' + imgId + '.jpg" alt="' + esc(desc) + '"/>';
-        if (desc) html += '<p class="legenda"><em>' + esc(desc) + (caption ? ' — ' + esc(caption) : '') + '</em></p>';
+        html += '<div class="figura"><img src="img/' + imgId + '.' + (imgExt || 'jpg') + '" alt="' + esc(desc) + '"/>';
+        // A "descrição" é gerada pelo modelo: vai só no texto alternativo (acessibilidade), nunca como legenda visível.
+        if (caption) html += '<p class="legenda"><em>' + esc(caption) + '</em></p>';
         html += '</div>\n';
       } else {
         html += '<p class="figura-placeholder">[Figura: ' + esc(desc) + (caption ? ' — ' + esc(caption) : '') + ']</p>\n';
@@ -5513,7 +6178,7 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures) {
     figures.forEach(function(fg) {
       if (!fg || !fg.id) return;
       if (fg._rendered) return;
-      html += '<div class="figura"><img src="img/' + fg.id + '.jpg" alt="Figura"/>' +
+      html += '<div class="figura"><img src="img/' + fg.id + '.' + (fg.ext || 'jpg') + '" alt="Figura"/>' +
         (fg.caption ? '<p class="legenda"><em>' + esc(fg.caption) + '</em></p>' : '') +
         '</div>\n';
     });
@@ -5573,21 +6238,24 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   valid.forEach(function(p, i) {
     if (/\[(FIGURA|IMAGEM|ILUSTRA|GRAVURA|FOTO|MAPA|GR[ÁA]FICO|DIAGRAMA)/i.test(p.text)) p.imgId = 'p' + (i + 1);
     if (p.figures && p.figures.length) {
-      p.figures.forEach(function(fg, k) { fg.id = 'fig' + (i + 1) + '_' + (k + 1); });
+      p.figures.forEach(function(fg, k) { fg.id = 'fig' + (i + 1) + '_' + (k + 1); fg.ext = dataUrlExt(fg.dataUrl); });
     }
+    if (p.imgId) p.imgExt = dataUrlExt(p.origImg || p.dataUrl);
   });
 
   var chapters = [];
 
+  var _hyphVocab = buildHyphenVocab(valid);
   var _seenPageIds = {};
   function buildChapterHTML(slice) {
+    slice = mergeCrossPageParagraphs(slice, _hyphVocab);
     return slice.map(function(p, idx) {
       var anchor = '';
       if (p.pageNum && !_seenPageIds[p.pageNum]) {
         _seenPageIds[p.pageNum] = true;
         anchor = '<a id="page-' + p.pageNum + '"></a>\n';
       }
-      return anchor + pageToHTML(p.text, p.dataUrl, p.imgId, p.footnotes, p.pageNum, p.figures);
+      return anchor + pageToHTML(p.text, p.dataUrl, p.imgId, p.footnotes, p.pageNum, p.figures, p.imgExt);
     }).join('\n');
   }
 
@@ -5644,19 +6312,21 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     });
   });
 
-  var images = {};
+  var images = {}, imageExt = {};
   valid.forEach(function(p) {
-    if (p.imgId && p.dataUrl) {
-      images[p.imgId] = p.dataUrl.split(',')[1];
+    var pageImg = p.origImg || p.dataUrl;
+    if (p.imgId && pageImg) {
+      images[p.imgId] = pageImg.split(',')[1]; imageExt[p.imgId] = dataUrlExt(pageImg);
     }
     if (p.figures && p.figures.length) {
       p.figures.forEach(function(fg) {
-        if (fg.id && fg.dataUrl) images[fg.id] = fg.dataUrl.split(',')[1];
+        if (fg.id && fg.dataUrl) { images[fg.id] = fg.dataUrl.split(',')[1]; imageExt[fg.id] = dataUrlExt(fg.dataUrl); }
       });
     }
   });
   var hasImages = Object.keys(images).length > 0;
 
+  var bookUid = 'epubly-' + Date.now();
   var files = {};
   files['mimetype'] = 'application/epub+zip';
   files['META-INF/container.xml'] = '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:schemas:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
@@ -5685,12 +6355,12 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     manifestItems.push('<item id="cover-img" href="img/cover.jpg" media-type="image/jpeg"/>');
   }
   Object.keys(images).forEach(function(id) {
-    manifestItems.push('<item id="img-' + id + '" href="img/' + id + '.jpg" media-type="image/jpeg"/>');
+    manifestItems.push('<item id="img-' + id + '" href="img/' + id + '.' + imageExt[id] + '" media-type="' + (imageExt[id] === 'png' ? 'image/png' : 'image/jpeg') + '"/>');
   });
 
   var coverSpine = hasCover ? '<itemref idref="cover" linear="yes"/>' : '';
   var spine = coverSpine + chapters.map(function (c) { return '<itemref idref="c' + c.num + '"/>'; }).join('');
-  files['OEBPS/content.opf'] = '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="uid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + esc(title) + '</dc:title><dc:creator>' + esc(author) + '</dc:creator><dc:language>' + lang + '</dc:language><dc:identifier id="uid">epubly-' + Date.now() + '</dc:identifier>' +
+  files['OEBPS/content.opf'] = '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="uid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + esc(title) + '</dc:title><dc:creator>' + esc(author) + '</dc:creator><dc:language>' + lang + '</dc:language><dc:identifier id="uid">' + bookUid + '</dc:identifier>' +
       (hasCover ? '<meta name="cover" content="cover-img"/>' : '') +
       '</metadata><manifest><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>' + manifestItems.join('') + '</manifest><spine toc="ncx">' + spine + '</spine>' + (hasCover ? '<guide><reference type="cover" title="Capa" href="cover.xhtml"/></guide>' : '') + '</package>';
 
@@ -5698,6 +6368,8 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   var navPts = chapters.map(function (c) {
     var anchor = c.firstPageNum ? '#page-' + c.firstPageNum : '';
     var rawTitle = c.title ? c.title.replace(/§[^§]*§/g, '').trim() : '';
+    var _at = /<h2 class="article-title">(.*?)<\/h2>/.exec(c.html || '');
+    if (_at) rawTitle = _at[1].replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
     var label  = rawTitle || ((lang === 'en' ? 'Chapter ' : 'Capítulo ') + c.num);
     if (c.firstPageNum) label += ' (p. ' + c.firstPageNum + ')';
     _playOrder++;
@@ -5708,7 +6380,7 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     }).join('');
     return '<navPoint id="n' + c.num + '" playOrder="' + parentOrder + '"><navLabel><text>' + esc(label) + '</text></navLabel><content src="c' + c.num + '.xhtml' + anchor + '"/>' + childXml + '</navPoint>';
   }).join('');
-  files['OEBPS/toc.ncx'] = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="epubly-' + Date.now() + '"/><meta name="dtb:depth" content="2"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>' + esc(title) + '</text></docTitle><navMap>' + navPts + '</navMap></ncx>';
+  files['OEBPS/toc.ncx'] = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + bookUid + '"/><meta name="dtb:depth" content="2"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>' + esc(title) + '</text></docTitle><navMap>' + navPts + '</navMap></ncx>';
 
   files['OEBPS/style.css'] = [
     'body{font-family:Georgia,serif;font-size:1em;line-height:1.75;margin:1em 1.5em;color:#1a1410}',
@@ -5752,7 +6424,7 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     if (c.title) {
       var escapedForRe = esc(c.title.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       var h2Re = new RegExp('<h2[^>]*>\\s*' + escapedForRe + '\\s*<\\/h2>', 'i');
-      chapterTitleInHtml = h2Re.test(c.html);
+      chapterTitleInHtml = h2Re.test(c.html) || /<h2 class="article-title">/.test(c.html);
     }
 
     var heading = '';
@@ -5778,40 +6450,64 @@ function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     var bin = atob(b64);
     var arr = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    files['OEBPS/img/' + id + '.jpg'] = arr;
+    files['OEBPS/img/' + id + '.' + imageExt[id]] = arr;
   });
 
   return zipBlob(files);
 }
 
-function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function dataUrlExt(u) { return /^data:image\/png/i.test(u || '') ? 'png' : 'jpg'; }
+
+function esc(s) {
+  // Remove caracteres de controle proibidos em XML 1.0 (podem vir do pdf.js/OCR e
+  // fazem o leitor recusar o capítulo) e aceita valores não-string.
+  return String(s == null ? '' : s)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 // ── ZIP ───────────────────────────────────────────────────────────────────────
-function zipBlob(files) {
+async function deflateRaw(data) {
+  if (typeof CompressionStream === 'undefined') return null;
+  try {
+    var stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch (e) { return null; }
+}
+
+async function zipBlob(files) {
   var enc = new TextEncoder();
   var entries = [];
   var offset = 0;
-  Object.keys(files).forEach(function (name) {
+  var names = Object.keys(files);
+  for (var ni = 0; ni < names.length; ni++) {
+    var name  = names[ni];
     var nameB = enc.encode(name);
     var data  = typeof files[name] === 'string' ? enc.encode(files[name]) : files[name];
     var crc   = crc32(data);
+    var method = 0, payload = data;
+    // 'mimetype' DEVE ficar sem compressão; JPEG já é comprimido.
+    if (name !== 'mimetype' && /\.(xhtml|html|css|ncx|opf|xml)$/i.test(name) && data.length > 64) {
+      var z = await deflateRaw(data);
+      if (z && z.length < data.length) { method = 8; payload = z; }
+    }
     var lh = new Uint8Array(30 + nameB.length);
     var lv = new DataView(lh.buffer);
     lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0, true); lv.setUint16(8, 0, true);
-    lv.setUint16(10, 0, true); lv.setUint16(12, 0, true);
-    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(6, 0, true); lv.setUint16(8, method, true);
+    lv.setUint16(10, 0, true); lv.setUint16(12, 0x0021, true);   // data DOS 1980-01-01
+    lv.setUint32(14, crc, true); lv.setUint32(18, payload.length, true); lv.setUint32(22, data.length, true);
     lv.setUint16(26, nameB.length, true); lv.setUint16(28, 0, true);
     lh.set(nameB, 30);
-    entries.push({ nameB: nameB, crc: crc, size: data.length, offset: offset, lh: lh, data: data });
-    offset += lh.length + data.length;
-  });
+    entries.push({ nameB: nameB, crc: crc, size: data.length, csize: payload.length, method: method, offset: offset, lh: lh, data: payload });
+    offset += lh.length + payload.length;
+  }
   var cds = entries.map(function (e) {
     var cd = new Uint8Array(46 + e.nameB.length);
     var dv = new DataView(cd.buffer);
     dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 20, true);
-    dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0, true); dv.setUint16(14, 0, true);
-    dv.setUint32(16, e.crc, true); dv.setUint32(20, e.size, true); dv.setUint32(24, e.size, true);
+    dv.setUint16(8, 0, true); dv.setUint16(10, e.method, true); dv.setUint16(12, 0, true); dv.setUint16(14, 0x0021, true);
+    dv.setUint32(16, e.crc, true); dv.setUint32(20, e.csize, true); dv.setUint32(24, e.size, true);
     dv.setUint16(28, e.nameB.length, true); dv.setUint16(30, 0, true); dv.setUint16(32, 0, true);
     dv.setUint16(34, 0, true); dv.setUint16(36, 0, true); dv.setUint32(38, 0, true); dv.setUint32(42, e.offset, true);
     cd.set(e.nameB, 46);
@@ -6252,5 +6948,29 @@ document.getElementById('sendSettingsBtn').addEventListener('click', function() 
 })();
 </script>
 
+<script>
+(function(){try{
+var cv=document.getElementById('einkCv'),ctx=cv.getContext('2d'),note=document.getElementById('einkNote'),W=300;
+var N={pt:['Assim o seu livro aparece numa tela e-ink.','Prévia e-ink da página 1.'],en:['This is how your book looks on an e-ink screen.','E-ink preview of page 1.'],es:['Así se ve tu libro en una pantalla e-ink.','Vista e-ink de la página 1.']},st=0;
+var B=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+function lang(){var a=document.querySelector('.lang-pill.active');return (a&&a.getAttribute('data-lang'))||'pt'}
+function say(){note.textContent=(N[lang()]||N.pt)[st]}
+function dither(){var w=cv.width,h=cv.height,im=ctx.getImageData(0,0,w,h),d=im.data;
+for(var y=0;y<h;y++)for(var x=0;x<w;x++){var i=(y*w+x)*4,l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255*3,b=Math.floor(l),v=((l-b)>(B[y&3][x&3]+.5)/16?b+1:b)*85;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
+ctx.putImageData(im,0,0);cv.classList.remove('flash');void cv.offsetWidth;cv.classList.add('flash')}
+function sample(){cv.width=W;cv.height=400;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,400);ctx.fillStyle='#1a1a1a';ctx.fillRect(34,38,150,13);
+var g=ctx.createLinearGradient(0,0,0,1);g.addColorStop(0,'#888');ctx.fillStyle='#777';for(var i=0,y=76;y<250;i++,y+=15)ctx.fillRect(34,y,i%6===5?96:232-(i*29)%34,6);
+g=ctx.createLinearGradient(34,0,266,0);g.addColorStop(0,'#fff');g.addColorStop(1,'#333');ctx.fillStyle=g;ctx.fillRect(34,268,232,96);dither()}
+async function preview(f){if(!f||!window.pdfjsLib||f.size>8e7)return;
+try{var pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),sc=W/v0.width,vp=pg.getViewport({scale:sc});
+cv.width=W;cv.height=Math.min(Math.round(vp.height),440);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+await pg.render({canvasContext:ctx,viewport:vp}).promise;dither();st=1;say()}catch(e){}}
+sample();say();
+var fi=document.getElementById('fileInput'),uz=document.getElementById('uploadZone');
+if(fi)fi.addEventListener('change',function(){preview(fi.files&&fi.files[0])});
+if(uz)uz.addEventListener('drop',function(e){preview(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.lang-pill'))setTimeout(say,0)});
+}catch(e){}})();
+</script>
 </body>
 </html>
