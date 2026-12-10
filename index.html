@@ -21,19 +21,37 @@
 <meta name="theme-color" content="#16181B" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='2' width='22' height='28' rx='4' fill='%231D2125'/%3E%3Crect x='8' y='5' width='16' height='19' fill='%23E4E5E0'/%3E%3Crect x='10.5' y='9' width='11' height='1.6' fill='%232340C8'/%3E%3Crect x='10.5' y='12.5' width='11' height='1.2' fill='%237B8087'/%3E%3Crect x='10.5' y='15.5' width='8' height='1.2' fill='%237B8087'/%3E%3C/svg%3E">
 
+<!-- Segurança (auditoria S9, 09/12/2026). ANTES: sem CSP, e pdf.js vinha do unpkg (um CDN
+     comprometido executaria código com acesso ao PDF e ao localStorage). AGORA: pdf.js servido
+     pelo próprio site (vendor/, mesma versão 3.11.174) e uma CSP que, entre outras coisas,
+     proíbe eval (o vetor do CVE-2024-4367) e só deixa o site falar com o Worker do Epubly.
+     'unsafe-inline' segue necessário porque o app inteiro é um script inline. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://epubly-worker.pedro06bf.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+  // S14: o GitHub Pages não deixa mandar X-Frame-Options; sem isto, outro site podia embutir
+  // o Epubly num iframe invisível (clickjacking). frame-ancestors não funciona em <meta>.
+  if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = 'none'; } }
+</script>
+
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-D4R83PBQC6"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  // S13 (LGPD): ANTES o Analytics gravava cookies sem perguntar. AGORA começa negado; só
+  // grava depois do "Aceitar" no aviso (escolha guardada em localStorage 'epubly_consent').
+  var _consent = null;
+  try { _consent = localStorage.getItem('epubly_consent'); } catch (e) {}
+  gtag('consent', 'default', { analytics_storage: _consent === 'yes' ? 'granted' : 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
   gtag('js', new Date());
   gtag('config', 'G-D4R83PBQC6', { send_page_view: true });
   function track(event, params) {
     try { gtag('event', event, params || {}); } catch(e) {}
   }
 </script>
-<script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="vendor/pdf.min.js"></script><!-- ANTES: https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js -->
+<script src="vendor/qrcode.min.js"></script><!-- ANTES: cdnjs qrcodejs 1.0.0 (mesmo arquivo, servido pelo próprio site — auditoria S9) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..600&family=Literata:ital,opsz,wght@0,7..72,400..650;1,7..72,400&display=swap" rel="stylesheet">
@@ -301,6 +319,14 @@ main.has-file #uploadZone { display: none; }
   background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-l); box-shadow: var(--shadow);
 }
 .result-title { font: 500 1.375rem/1.25 var(--f-read); font-variation-settings: "opsz" 30; }
+/* Ideia 12: citação ABNT e .ris no cartão do resultado */
+.result-cite { width: 100%; padding-top: 14px; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--ink-2); }
+.result-cite .cite-label { margin: 0 0 4px; color: var(--ink-3); font-size: .8125rem; }
+.result-cite #resultCiteText { margin: 0 0 10px; color: var(--ink); line-height: 1.5; }
+.result-cite .cite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Ideia 7: custo real do arquivo + pedido de apoio, no fim do cartão do resultado */
+.result-cost { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--ink-2); }
+.result-cost p { flex: 1 1 240px; margin: 0; }
 #resultStats { color: var(--ink-2); font-variant-numeric: tabular-nums; margin-top: -8px; }
 .result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 #opdsCodeRow { width: 100%; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--ink-2); }
@@ -501,13 +527,16 @@ main.has-file #uploadZone { display: none; }
               <label class="opt"><input type="checkbox" id="twoColumns"><span><b data-i18n="twoColumns">Texto em duas colunas</b><small data-i18n="twoColumnsDesc">O Epubly já detecta sozinho; marque se as colunas saírem misturadas.</small></span></label>
               <label class="opt"><input type="checkbox" id="splitDouble"><span><b data-i18n="splitDouble">Duas páginas por folha</b><small data-i18n="splitDoubleDesc">Para scans em que o livro foi fotografado aberto.</small></span></label>
               <label class="opt costly" id="forceOcrOpt"><input type="checkbox" id="forceOCR"><span><b><span data-i18n="forceOCR">Ler as páginas como imagem (OCR)</span> <em class="opt-tag" data-i18n="ocrTag">mais lento</em></b><small data-i18n="forceOCRDesc">Só se o texto sair errado ou vazio. É mais lento e é a parte que custa dinheiro para manter o site.</small></span></label>
+              <label class="opt"><input type="checkbox" id="skipLowValue" checked><span><b data-i18n="skipLowValue">Pular páginas sem conteúdo de leitura</b><small data-i18n="skipLowValueDesc">No OCR, deixa de fora índice remissivo, ficha catalográfica e propaganda da editora no fim do livro. Economiza tempo e custo.</small></span></label>
+              <label class="opt"><input type="checkbox" id="opdsOptIn"><span><b data-i18n="opdsOptIn">Guardar no meu catálogo do KOReader (24 h)</b><small data-i18n="opdsOptInDesc">Envia o EPUB pronto ao servidor do Epubly para o KOReader baixar sem cabo. Só quem tem o seu endereço pessoal vê. Apagado em 24 horas.</small></span></label>
             </div>
           </div>
         </div>
 
         <div class="convert-row">
           <button id="processBtn" class="btn btn-pen" type="button" data-i18n="convert">Converter para EPUB</button>
-          <p id="estimateStrip" style="display:none;"><span data-i18n="estPrefix">Tempo estimado</span> <b id="estTime">—</b></p>
+          <p id="estimateStrip" style="display:none;"><span data-i18n="estPrefix">Tempo estimado</span> <b id="estTime">—</b><span id="estExtra"></span></p>
+          <p id="estTip" class="m-note" style="display:none;margin:4px 0 0;font-size:.8125rem;color:var(--ink-3)"></p>
         </div>
 
         <div id="progressSection" aria-live="polite">
@@ -523,7 +552,10 @@ main.has-file #uploadZone { display: none; }
             <div class="result-actions">
               <button id="downloadBtn" class="btn btn-pen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span data-i18n="download">Baixar EPUB</span></button>
               <button id="openSettingsLink" class="btn btn-line" type="button" data-i18n="sendToReader">Mandar para o e-reader</button>
+              <button id="shareEpubBtn" class="btn btn-line" type="button" style="display:none" data-i18n="shareBtn">Abrir no app de leitura</button>
             </div>
+ <div id="resultCite" class="result-cite" style="display:none;"><p class="cite-label" data-i18n="citeLabel">Como citar (ABNT, gerada a partir do livro; confira)</p><p id="resultCiteText"></p><div class="cite-actions"><button id="copyCiteBtn" class="btn btn-line" type="button" data-i18n="citeCopy">Copiar citação</button><button id="risBtn" class="btn btn-line" type="button" data-i18n="citeRis">Baixar para o Zotero (.ris)</button></div></div>
+            <div id="resultCost" class="result-cost" style="display:none;"><p id="resultCostText"></p><button id="resultDonateBtn" class="btn btn-line" type="button" data-i18n="costDonate">Apoiar o Epubly</button></div>
             <div id="opdsCodeRow" style="display:none;"><span class="dot" aria-hidden="true"></span><span data-i18n="opdsSaved">Também está no seu catálogo do KOReader pelas próximas 24 horas.</span></div>
             <p class="ep-next" data-i18n="resultNextText">Para converter outro PDF, use “Trocar arquivo” no topo.</p>
           </div>
@@ -566,7 +598,7 @@ main.has-file #uploadZone { display: none; }
       <div>
         <p data-i18n="aboutP1">Boa parte do que se lê na universidade circula como xerox escaneada, capítulo avulso ou artigo em duas colunas. Na tela pequena, isso vira zoom e rolagem lateral. No EPUB, vira texto que você lê, grifa e anota.</p>
         <p data-i18n="aboutP2">O Epubly é gratuito, não pede cadastro e tem o código aberto no <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.</p>
-        <p data-i18n="aboutP3">Seus arquivos: o PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas passam pelo serviço de OCR, e o Epubly não as guarda. O EPUB pronto fica 24 horas no seu catálogo pessoal para o e-reader e depois é apagado.</p>
+        <p data-i18n="aboutP3">Seus arquivos: o PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas passam pelo serviço de OCR, e o Epubly não as guarda. O EPUB pronto só vai para o servidor se você marcar “Guardar no meu catálogo do KOReader”; nesse caso fica 24 horas no seu catálogo pessoal, visível só para quem tem o seu endereço, e depois é apagado.</p>
       </div>
       <div class="cost">
         <p class="cost-figure" data-i18n="costFigure">~R$ 1</p>
@@ -590,17 +622,91 @@ main.has-file #uploadZone { display: none; }
 // ========================
 // Código curto do usuário (shortCode)
 // ========================
+// ANTES: 6 caracteres de Math.random (~34 bits, previsível) e o código só FILTRAVA um catálogo
+// que, sem ?code=, listava os livros de todo mundo. AGORA (auditoria S3): 128 bits de
+// crypto.getRandomValues em base64url (22 caracteres) — o código é o segredo do catálogo
+// pessoal. Códigos antigos (curtos) são trocados; o Worker não aceita mais.
 let shortCode = localStorage.getItem('epubly_shortcode');
-if (!shortCode) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  shortCode = code;
+var shortCodeRenewed = false;
+if (!shortCode || !/^[A-Za-z0-9_-]{22,64}$/.test(shortCode)) {
+  shortCodeRenewed = !!shortCode;
+  var _scb = new Uint8Array(16);
+  crypto.getRandomValues(_scb);
+  shortCode = btoa(String.fromCharCode.apply(null, _scb)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   localStorage.setItem('epubly_shortcode', shortCode);
 }
 // ========================
+
+// ── Sessão com o Worker (auditoria S1) ───────────────────────────────────────
+// Quando o Worker tem SESSION_SECRET, /ocr, /epub e POST /counter exigem o header
+// X-Epubly-Session. Se também houver Turnstile, o captcha aparece só na 1ª vez (sessão de 2 h).
+// Sem SESSION_SECRET o Worker devolve token nulo e tudo segue como antes.
+var WORKER_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:8787' : 'https://epubly-worker.pedro06bf.workers.dev';
+var _session = null, _sessionPromise = null;
+function _loadTurnstile() {
+  return new Promise(function (resolve, reject) {
+    if (window.turnstile) return resolve(window.turnstile);
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = function () { resolve(window.turnstile); };
+    s.onerror = function () { reject(new Error('turnstile')); };
+    document.head.appendChild(s);
+  });
+}
+function _askTurnstile(sitekey) {
+  return _loadTurnstile().then(function (ts) {
+    return new Promise(function (resolve, reject) {
+      var box = document.getElementById('captchaBox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'captchaBox';
+        box.setAttribute('role', 'dialog');
+        box.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:9999';
+        box.innerHTML = '<div style="background:var(--paper,#fff);color:var(--ink,#111);padding:20px;border-radius:12px;max-width:340px;text-align:center"><p style="margin:0 0 12px">Confirme que você não é um robô para continuar. Isso protege o OCR gratuito contra abuso.</p><div id="captchaSlot"></div></div>';
+        document.body.appendChild(box);
+      }
+      box.style.display = 'flex';
+      ts.render('#captchaSlot', {
+        sitekey: sitekey,
+        callback: function (tok) { box.style.display = 'none'; box.remove(); resolve(tok); },
+        'error-callback': function () { box.remove(); reject(new Error('captcha')); }
+      });
+    });
+  });
+}
+function getSession(force) {
+  if (!force && _session && _session.expires > Date.now() + 60000) return Promise.resolve(_session.token);
+  if (!force && _sessionPromise) return _sessionPromise;
+  _sessionPromise = (async function () {
+    var r = await fetch(WORKER_BASE + '/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    var d = await r.json().catch(function () { return {}; });
+    if (r.status === 403 && d.error === 'captcha' && d.sitekey) {
+      var tok = await _askTurnstile(d.sitekey);
+      r = await fetch(WORKER_BASE + '/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ turnstile: tok }) });
+      d = await r.json().catch(function () { return {}; });
+    }
+    _session = d && d.token ? { token: d.token, expires: d.expires } : { token: null, expires: Date.now() + 10 * 60000 };
+    return _session.token;
+  })().catch(function () { return null; }).finally(function () { _sessionPromise = null; });
+  return _sessionPromise;
+}
+// fetch para o Worker com o header de sessão; um 401 "session" renova a sessão e tenta 1 vez.
+// (O 401 vem ANTES de chamar a OpenRouter: a nova tentativa não custa nada.)
+async function workerFetch(url, init) {
+  init = init || {};
+  for (var attempt = 0; attempt < 2; attempt++) {
+    var tok = await getSession(attempt > 0);
+    var h = Object.assign({}, init.headers || {});
+    if (tok) h['X-Epubly-Session'] = tok;
+    var res = await fetch(url, Object.assign({}, init, { headers: h }));
+    if (res.status !== 401 || attempt > 0) return res;
+    var body = await res.clone().json().catch(function () { return {}; });
+    if (!(body.code === 'session' || (body.error && body.error.code === 'session'))) return res;
+  }
+  return res;
+}
 
 // ── i18n ──────────────────────────────────────────────────────────────────────
 // Textos da interface. Voz: direta, sem marketing, falando com quem estuda e pesquisa.
@@ -630,9 +736,15 @@ var I18N = {
     splitDouble: 'Duas páginas por folha', splitDoubleDesc: 'Para scans em que o livro foi fotografado aberto.',
     ocrTag: 'mais lento, tem custo', forceOCR: 'Ler as páginas como imagem (OCR)', forceOCRDesc: 'Só se o texto sair errado ou vazio. É mais lento e é a parte que custa dinheiro para manter o site.',
     convert: 'Converter para EPUB', estPrefix: 'Tempo estimado',
+    ocrFixedLog: 'Revisão do OCR: {n} palavra(s) corrigida(s) com base no próprio livro (ex.: “rn” lido no lugar de “m”).', ocrSuspectLog: 'Páginas com muitas palavras estranhas (confira no EPUB): {p}.',
+    citeLabel: 'Como citar (ABNT, gerada a partir do livro; confira)', citeCopy: 'Copiar citação', citeRis: 'Baixar para o Zotero (.ris)',
+    estCost: 'custo de IA para o projeto ~{c}', estQuota: 'você ainda pode escanear ~{n} páginas hoje', estOverQuota: 'passa da cota de hoje: ~{n} páginas saem hoje e o resto amanhã (o que já foi lido fica guardado neste navegador)', estTip: 'Precisa só de um capítulo? Escreva as páginas no campo “Páginas” e pague só por elas.', skipLowValue: 'Pular páginas sem conteúdo de leitura', skipLowValueDesc: 'No OCR, deixa de fora índice remissivo, ficha catalográfica e propaganda da editora no fim do livro. Economiza tempo e custo.', skippedLog: 'Páginas puladas no OCR (sem conteúdo de leitura): {p}. Para incluí-las, desmarque “Pular páginas sem conteúdo de leitura”.',
     logShow: 'Ver registro da conversão',
     resultTitle: 'Seu EPUB está pronto.', download: 'Baixar EPUB', sendToReader: 'Mandar para o e-reader',
     opdsSaved: 'Também está no seu catálogo do KOReader pelas próximas 24 horas.',
+    opdsOptIn: 'Guardar no meu catálogo do KOReader (24 h)', opdsOptInDesc: 'Envia o EPUB pronto ao servidor do Epubly para o KOReader baixar sem cabo. Só quem tem o seu endereço pessoal vê. Apagado em 24 horas.',
+    opdsOff: 'O envio ao catálogo está desligado. Para usar, marque “Guardar no meu catálogo do KOReader” nos ajustes antes de converter.',
+    codeRenewed: 'Seu endereço pessoal mudou por segurança. Se você já tinha cadastrado o Epubly no KOReader, troque pelo endereço abaixo.',
     resultNextText: 'Para converter outro PDF, use “Trocar arquivo” no topo.',
     howTitle: 'O que acontece com o seu PDF',
     howIntro: 'Tudo começa no seu navegador. O Epubly olha o arquivo e escolhe o caminho mais barato que dá conta dele.',
@@ -647,7 +759,7 @@ var I18N = {
     aboutTitle: 'Feito para a bibliografia que só existe em PDF',
     aboutP1: 'Boa parte do que se lê na universidade circula como xerox escaneada, capítulo avulso ou artigo em duas colunas. Na tela pequena, isso vira zoom e rolagem lateral. No EPUB, vira texto que você lê, grifa e anota.',
     aboutP2: 'O Epubly é gratuito, não pede cadastro e tem o código aberto no <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'Seus arquivos: o PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas passam pelo serviço de OCR, e o Epubly não as guarda. O EPUB pronto fica 24 horas no seu catálogo pessoal para o e-reader e depois é apagado. O texto lido pelo OCR fica guardado só neste navegador, para reconverter o mesmo PDF sem ler tudo de novo.',
+    aboutP3: 'Seus arquivos: o PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas passam pelo serviço de OCR, e o Epubly não as guarda. O EPUB pronto só vai para o servidor se você marcar “Guardar no meu catálogo do KOReader”; nesse caso fica 24 horas no seu catálogo pessoal, visível só para quem tem o seu endereço, e depois é apagado. O texto lido pelo OCR fica guardado só neste navegador, para reconverter o mesmo PDF sem ler tudo de novo.',
     costFigure: '~R$ 1',
     costText: 'é quanto custa, em OCR, converter um livro escaneado de 150 páginas. PDF digital não custa nada. O site é mantido por uma pessoa e as doações pagam essa conta.',
     aboutDonate: 'Apoiar o Epubly',
@@ -659,16 +771,25 @@ var I18N = {
     sendStep2: 'Em nome, escreva <code>Epubly</code>.',
     sendStep3: 'Em endereço, cole a URL abaixo e salve.',
     sendUrlLabel: 'Sua URL pessoal', sendCopy: 'Copiar', copiedShort: 'Copiado',
-    sendPrivacy: 'Cada EPUB fica 24 horas no catálogo. O código na URL é gerado no seu navegador e só serve para separar os seus livros; não identifica você.',
+    sendPrivacy: 'Cada EPUB fica 24 horas no catálogo, só se você ligou o envio nos ajustes. O código na URL é gerado no seu navegador e funciona como senha: quem tiver o endereço vê os seus livros, então não o compartilhe.',
     sendOtherTitle: 'Kindle e Kobo sem KOReader',
     sendKindle: 'Kindle: baixe o EPUB e envie pelo app ou site <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.',
-    sendKobo: 'Kobo: copie o arquivo pelo cabo USB ou pela integração com Dropbox ou Google Drive.',
+    sendKobo: 'Kobo: copie o arquivo pelo cabo USB ou pela integração com Dropbox ou Google Drive. Para o Kobo usar fontes, hifenização e estatísticas próprias, converta antes para KEPUB com o <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a> (gratuito); o KOReader no Kobo lê o EPUB direto.',
+    sendKindleMail: 'Por e-mail: o Kindle aceita EPUB (até 50 MB por e-mail). Cadastre o seu e-mail em <strong>Amazon → Conteúdo e dispositivos → Preferências → Documentos pessoais</strong> e envie para o endereço @kindle.com que aparece lá.',
+    kindleEmailLabel: 'Seu endereço @kindle.com', kindleEmailBtn: 'Baixar e abrir o e-mail',
+    kindleEmailNote: 'O EPUB é baixado e o seu app de e-mail abre com o destinatário preenchido; só falta anexar o arquivo baixado. O endereço fica guardado só neste navegador.',
+    kindleEmailBad: 'Escreva o endereço que termina em @kindle.com.',
+    sendPhoneTitle: 'Ler no celular',
+    sendPhone: 'No Android, abra o EPUB no <strong>ReadEra</strong> (gratuito, sem anúncios), <strong>Moon+ Reader</strong> ou <strong>Librera</strong>; no iPhone, no <strong>Apple Books</strong>. Para ler melhor: fonte serifada em 18–20 pt, margens médias, tema sépia ou escuro à noite e “justificar + hifenizar” ligado. No Moon+ e no Librera, desligue “usar estilo do livro” se quiser a sua fonte.',
+    shareBtn: 'Abrir no app de leitura',
     donateTitle: 'Apoiar o Epubly',
     donateIntro: 'O site é gratuito e mantido por uma pessoa. O que custa é o OCR dos PDFs escaneados: cerca de R$ 1 por livro de 150 páginas. Qualquer valor ajuda a manter isso aberto para quem não pode pagar.',
     donatePix: 'PIX', donateKofi: 'Cartão ou PayPal',
     donateScan: 'Aponte a câmera do app do banco para o código.',
     donateCopyPix: 'Copiar chave PIX', donateCopied: 'Chave copiada. Cole no app do banco.',
     donateKofiBtn: 'Doar pelo Ko-fi', donateKofiSub: 'Aceita cartão internacional e PayPal.',
+    costThisBook: 'Este EPUB custou ~{c} de IA para o Epubly ({n} páginas lidas por OCR). Se ele foi útil, ajude a manter o OCR gratuito para quem não pode pagar.', costDonate: 'Apoiar o Epubly',
+    donateMonthly: 'Quer ajudar todo mês? Agende um PIX recorrente no app do seu banco com esta chave, ou vire apoiador mensal no Ko-fi (aba “Cartão ou PayPal”).',
     cacheReused: '{n} página(s) reaproveitada(s) do cache deste navegador, sem custo', ocrTime: 'OCR em {t}', etaLeft: 'faltam ~{t}', closeLabel: 'Fechar', figMissing: 'Figura {n}: imagem não extraída',
     einkSample: 'É assim que o texto aparece numa tela e-ink. Escolha um PDF para ver a sua página.',
     einkFile: 'Página 1 do seu PDF numa tela e-ink. No EPUB, o texto se reorganiza para caber na tela.',
@@ -707,9 +828,15 @@ var I18N = {
     splitDouble: 'Two pages per sheet', splitDoubleDesc: 'For scans of a book photographed open.',
     ocrTag: 'slower, costs money', forceOCR: 'Read pages as images (OCR)', forceOCRDesc: 'Only if the text comes out wrong or empty. It is slower and it is what costs money to keep the site running.',
     convert: 'Convert to EPUB', estPrefix: 'Estimated time',
+    ocrFixedLog: 'OCR review: {n} word(s) fixed using the book itself (e.g. “rn” read instead of “m”).', ocrSuspectLog: 'Pages with many odd words (check them in the EPUB): {p}.',
+    citeLabel: 'How to cite (ABNT, built from the book itself; double-check)', citeCopy: 'Copy citation', citeRis: 'Download for Zotero (.ris)',
+    estCost: 'AI cost to the project ~{c}', estQuota: 'you can still scan ~{n} pages today', estOverQuota: 'over today’s quota: ~{n} pages are read today and the rest tomorrow (what was read stays saved in this browser)', estTip: 'Need just one chapter? Type its pages in the “Pages” field and pay only for those.', skipLowValue: 'Skip pages with nothing to read', skipLowValueDesc: 'With OCR, leaves out the back-of-book index, cataloguing data and publisher ads at the end. Saves time and cost.', skippedLog: 'Pages skipped by OCR (nothing to read): {p}. To include them, untick “Skip pages with nothing to read”.',
     logShow: 'Show conversion log',
     resultTitle: 'Your EPUB is ready.', download: 'Download EPUB', sendToReader: 'Send to e-reader',
     opdsSaved: 'It is also in your KOReader catalog for the next 24 hours.',
+    opdsOptIn: 'Keep in my KOReader catalog (24 h)', opdsOptInDesc: 'Sends the finished EPUB to the Epubly server so KOReader can download it wirelessly. Only someone with your personal address can see it. Deleted after 24 hours.',
+    opdsOff: 'Sending to the catalog is off. To use it, tick “Keep in my KOReader catalog” in the options before converting.',
+    codeRenewed: 'Your personal address changed for security. If you had already added Epubly to KOReader, replace it with the address below.',
     resultNextText: 'To convert another PDF, use “Change file” at the top.',
     howTitle: 'What happens to your PDF',
     howIntro: 'It all starts in your browser. Epubly looks at the file and takes the cheapest route that can handle it.',
@@ -724,7 +851,7 @@ var I18N = {
     aboutTitle: 'Made for reading lists that only exist as PDFs',
     aboutP1: 'Much of what gets read at university circulates as scanned photocopies, loose chapters or two-column papers. On a small screen that means zooming and side-scrolling. As an EPUB, it is text you can read, highlight and annotate.',
     aboutP2: 'Epubly is free, needs no account and its code is open on <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'Your files: the PDF is opened in your browser. For scanned PDFs, page images go through the OCR service and Epubly does not keep them. The finished EPUB stays in your personal e-reader catalog for 24 hours and is then deleted. Text read by OCR is kept only in this browser, so the same PDF can be converted again without reading it all again.',
+    aboutP3: 'Your files: the PDF is opened in your browser. For scanned PDFs, page images go through the OCR service and Epubly does not keep them. The finished EPUB only goes to the server if you tick “Keep in my KOReader catalog”; it then stays in your personal catalog for 24 hours, visible only to someone with your address, and is deleted. Text read by OCR is kept only in this browser, so the same PDF can be converted again without reading it all again.',
     costFigure: '~US$ 0.15',
     costText: 'is what OCR costs to convert a 150-page scanned book. Digital PDFs cost nothing. The site is run by one person and donations pay that bill.',
     aboutDonate: 'Support Epubly',
@@ -736,16 +863,25 @@ var I18N = {
     sendStep2: 'For the name, type <code>Epubly</code>.',
     sendStep3: 'For the address, paste the URL below and save.',
     sendUrlLabel: 'Your personal URL', sendCopy: 'Copy', copiedShort: 'Copied',
-    sendPrivacy: 'Each EPUB stays in the catalog for 24 hours. The code in the URL is created in your browser and only keeps your books apart; it does not identify you.',
+    sendPrivacy: 'Each EPUB stays in the catalog for 24 hours, only if you turned sending on in the options. The code in the URL is created in your browser and works like a password: anyone with the address sees your books, so do not share it.',
     sendOtherTitle: 'Kindle and Kobo without KOReader',
     sendKindle: 'Kindle: download the EPUB and send it with the <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a> app or website.',
-    sendKobo: 'Kobo: copy the file over USB or through the Dropbox or Google Drive integration.',
+    sendKobo: 'Kobo: copy the file over USB or through the Dropbox or Google Drive integration. For Kobo’s own fonts, hyphenation and reading stats, convert it to KEPUB first with <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a> (free); KOReader on Kobo reads the EPUB directly.',
+    sendKindleMail: 'By email: Kindle accepts EPUB (up to 50 MB per email). Approve your email in <strong>Amazon → Content & Devices → Preferences → Personal Documents</strong> and send to the @kindle.com address shown there.',
+    kindleEmailLabel: 'Your @kindle.com address', kindleEmailBtn: 'Download and open email',
+    kindleEmailNote: 'The EPUB downloads and your email app opens with the recipient filled in; just attach the downloaded file. The address is kept only in this browser.',
+    kindleEmailBad: 'Type the address ending in @kindle.com.',
+    sendPhoneTitle: 'Reading on a phone',
+    sendPhone: 'On Android, open the EPUB in <strong>ReadEra</strong> (free, no ads), <strong>Moon+ Reader</strong> or <strong>Librera</strong>; on iPhone, in <strong>Apple Books</strong>. For comfortable reading: a serif font at 18–20 pt, medium margins, sepia or dark theme at night, and “justify + hyphenate” on. In Moon+ and Librera, turn off “use book style” to use your own font.',
+    shareBtn: 'Open in reading app',
     donateTitle: 'Support Epubly',
     donateIntro: 'The site is free and run by one person. What costs money is OCR for scanned PDFs: about US$ 0.15 per 150-page book. Any amount helps keep it open for people who cannot pay.',
     donatePix: 'PIX (Brazil)', donateKofi: 'Card or PayPal',
     donateScan: 'Point your banking app camera at the code.',
     donateCopyPix: 'Copy PIX key', donateCopied: 'Key copied. Paste it in your banking app.',
     donateKofiBtn: 'Donate on Ko-fi', donateKofiSub: 'Takes international cards and PayPal.',
+    costThisBook: 'This EPUB cost Epubly ~{c} in AI ({n} pages read by OCR). If it helped, support keeping OCR free for people who cannot pay.', costDonate: 'Support Epubly',
+    donateMonthly: 'Want to help every month? Become a monthly supporter on Ko-fi (“Card or PayPal” tab), or schedule a recurring PIX in your Brazilian banking app.',
     cacheReused: '{n} page(s) reused from this browser\'s cache, at no cost', ocrTime: 'OCR in {t}', etaLeft: '~{t} left', closeLabel: 'Close', figMissing: 'Figure {n}: image not extracted',
     einkSample: 'This is how text looks on an e-ink screen. Choose a PDF to see your own page.',
     einkFile: 'Page 1 of your PDF on an e-ink screen. In the EPUB, the text reflows to fit the screen.',
@@ -783,9 +919,15 @@ var I18N = {
     splitDouble: 'Dos páginas por hoja', splitDoubleDesc: 'Para escaneos del libro fotografiado abierto.',
     ocrTag: 'más lento, tiene costo', forceOCR: 'Leer las páginas como imagen (OCR)', forceOCRDesc: 'Solo si el texto sale mal o vacío. Es más lento y es lo que cuesta dinero mantener.',
     convert: 'Convertir a EPUB', estPrefix: 'Tiempo estimado',
+    ocrFixedLog: 'Revisión del OCR: {n} palabra(s) corregida(s) según el propio libro (ej.: “rn” leído en lugar de “m”).', ocrSuspectLog: 'Páginas con muchas palabras extrañas (revísalas en el EPUB): {p}.',
+    citeLabel: 'Cómo citar (ABNT, generada a partir del libro; revísala)', citeCopy: 'Copiar cita', citeRis: 'Descargar para Zotero (.ris)',
+    estCost: 'costo de IA para el proyecto ~{c}', estQuota: 'todavía puedes escanear ~{n} páginas hoy', estOverQuota: 'supera la cuota de hoy: ~{n} páginas se leen hoy y el resto mañana (lo ya leído queda guardado en este navegador)', estTip: '¿Necesitas solo un capítulo? Escribe sus páginas en el campo “Páginas” y paga solo por ellas.', skipLowValue: 'Omitir páginas sin contenido de lectura', skipLowValueDesc: 'En el OCR, deja fuera el índice analítico, la ficha catalográfica y la publicidad de la editorial al final. Ahorra tiempo y costo.', skippedLog: 'Páginas omitidas en el OCR (sin contenido de lectura): {p}. Para incluirlas, desmarca “Omitir páginas sin contenido de lectura”.',
     logShow: 'Ver registro de la conversión',
     resultTitle: 'Tu EPUB está listo.', download: 'Descargar EPUB', sendToReader: 'Enviar al e-reader',
     opdsSaved: 'También está en tu catálogo de KOReader durante las próximas 24 horas.',
+    opdsOptIn: 'Guardar en mi catálogo de KOReader (24 h)', opdsOptInDesc: 'Envía el EPUB terminado al servidor de Epubly para que KOReader lo descargue sin cable. Solo quien tenga tu dirección personal lo ve. Se borra en 24 horas.',
+    opdsOff: 'El envío al catálogo está desactivado. Para usarlo, marca “Guardar en mi catálogo de KOReader” en los ajustes antes de convertir.',
+    codeRenewed: 'Tu dirección personal cambió por seguridad. Si ya habías añadido Epubly en KOReader, cámbiala por la dirección de abajo.',
     resultNextText: 'Para convertir otro PDF, usa “Cambiar archivo” arriba.',
     howTitle: 'Qué pasa con tu PDF',
     howIntro: 'Todo empieza en tu navegador. Epubly mira el archivo y toma el camino más barato que lo resuelve.',
@@ -800,7 +942,7 @@ var I18N = {
     aboutTitle: 'Hecho para la bibliografía que solo existe en PDF',
     aboutP1: 'Buena parte de lo que se lee en la universidad circula como fotocopia escaneada, capítulo suelto o artículo a dos columnas. En una pantalla pequeña, eso es zoom y desplazamiento lateral. En EPUB, es texto que lees, subrayas y anotas.',
     aboutP2: 'Epubly es gratis, no pide registro y su código está abierto en <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'Tus archivos: el PDF se abre en tu navegador. En PDF escaneados, las imágenes de las páginas pasan por el servicio de OCR y Epubly no las guarda. El EPUB terminado queda 24 horas en tu catálogo personal para el e-reader y luego se borra. El texto leído por el OCR se guarda solo en este navegador, para reconvertir el mismo PDF sin leerlo todo de nuevo.',
+    aboutP3: 'Tus archivos: el PDF se abre en tu navegador. En PDF escaneados, las imágenes de las páginas pasan por el servicio de OCR y Epubly no las guarda. El EPUB terminado solo va al servidor si marcas “Guardar en mi catálogo de KOReader”; entonces queda 24 horas en tu catálogo personal, visible solo para quien tenga tu dirección, y luego se borra. El texto leído por el OCR se guarda solo en este navegador, para reconvertir el mismo PDF sin leerlo todo de nuevo.',
     costFigure: '~US$ 0,15',
     costText: 'es lo que cuesta en OCR convertir un libro escaneado de 150 páginas. Los PDF digitales no cuestan nada. El sitio lo mantiene una persona y las donaciones pagan esa cuenta.',
     aboutDonate: 'Apoyar Epubly',
@@ -812,16 +954,25 @@ var I18N = {
     sendStep2: 'En nombre, escribe <code>Epubly</code>.',
     sendStep3: 'En dirección, pega la URL de abajo y guarda.',
     sendUrlLabel: 'Tu URL personal', sendCopy: 'Copiar', copiedShort: 'Copiado',
-    sendPrivacy: 'Cada EPUB queda 24 horas en el catálogo. El código de la URL se crea en tu navegador y solo separa tus libros; no te identifica.',
+    sendPrivacy: 'Cada EPUB queda 24 horas en el catálogo, solo si activaste el envío en los ajustes. El código de la URL se crea en tu navegador y funciona como contraseña: quien tenga la dirección ve tus libros, así que no la compartas.',
     sendOtherTitle: 'Kindle y Kobo sin KOReader',
     sendKindle: 'Kindle: descarga el EPUB y envíalo con la app o el sitio <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.',
-    sendKobo: 'Kobo: copia el archivo por cable USB o con la integración de Dropbox o Google Drive.',
+    sendKobo: 'Kobo: copia el archivo por cable USB o con la integración de Dropbox o Google Drive. Para que el Kobo use sus fuentes, guionado y estadísticas, conviértelo antes a KEPUB con <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a> (gratis); KOReader en Kobo lee el EPUB directamente.',
+    sendKindleMail: 'Por correo: Kindle acepta EPUB (hasta 50 MB por correo). Aprueba tu correo en <strong>Amazon → Contenido y dispositivos → Preferencias → Documentos personales</strong> y envía a la dirección @kindle.com que aparece allí.',
+    kindleEmailLabel: 'Tu dirección @kindle.com', kindleEmailBtn: 'Descargar y abrir el correo',
+    kindleEmailNote: 'El EPUB se descarga y tu app de correo se abre con el destinatario; solo falta adjuntar el archivo. La dirección se guarda solo en este navegador.',
+    kindleEmailBad: 'Escribe la dirección que termina en @kindle.com.',
+    sendPhoneTitle: 'Leer en el celular',
+    sendPhone: 'En Android, abre el EPUB en <strong>ReadEra</strong> (gratis, sin anuncios), <strong>Moon+ Reader</strong> o <strong>Librera</strong>; en iPhone, en <strong>Apple Books</strong>. Para leer mejor: fuente con serifa de 18–20 pt, márgenes medios, tema sepia u oscuro de noche y “justificar + guionar” activado. En Moon+ y Librera, desactiva “usar estilo del libro” para usar tu fuente.',
+    shareBtn: 'Abrir en la app de lectura',
     donateTitle: 'Apoyar Epubly',
     donateIntro: 'El sitio es gratis y lo mantiene una persona. Lo que cuesta es el OCR de los PDF escaneados: unos US$ 0,15 por libro de 150 páginas. Cualquier monto ayuda a mantenerlo abierto para quien no puede pagar.',
     donatePix: 'PIX (Brasil)', donateKofi: 'Tarjeta o PayPal',
     donateScan: 'Apunta la cámara de la app del banco al código.',
     donateCopyPix: 'Copiar clave PIX', donateCopied: 'Clave copiada. Pégala en la app del banco.',
     donateKofiBtn: 'Donar en Ko-fi', donateKofiSub: 'Acepta tarjetas internacionales y PayPal.',
+    costThisBook: 'Este EPUB le costó a Epubly ~{c} de IA ({n} páginas leídas por OCR). Si te sirvió, ayuda a mantener el OCR gratuito para quien no puede pagar.', costDonate: 'Apoyar a Epubly',
+    donateMonthly: '¿Quieres ayudar cada mes? Hazte apoyador mensual en Ko-fi (pestaña “Tarjeta o PayPal”) o programa un PIX recurrente en tu banco brasileño.',
     cacheReused: '{n} página(s) reutilizada(s) de la caché de este navegador, sin costo', ocrTime: 'OCR en {t}', etaLeft: 'faltan ~{t}', closeLabel: 'Cerrar', figMissing: 'Figura {n}: imagen no extraída',
     einkSample: 'Así se ve el texto en una pantalla e-ink. Elige un PDF para ver tu página.',
     einkFile: 'Página 1 de tu PDF en una pantalla e-ink. En el EPUB, el texto se reacomoda a la pantalla.',
@@ -950,7 +1101,7 @@ async function uploadEpubToOpds(blob, title, author, pages) {
     }
     var b64 = btoa(binary);
 
-    var res = await fetch(EPUB_STORE_URL, {
+    var res = await workerFetch(EPUB_STORE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: title, author: author, pages: pages, data: b64, shortCode: shortCode })
@@ -967,8 +1118,7 @@ async function uploadEpubToOpds(blob, title, author, pages) {
 (function () {
 'use strict';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';   // ANTES: unpkg.com (auditoria S9)
 
 // ── File input ──────���───���─────────────────────────────────────────────────────
 $('fileInput').addEventListener('change', function () {
@@ -1073,7 +1223,7 @@ async function handleFile(file) {
   var buf = await file.arrayBuffer();
   pdfFileHash = await sha256Hex(buf);   // chave do cache de OCR (antes do pdf.js, que pode transferir o buffer)
   try {
-    pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+    pdfDoc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;   // ANTES: { data: buf } — CVE-2024-4367: PDF malicioso executava JS via FontMatrix (pdf.js < 4.2.67). AGORA: sem eval.
   } catch (openErr) {
     pdfFile = null; pdfDoc = null;
     var _pw = openErr && openErr.name === 'PasswordException';
@@ -1093,6 +1243,19 @@ async function handleFile(file) {
   _fileMeta = parseFileNameMeta(file.name);
   $('bookTitle').value = _fileMeta.title;
   if (_fileMeta.author && !$('bookAuthor').value) $('bookAuthor').value = _fileMeta.author;
+  // Ideia 12: título e autor dos metadados do próprio PDF quando o nome do arquivo não traz
+  // autor (artigos baixados de revista costumam ter os dois certos). Só preenche campo que a
+  // pessoa não mexeu; nada sai do navegador.
+  (function (doc, fm) {
+    doc.getMetadata().then(function (md) {
+      if (doc !== pdfDoc) return;
+      var info = (md && md.info) || {};
+      var t = String(info.Title || '').trim(), a = String(info.Author || '').trim();
+      var junk = /^(microsoft (word|powerpoint)|untitled|sem t[ií]tulo|documento?\d*|layout|\S+\.(docx?|indd|pdf|tex|qxd))/i;
+      if (!fm.author && a && a.length <= 120 && !junk.test(a) && !/^(admin|user|usuario|usuário|owner|pc|hp|dell)\b/i.test(a) && !$('bookAuthor').value) $('bookAuthor').value = a.replace(/\s*;\s*/g, '; ');
+      if (!fm.author && t && t.length >= 4 && t.length <= 200 && !junk.test(t) && $('bookTitle').value === fm.title) $('bookTitle').value = t;
+    }).catch(function () {});
+  })(pdfDoc, _fileMeta);
   track('pdf_uploaded', { pages: n, file_size_mb: parseFloat(mb) });
   $('pageRangeItem').style.display = '';
   $('pageRangeTotalLabel').textContent = '(' + T.of + ' ' + n + ')';
@@ -1113,6 +1276,7 @@ async function handleFile(file) {
     }
   };
   _quickDigital = null;
+  $('forceOCR').onchange = function () { updateEstimate(updateEstimate._n || n); };
   updateEstimate(n);
   // checagem rápida e local (sem rede): as primeiras páginas têm texto selecionável?
   (async function(doc) {
@@ -1132,11 +1296,44 @@ async function handleFile(file) {
 // páginas mostrava "~1min 36s" e convertia em segundos. AGORA: _quickDigital (checagem local
 // do texto das primeiras páginas, feita em handleFile) troca a conta para o caminho digital.
 var _quickDigital = null;
+var _lastOcrSent = 0;   // páginas enviadas ao OCR na última conversão (custo real do arquivo)
+function _willOCR() { var f = document.getElementById('forceOCR'); return !_quickDigital || !!(f && f.checked); }
 function updateEstimate(pageCount) {
-  var totalSec = _quickDigital ? Math.max(3, Math.ceil(pageCount * 0.25)) : Math.ceil(pageCount / 3) * 12;
+  updateEstimate._n = pageCount;
+  var totalSec = !_willOCR() ? Math.max(3, Math.ceil(pageCount * 0.25)) : Math.ceil(pageCount / 3) * 12;
   $('estTime').textContent = '~' + fmtDuration(totalSec);
   updateEstimate._last = totalSec;
   $('estimateStrip').style.display = 'flex';
+  // Ideia 2 (pesquisa de produtos): estimativa honesta ANTES do clique — custo do OCR para o
+  // projeto e cota que resta hoje (ideia 6). Só informa; não faz nenhuma chamada à OpenRouter.
+  var ex = $('estExtra'), tip = $('estTip');
+  if (!ex) return;
+  var line = ocrEstimateLine(pageCount);
+  ex.textContent = line ? ' · ' + line : '';
+  if (tip) { tip.textContent = (_willOCR() && pageCount > 60) ? T.estTip : ''; tip.style.display = tip.textContent ? '' : 'none'; }
+  if (_willOCR() && _quota === null) fetchQuota().then(function () { updateEstimate(pageCount); });
+}
+// Custo médio medido: ~US$0,001 por página escaneada (CLAUDE.md, 29/11/2026) ≈ R$0,006.
+var OCR_COST_BRL_PER_PAGE = 0.006;
+var _quota = null;   // { remainingPages, limitPages } ou false (indisponível)
+function fetchQuota() {
+  if (fetchQuota._p) return fetchQuota._p;
+  fetchQuota._p = fetch(WORKER_BASE + '/quota').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    _quota = d && typeof d.remaining === 'number' ? { remainingPages: d.remaining * (d.pagesPerCall || 3), limitPages: d.limit * (d.pagesPerCall || 3) } : false;
+  }).catch(function () { _quota = false; });
+  setTimeout(function () { fetchQuota._p = null; _quota = null; }, 5 * 60000);   // relê a cota a cada 5 min
+  return fetchQuota._p;
+}
+function ocrEstimateLine(pageCount) {
+  if (!_willOCR()) return '';
+  var cost = pageCount * OCR_COST_BRL_PER_PAGE;
+  var c = 'R$ ' + (cost < 0.01 ? '0,01' : cost.toFixed(2).replace('.', ','));
+  var parts = [T.estCost.replace('{c}', c)];
+  if (_quota && typeof _quota.remainingPages === 'number') {
+    var n = _quota.remainingPages.toLocaleString(siteLang === 'en' ? 'en' : 'pt-BR');
+    parts.push(pageCount > _quota.remainingPages ? T.estOverQuota.replace('{n}', n) : T.estQuota.replace('{n}', n));
+  }
+  return parts.join(' · ');
 }
 
 // ── Page range parser ─────────────────────────────────────────────────────────
@@ -1246,7 +1443,7 @@ async function callAI(parts, maxTokens, modelOverride) {
       });
     }
   }
-  return fetch(WORKER_URL, {
+  return workerFetch(WORKER_URL, {   // ANTES: fetch — AGORA leva a sessão (auditoria S1)
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -1334,7 +1531,10 @@ $('processBtn').addEventListener('click', async function () {
     addLog('Detecção: ' + detected.textPages + '/' + detected.sampled + ' páginas amostradas com texto selecionável (mediana ' + detected.medianChars + ' caracteres por página)', 'ok');
     if (!forceOCR && !detected.isDigital) {
       // OCR desligado + PDF sem texto: não roda OCR escondido — pergunta.
-      if (!confirm(T.noTextConfirm)) { restoreConversionControls(); return; }
+      var _estN = selectedPages ? selectedPages.size : pdfDoc.numPages;
+      _quickDigital = false;
+      var _estL = ocrEstimateLine(_estN);
+      if (!confirm(T.noTextConfirm + '\n\n' + _estN + ' ' + T.pagesShort + ' · ~' + fmtDuration(Math.ceil(_estN / 3) * 12) + (_estL ? ' · ' + _estL : ''))) { restoreConversionControls(); return; }
       addLog('OCR ativado por confirmação: o PDF não tem texto selecionável suficiente', 'warn');
     } else if (!forceOCR) {
       addLog('OCR desligado — usando o texto embutido no PDF', 'ok');
@@ -1342,6 +1542,7 @@ $('processBtn').addEventListener('click', async function () {
     }
     var pageImages, results;
     var ocrOpts = null;
+    _lastOcrSent = 0;
     var failedPages = [];
 
     if (forceOCR) {
@@ -1415,6 +1616,7 @@ $('processBtn').addEventListener('click', async function () {
       results = _ocr.results;
       addLog(pageImages.length + ' ' + T.pagesSelected + ' · ' + T.ocrTime.replace('{t}', fmtDuration(_ocr.seconds)));
       if (_ocr.fromCache) addLog(T.cacheReused.replace('{n}', _ocr.fromCache), 'ok');
+      _lastOcrSent = _ocr.sentPages || 0;
     }
 
     if (!isDigital) {
@@ -1422,6 +1624,14 @@ $('processBtn').addEventListener('click', async function () {
     try { await verifyOcrCompleteness(results, pageImages, pdfDoc, lang, cleanText, ocrOpts, { fh: pdfFileHash, opts: ocrCacheOpts(ocrOpts, lang, cleanText) }); }
     catch (vErr) { console.warn('[Epubly] verificação de completude falhou:', vErr); }
     results = results.filter(Boolean);
+    // Ideia 10: revisão local e gratuita do OCR. Corrige só o que o PRÓPRIO livro confirma
+    // ("rn"→"m", "1"→"l", "0"→"o", palavra partida por hífen) e aponta páginas com muitas
+    // palavras suspeitas. Nenhuma chamada nova à OpenRouter.
+    try {
+      var _rev = reviewOcrText(results);
+      if (_rev.fixed) addLog(T.ocrFixedLog.replace('{n}', _rev.fixed), 'ok');
+      if (_rev.suspectPages.length) addLog(T.ocrSuspectLog.replace('{p}', compactPageList(_rev.suspectPages)), 'warn');
+    } catch (revErr) { console.warn('[Epubly] revisão do OCR falhou:', revErr); }
     if (failedPages.length) {
       failedPages.sort(function(a, b) { return a - b; });
       addLog('' + failedPages.length + ' página(s) NÃO transcrita(s): ' + failedPages.join(', ') + ' — ficaram marcadas no EPUB; reprocese-as pelo intervalo de páginas.', 'err');
@@ -1513,6 +1723,36 @@ $('processBtn').addEventListener('click', async function () {
     $('resultStats').textContent = results.length + ' ' + T.pages + ', ~' + words.toLocaleString() + ' ' + T.words +
       (failedPages.length ? '. ' + failedPages.length + ' ' + T.failedPages : '');
     $('resultSection').style.display = 'flex';
+    // Ideia 12: citação ABNT + .ris (Zotero/Mendeley) com os dados lidos do próprio livro
+    var _rcBox = document.getElementById('resultCite');
+    if (_rcBox && epubBlob && epubBlob.cite && epubBlob.cite.author && !/^desconhecid/i.test(epubBlob.cite.author)) {
+      var _cit = abntCitation(epubBlob.cite);
+      document.getElementById('resultCiteText').innerHTML = _cit.html;
+      _rcBox.style.display = '';
+      $('copyCiteBtn').onclick = function () {
+        try { navigator.clipboard.writeText(_cit.text); } catch (e) {}
+        var b = $('copyCiteBtn'), o = b.textContent; b.textContent = T.copiedShort || 'Copiado'; setTimeout(function () { b.textContent = o; }, 2000);
+        track('cite_copied');
+      };
+      $('risBtn').onclick = function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([risRecord(epubBlob.cite)], { type: 'application/x-research-info-systems' }));
+        a.download = (window._epubName || 'livro.epub').replace(/\.epub$/, '') + '.ris';
+        a.click();
+        track('ris_downloaded');
+      };
+    } else if (_rcBox) _rcBox.style.display = 'none';
+    // Ideia 7: depois do EPUB pronto, mostra quanto ESTE arquivo custou de IA e pede apoio.
+    // Só aparece quando houve OCR pago (páginas do cache e PDF digital não custam nada).
+    var _rc = document.getElementById('resultCost');
+    if (_rc) {
+      if (_lastOcrSent > 0) {
+        var _cost = Math.max(0.01, _lastOcrSent * OCR_COST_BRL_PER_PAGE);
+        document.getElementById('resultCostText').textContent = T.costThisBook.replace('{c}', 'R$ ' + _cost.toFixed(2).replace('.', ',')).replace('{n}', _lastOcrSent);
+        _rc.style.display = 'flex';
+        track('cost_ask_shown', { pages: _lastOcrSent });
+      } else _rc.style.display = 'none';
+    }
     // QA automático (roadmap M9): veredito e ressalvas só no registro.
     // ANTES também abria a janela "Pontos para conferir no EPUB" no cartão do resultado; AGORA
     // (pedido do Pedro, 30/11/2026) a janela saiu da interface.
@@ -1528,9 +1768,22 @@ $('processBtn').addEventListener('click', async function () {
       a.download = title.replace(/\s+/g, '_') + '.epub';
       a.click();
     };
+    window._epubName = title.replace(/\s+/g, '_') + '.epub';
+    // Ideia 8: no celular, "Abrir no app de leitura" manda o EPUB direto para o ReadEra, Kindle,
+    // Apple Books etc. pela folha de compartilhamento do sistema (Web Share API, sem servidor).
+    try {
+      var _shf = new File([epubBlob], window._epubName, { type: 'application/epub+zip' });
+      var _shb = $('shareEpubBtn');
+      if (_shb && navigator.canShare && navigator.canShare({ files: [_shf] })) {
+        _shb.style.display = '';
+        _shb.onclick = function () { track('epub_shared'); navigator.share({ files: [_shf], title: title }).catch(function () {}); };
+      } else if (_shb) _shb.style.display = 'none';
+    } catch (e) {}
 
     // Upload to OPDS catalog (non-blocking) - MODIFICADO para enviar shortCode
-    uploadEpubToOpds(epubBlob, title, author, results.length).then(function(opdsId) {
+    // ANTES: todo EPUB ia para o catálogo, que era público. AGORA (auditoria S3): só com opt-in.
+    var _optIn = document.getElementById('opdsOptIn');
+    if (_optIn && _optIn.checked) uploadEpubToOpds(epubBlob, title, author, results.length).then(function(opdsId) {
       if (!opdsId) return;
       var row = document.getElementById('opdsCodeRow');
       if (row) row.style.display = 'flex';
@@ -1545,7 +1798,8 @@ $('processBtn').addEventListener('click', async function () {
     addLog('Erro na conversão: ' + (err && err.message ? err.message : String(err)), 'err');
     console.error(err);
     track('conversion_failed', {
-      error: err.message ? err.message.slice(0, 100) : 'unknown',
+      // ANTES: err.message (podia levar título/trecho do PDF ao Google). AGORA: só o tipo.
+      error: (err && err.name) ? String(err.name).slice(0, 40) : 'unknown',
       duration_sec: Math.round((Date.now() - _convStart) / 1000)
     });
     resetConversion();
@@ -1682,6 +1936,85 @@ async function ocrCachePut(fh, entries) {
 // páginas consecutivas sai assim que fica pronto, com no máximo CONCURRENCY lotes em
 // andamento (o mesmo limite de antes). Número de chamadas: o mesmo, ou menor com cache.
 // Falha de lote: mesma retentativa página a página de antes.
+// Ideia 3: tipo de página sem conteúdo de leitura (ficha catalográfica, índice remissivo, propaganda)
+function lowValuePageKind(t) {
+  t = String(t || '').slice(0, 600);
+  if (/dados internacionais de cataloga[cç][aã]o|ficha catalogr[aá]fica|cataloga[cç][aã]o na (publica[cç][aã]o|fonte)/i.test(t)) return 'cip';
+  if (/^\s*(?:§[A-Z]+§\s*)?(?:[ÍI]ndice (?:remissivo|onom[aá]stico|anal[ií]tico|de assuntos)|Index)\s*$/im.test(t.split(/\n/).slice(0, 4).join(String.fromCharCode(10)))) return 'index';
+  if (/(?:conhe[cç]a (?:tamb[eé]m )?(?:outros )?(?:t[ií]tulos|livros)|outros t[ií]tulos d[aeo] (?:editora|cole[cç][aã]o)|t[ií]tulos publicados nesta cole[cç][aã]o)/i.test(t)) return 'ads';
+  return null;
+}
+// ── Ideia 10: revisão local do OCR ───────────────────────────────────────────
+// Palavra "suspeita": letras e dígitos misturados (c0m, 1ivro), til/acento fora do lugar (na~o),
+// ou 5+ consoantes seguidas. Ordinais (1º, 2ª), números com unidade (10%, 3a) e siglas ficam de fora.
+function ocrSuspectTokens(text) {
+  var t = String(text || '').replace(/§[^§\n]*§/g, ' ');
+  var toks = t.match(/[A-Za-zÀ-ÿ0-9~^´`]+/g) || [];
+  var out = [];
+  for (var i = 0; i < toks.length; i++) {
+    var w = toks[i];
+    if (w.length < 3) continue;
+    if (/^\d+(?:[ºª°]|[a-z]{1,2}|[A-Z])?$/.test(w) || /^[IVXLCDM]+$/.test(w) || /^[A-Z0-9]{2,6}$/.test(w)) continue;
+    if ((/\d/.test(w) && w.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 2 && /[a-zà-ÿ]\d|\d[a-zà-ÿ]/i.test(w)) || /[a-zà-ÿ][~^´`]|[~^´`][a-zà-ÿ]/i.test(w) || /[bcdfghjklmnpqrstvwxz]{5,}/i.test(w)) out.push(w);
+  }
+  return { suspects: out, total: toks.length };
+}
+function reviewOcrText(pages) {
+  var freq = {};
+  pages.forEach(function(p) {
+    (String(p && p.text || '').toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []).forEach(function(w) { freq[w] = (freq[w] || 0) + 1; });
+  });
+  var fixed = 0;
+  // troca só se a forma corrigida aparece 3+ vezes no livro e a original no máximo 1 vez
+  function confirmed(orig, cand) {
+    return (freq[cand.toLowerCase()] || 0) >= 3 && (freq[orig.toLowerCase()] || 0) <= 1;
+  }
+  function keepCase(orig, cand) {
+    return orig[0] === orig[0].toUpperCase() && orig[0] !== orig[0].toLowerCase() ? cand.charAt(0).toUpperCase() + cand.slice(1) : cand;
+  }
+  var suspectPages = [];
+  pages.forEach(function(p) {
+    if (!p || !p.text || p.skipped) return;
+    var txt = p.text;
+    // rn → m ("rnodelo" → "modelo"), só com confirmação do próprio texto
+    txt = txt.replace(/[A-Za-zÀ-ÿ]*rn[A-Za-zÀ-ÿ]*/g, function(w) {
+      var c = w.replace(/rn/g, 'm');
+      if (c !== w && confirmed(w, c)) { fixed++; return keepCase(w, c.toLowerCase()); }
+      return w;
+    });
+    // dígitos no meio de palavra: 1→l, 0→o, 5→s ("1ivro" → "livro")
+    txt = txt.replace(/[A-Za-zÀ-ÿ]*[015][A-Za-zÀ-ÿ]+[015A-Za-zÀ-ÿ]*|[A-Za-zÀ-ÿ]+[015][A-Za-zÀ-ÿ015]*/g, function(w) {
+      if (!/[a-zà-ÿ]{2,}/i.test(w)) return w;
+      var c = w.replace(/1/g, 'l').replace(/0/g, 'o').replace(/5/g, 's');
+      if (c !== w && confirmed(w, c)) { fixed++; return keepCase(w, c.toLowerCase()); }
+      return w;
+    });
+    // "pa- lavra" que sobrou → "palavra", se o livro tem a palavra inteira
+    txt = txt.replace(/([A-Za-zÀ-ÿ]{2,})- ([a-zà-ÿ]{2,})/g, function(m, a, b) {
+      var c = a + b;
+      if ((freq[c.toLowerCase()] || 0) >= 2) { fixed++; return c; }
+      return m;
+    });
+    p.text = txt;
+    var st = ocrSuspectTokens(txt);
+    if (st.total >= 40 && st.suspects.length / st.total > 0.03) suspectPages.push(p.pageNum);
+  });
+  suspectPages = suspectPages.filter(function(v, i, a) { return a.indexOf(v) === i; }).sort(function(a, b) { return a - b; });
+  return { fixed: fixed, suspectPages: suspectPages };
+}
+
+// [1,2,3,7,9,10] → "1–3, 7, 9–10"
+function compactPageList(nums) {
+  var out = [], a = null, b = null;
+  nums.forEach(function(n) {
+    if (a === null) { a = b = n; return; }
+    if (n === b + 1 || n === b) { b = n; return; }
+    out.push(a === b ? '' + a : a + '–' + b); a = b = n;
+  });
+  if (a !== null) out.push(a === b ? '' + a : a + '–' + b);
+  return out.join(', ');
+}
+
 async function ocrPagesPipelined(doc, splitDouble, selectedPages, lang, cleanText, ocrOpts, failedPages, cache, onProgress) {
   var BATCH = 3, CONCURRENCY = 3, t0 = Date.now();
   cache = cache || {};
@@ -1707,7 +2040,41 @@ async function ocrPagesPipelined(doc, splitDouble, selectedPages, lang, cleanTex
     completed++;
     progress();
   }
+  // Ideia 3: páginas sem conteúdo de leitura não vão para o OCR (só REDUZ chamadas). Dois sinais
+  // locais e gratuitos: (a) a camada de texto, quando existe, diz "ficha catalográfica"/"índice
+  // remissivo"/"outros títulos"; (b) depois que o OCR leu o título "Índice remissivo" no último
+  // quarto do livro, as páginas seguintes não são mais enviadas.
+  var _slv = (typeof document !== 'undefined' && document.getElementById('skipLowValue'));
+  var skipLow = !!(_slv && _slv.checked);
+  var sentPages = 0;   // páginas que de fato foram à OpenRouter (para o custo real — ideia 7)
+  var skipped = [], tailFrom = Infinity, nPages = doc && doc.numPages ? doc.numPages : 0;
+  var lowValueText = lowValuePageKind;
+  async function isLowValue(pg) {
+    if (!skipLow) return false;
+    if (pg.originalPage >= tailFrom) return true;
+    try {
+      var tc = await (await doc.getPage(pg.originalPage)).getTextContent();
+      var lt = tc.items.map(function(it) { return it.str; }).join(String.fromCharCode(10));
+      var kind = lowValueText(lt);
+      if (kind === 'index' && nPages && pg.originalPage > nPages * 0.75) tailFrom = Math.min(tailFrom, pg.originalPage);
+      return !!kind;
+    } catch (e) { return false; }
+  }
+  function noteOcrText(pg, text) {
+    if (skipLow && nPages && pg.originalPage > nPages * 0.75 && lowValueText(text) === 'index') tailFrom = Math.min(tailFrom, pg.originalPage + 1);
+  }
   async function runBatch(idxs) {
+    var _keep = [];
+    for (var _q = 0; _q < idxs.length; _q++) {
+      if (await isLowValue(pageImages[idxs[_q]])) {
+        var _pg = pageImages[idxs[_q]];
+        skipped.push(_pg.originalPage);
+        results[idxs[_q]] = { text: '', pageNum: _pg.originalPage, side: _pg.side, dataUrl: _pg.dataUrl, skipped: true };
+        completed++; progress();
+      } else _keep.push(idxs[_q]);
+    }
+    idxs = _keep;
+    if (!idxs.length) return;
     var keys = fh ? idxs.map(function(i) { return ocrCacheKey(fh, pageImages[i], copts); }) : [];
     var hit = fh ? await ocrCacheGet(keys) : {};
     var todo = idxs.filter(function(i, n) {
@@ -1716,11 +2083,24 @@ async function ocrPagesPipelined(doc, splitDouble, selectedPages, lang, cleanTex
     });
     if (!todo.length) return;
     await acquire();
+    // a página do "Índice remissivo" pode ter sido lida enquanto este lote esperava a vez
+    if (skipLow && tailFrom < Infinity) {
+      todo = todo.filter(function(i) {
+        if (pageImages[i].originalPage < tailFrom) return true;
+        skipped.push(pageImages[i].originalPage);
+        results[i] = { text: '', pageNum: pageImages[i].originalPage, side: pageImages[i].side, dataUrl: pageImages[i].dataUrl, skipped: true };
+        completed++; progress();
+        return false;
+      });
+      if (!todo.length) { release(); return; }
+    }
     try {
       var batch = todo.map(function(i) { return pageImages[i]; });
       var texts = await geminiOCRBatch(batch, lang, cleanText, ocrOpts);
+      sentPages += todo.length;
       var put = [];
       todo.forEach(function(i, j) {
+        noteOcrText(pageImages[i], texts[j]);
         setResult(i, texts[j] || '');
         if (fh && texts[j]) put.push({ k: ocrCacheKey(fh, pageImages[i], copts), text: texts[j] });
       });
@@ -1731,6 +2111,7 @@ async function ocrPagesPipelined(doc, splitDouble, selectedPages, lang, cleanTex
         var i = todo[j], pg = pageImages[i];
         try {
           var single = await geminiOCRBatch([pg], lang, cleanText, ocrOpts);
+          sentPages++;
           setResult(i, single[0] || '');
           if (fh && single[0]) ocrCachePut(fh, [{ k: ocrCacheKey(fh, pg, copts), text: single[0] }]);
           addLog('p.' + pg.originalPage + ' recuperada', 'ok');
@@ -1768,7 +2149,11 @@ async function ocrPagesPipelined(doc, splitDouble, selectedPages, lang, cleanTex
   sheetsDone = sheetsTotal; renderDone = true;
   flush(true);
   await Promise.all(tasks);
-  return { pageImages: pageImages, results: results, fromCache: fromCache, seconds: (Date.now() - t0) / 1000 };
+  if (skipped.length && typeof addLog === 'function') {
+    skipped.sort(function(a, b) { return a - b; });
+    addLog(T.skippedLog.replace('{p}', compactPageList(skipped)), 'ok');
+  }
+  return { pageImages: pageImages, results: results, fromCache: fromCache, skipped: skipped.length, sentPages: sentPages, seconds: (Date.now() - t0) / 1000 };
 }
 
 async function verifyOcrCompleteness(results, pageImages, doc, lang, clean, ocrOpts, cache) {
@@ -1776,7 +2161,8 @@ async function verifyOcrCompleteness(results, pageImages, doc, lang, clean, ocrO
   var byPage = {};
   for (var i = 0; i < results.length; i++) {
     var r = results[i];
-    if (!r || r.failed) continue;
+    if (!r || r.failed || r.skipped) continue;   // página pulada de propósito (ideia 3): não é "faltando"
+
     (byPage[r.pageNum] = byPage[r.pageNum] || []).push(i);
   }
   var nums = Object.keys(byPage), flagged = 0, recovered = 0;
@@ -2507,27 +2893,17 @@ async function detectDigitalPDF(doc, selectedPages) {
     if (nChars > 100) textPages++;
     noisyHits  += (text.match(/[A-Za-zÀ-ÿ]~/g) || []).length;   // "reputa~ao": sinal típico de OCR antigo embutido
     noisyChars += nChars;
-    // Detectar duas colunas via histograma de densidade X
-    var wItems = tc.items.filter(function(it){ return it.str && it.str.trim().length > 0 && (it.width||0) > 1; });
-    if (wItems.length > 15) {
-      var allCX = wItems.map(function(it){ return it.transform[4] + (it.width||0)/2; });
-      var xMin = allCX.reduce(function(a,b){ return Math.min(a,b); }, Infinity);
-      var xMax = allCX.reduce(function(a,b){ return Math.max(a,b); }, -Infinity);
-      var xRange = xMax - xMin; if (xRange < 10) xRange = 10;
-      var BINS = 60, hist = new Float32Array(BINS);
-      allCX.forEach(function(cx){
-        hist[Math.min(BINS-1, Math.max(0, Math.floor(((cx-xMin)/xRange)*BINS)))]++;
-      });
-      var hmax = 0;
-      for (var b=0;b<BINS;b++) if(hist[b]>hmax) hmax=hist[b];
-      if (hmax > 0) for (var b2=0;b2<BINS;b2++) hist[b2]/=hmax;
-      var sm = new Float32Array(BINS);
-      sm[0]=hist[0]; sm[BINS-1]=hist[BINS-1];
-      for (var b3=1;b3<BINS-1;b3++) sm[b3]=(hist[b3-1]+hist[b3]+hist[b3+1])/3;
-      var vMin=1;
-      for (var b4=Math.floor(BINS*0.20);b4<Math.floor(BINS*0.80);b4++) if(sm[b4]<vMin) vMin=sm[b4];
-      if (vMin < 0.08) twoColPages++;
-    }
+    // ANTES: histograma do CENTRO de cada item, procurando um vale no meio da página. Quando
+    // cada item é uma linha inteira (livro de 1 coluna), todos os centros caem perto do meio e
+    // o "vale" aparecia nas laterais do intervalo medido: TODOS os PDFs testados davam 2 colunas
+    // ("Movimentos sociais", "Social Accountability", "capitulo leo"...), e na capa da SciELO
+    // as linhas centralizadas viravam uma "coluna direita" (título e autores fora de ordem).
+    // AGORA: página de 2 colunas = existe uma rua vertical que quase nenhum item cruza, com
+    // texto dos dois lados (findGutterStrip, a mesma usada na extração). Folha dupla (duas
+    // páginas lado a lado, "Trinta Anos", scan "OK A-WGS") também tem rua e continua detectada.
+    var _vpD = page.getViewport({ scale: 1 });
+    shiftToViewBox(tc.items, null, _vpD);
+    if (findGutterStrip(tc.items, _vpD.width) != null) twoColPages++;
     sampled++;
   }
   var isDigital = sampled > 0 && (textPages / sampled) >= 0.5;
@@ -2750,10 +3126,18 @@ function rebuildLineFromGlyphs(y, glyphs, origText, span) {
     if (Math.abs(gSpan - iSpan) > Math.max(6, iSpan * 0.05)) return null;
   }
   // espaços que o original já tem: em que posição de glifo (antes do glifo k) e de que tamanho
-  var hadSpace = {}, chars = Array.from(origText);
+  // ANTES: contava 1 caractere por glifo. Ligadura ("fi", "fl") é UM glifo com DOIS caracteres:
+  // depois dela todo espaço do original caía um glifo adiante e a linha saía "definidos p or
+  // s eus a utores" ("Falando de…", "Trinta Anos"). AGORA: posição do espaço em caracteres,
+  // convertida para glifo somando o tamanho de cada glifo.
+  var spaceBefore = {}, hadSpace = {}, chars = Array.from(origText);
   for (var c = 0, k = 0; c < chars.length; c++) {
-    if (/\s/.test(chars[c])) { if (k > 0) hadSpace[k] = true; continue; }
+    if (/\s/.test(chars[c])) { if (k > 0) spaceBefore[k] = true; continue; }
     k++;
+  }
+  for (var jg = 0, cum = 0; jg < sel.length; jg++) {
+    if (jg > 0 && spaceBefore[cum]) hadSpace[jg] = true;
+    cum += Array.from(String(sel[jg].ch).replace(/\s/g, '')).length;
   }
   var realGaps = [];
   for (var k2 = 1; k2 < sel.length; k2++) if (hadSpace[k2]) realGaps.push(gaps[k2-1]);
@@ -2927,7 +3311,11 @@ function findGutterStrip(items, W) {
       if (x0 + (k + 1) * BIN > a) cover[k]++;
     }
   });
-  var tol = Math.max(2, its.length * 0.03), best = null, run = 0;
+  // ANTES: tolerância de 3% dos itens (mínimo 2) atravessando a rua. Meia página de folha dupla
+  // com título largo + 4 linhas de nota de largura total embaixo ("Trinta Anos" p.10, 100 itens:
+  // 4–6 atravessam) ou tabela larga (p.15) não tinha rua e as colunas saíam intercaladas.
+  // AGORA: 6% (mínimo 3). Página de 1 coluna continua sem rua: lá quase toda linha atravessa.
+  var tol = Math.max(3, its.length * 0.06), best = null, run = 0;
   for (var k = 0; k <= nb; k++) {
     if (k < nb && cover[k] <= tol) { run++; continue; }
     if (run * BIN >= 6 && (!best || run > best.run)) best = { start: k - run, run: run };
@@ -2977,8 +3365,18 @@ function estimateGutterX(leftLines, rightLines) {
 // resultantes eram juntadas. Cluster sobre início de LINHA é muito mais
 // estável, pois praticamente todas as linhas começam bem perto da margem
 // esquerda de uma das duas colunas.
-function splitLinesByColumn(lines) {
+function splitLinesByColumn(lines, stripX) {
   if (lines.length < 8) return { left: lines, right: [] };
+  // ANTES: só k-means, que começa no menor e no maior início de linha. Um rodapé solto na
+  // borda direita ("Bolívia", x=535 em meia página de 617) prendia o 2º centro nele: a coluna
+  // direita inteira caía no grupo da esquerda e as colunas saíam intercaladas ("Trinta Anos"
+  // p.36). AGORA: com a rua vazia medida (findGutterStrip), a linha que começa depois dela é da
+  // coluna direita; o resto (inclusive título largo que a atravessa) fica à esquerda.
+  if (stripX != null) {
+    var _sl = [], _sr = [];
+    lines.forEach(function(l) { (l.xMin >= stripX ? _sr : _sl).push(l); });
+    if (_sr.length >= lines.length * 0.15 && _sl.length >= lines.length * 0.15) return { left: _sl, right: _sr };
+  }
   var xs = lines.map(function(l){ return l.xMin; });
   var c1 = Math.min.apply(null, xs), c2 = Math.max.apply(null, xs);
   for (var it = 0; it < 20; it++) {
@@ -2997,6 +3395,14 @@ function splitLinesByColumn(lines) {
   var _W = (lines[0] && lines[0].pageWidth) || 600;
   var _nRight = lines.filter(function(l) { return Math.abs(l.xMin - rightC) < Math.abs(l.xMin - leftC); }).length;
   if (rightC - leftC < _W * 0.25 || _nRight < lines.length * 0.2) return { left: lines, right: [] };
+  // ANTES: capa com bloco alinhado à esquerda + título/autores centralizados (SciELO,
+  // "Movimentos sociais" p.1) passava nas salvaguardas acima: as linhas centralizadas viravam
+  // a "coluna direita" e iam para depois da ficha catalográfica. AGORA: coluna direita de
+  // verdade fica na metade direita da página (meio das linhas além de 55% da largura);
+  // linhas centralizadas têm o meio no meio da página.
+  var _rMids = lines.filter(function(l) { return Math.abs(l.xMin - rightC) < Math.abs(l.xMin - leftC); })
+    .map(function(l) { return (l.xMin + l.xMax) / 2; }).sort(function(a, b) { return a - b; });
+  if (_rMids[Math.floor(_rMids.length / 2)] < _W * 0.55) return { left: lines, right: [] };
   var left = [], right = [];
   lines.forEach(function(l) {
     (Math.abs(l.xMin - leftC) <= Math.abs(l.xMin - rightC) ? left : right).push(l);
@@ -3043,6 +3449,25 @@ function makeParagraphBreaker(lines) {
         /[.!?:"”»)]\s*$/.test(prev.text) && /^[A-ZÀ-Ý"“«(\d]/.test(cur.text)) return true;  // linha anterior curta e fechada
     return false;
   };
+}
+
+// ANTES: isCentered (groupIntoLines) é só "meio da linha a menos de 15% do meio da página".
+// Em livro de margens simétricas TODA linha justificada passa nisso — e também a recuada e a
+// curta de fim de parágrafo. Aí a margem do corpo (que ignora linhas centralizadas) caía para 0,
+// a página inteira virava §QUOTE§ por "recuo forte" e o recuo de 1ª linha nunca quebrava
+// parágrafo ("Movimentos sociais", "Social Accountability"). AGORA: linha na fonte do corpo que
+// encosta na margem esquerda OU direita do corpo não é centralizada. Só a fonte do corpo: o
+// endereço/e-mail centralizado do cabeçalho de artigo (Banco Mundial) continua centralizado.
+function fixJustifiedCentered(lines) {
+  var fh = {}, bf = null, bc = 0;
+  lines.forEach(function(l) { var k = Math.round(l.fontSize * 2) / 2; fh[k] = (fh[k] || 0) + 1; if (fh[k] > bc) { bc = fh[k]; bf = k; } });
+  var ml = lines.filter(function(l) { return Math.abs(l.fontSize - bf) < 0.6; });
+  if (ml.length < 4) return;
+  function mode(fn) { var h = {}, b = null, c = 0; ml.forEach(function(l) { var k = Math.round(fn(l) / 4) * 4; h[k] = (h[k] || 0) + 1; if (h[k] > c) { c = h[k]; b = k; } }); return b; }
+  var L = mode(function(l) { return l.xMin; }), R = mode(function(l) { return l.xMax; });
+  ml.forEach(function(l) {
+    if (l.isCentered && (Math.abs(l.xMin - L) <= 4 || Math.abs(l.xMax - R) <= 4)) l.isCentered = false;
+  });
 }
 
 function linesToParagraphs(lines) {
@@ -3156,6 +3581,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
   })();
 
+  fixJustifiedCentered(lines);
   var _paraBreak = makeParagraphBreaker(lines);
 
   // Estatisticas de fonte para a pagina
@@ -3214,10 +3640,18 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
 
   var _allCapsHeadRe = /^[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇŒÆ][A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇŒÆ\s\-:]{2,}$/;
   var _knownSecList = ['introdução','introducao','introduction','introducción','introduccion','metodologia','metodología','método','metodo','métodos','metodos','materiais e métodos','materiais e metodos','methods','method','methodology','resultados','resultado','results','resultados e discussão','resultados e discussao','discussão','discussao','discussion','discusión','discusion','conclusão','conclusao','conclusões','conclusoes','conclusion','conclusions','conclusión','considerações finais','consideracoes finais','referências','referencias','referências bibliográficas','references','bibliografia','bibliography','resumo','abstract','resumen','agradecimentos','acknowledgements','acknowledgments','anexo','anexos','apêndice','apendice','apêndices','apendices','revisão de literatura','revisao de literatura','revisão bibliográfica','referencial teórico','referencial teorico','fundamentação teórica','fundamentacao teorica'];
+  // ANTES: nota final "3. In most constitutional democracies, there are various mechanisms available to"
+  // (1\u00AA linha de uma nota que continua embaixo) casava com sectionRe e ia para o sum\u00E1rio \u2014 apareceu
+  // em "Social Accountability" assim que os algarismos de estilo antigo viraram algarismos.
+  // AGORA: p\u00E1gina com 4+ linhas "N. Texto" \u00E9 lista (notas finais, enumera\u00E7\u00E3o), n\u00E3o t\u00EDtulos: l\u00E1
+  // "N. Texto" n\u00E3o abre se\u00E7\u00E3o. T\u00EDtulo numerado de verdade vem um por p\u00E1gina ("Movimentos sociais").
+  var _numItemRe = /^\(?\d{1,3}[.)]\s+\S/;
+  var _noteListPage = lines.filter(function(l) { return _numItemRe.test(l.text || ''); }).length >= 4;
   function _isSectionStart(t, noAllCaps) {
     if (!t) return false;
     var tc = String(t).replace(/([A-Za-z\u00C0-\u024F])\d{1,3}$/, '$1').trim();
     var _sm = tc.match(sectionRe);
+    if (_sm && _noteListPage && _numItemRe.test(tc)) _sm = null;
     if (_sm) {
       // Cabecalho numerado real e CURTO e NAO e uma frase completa. Evita promover
       // corpo que comeca com numero (ex.: "1930 Foi o ano de grandes mudancas.") a titulo.
@@ -3778,6 +4212,40 @@ async function extractWithWorker(file, selectedPages, onProgress) {
 }
 
 // ── Extract digital text (fallback local) ─────────────────────────────────────
+// ANTES: os X/Y dos itens do pdf.js (transform[4]/[5]) e dos glifos ficam no espaço da página
+// inteira (MediaBox), mas todo o resto compara com vp.width/vp.height, que são da área VISÍVEL
+// (CropBox). Com CropBox deslocado ("Movimentos sociais", 21pt; "Social Accountability", 36pt)
+// a centralização, as faixas de cabeçalho/rodapé/nota e o lugar das figuras ficavam errados.
+// AGORA: desloca itens e glifos para a origem da área visível (vp.viewBox), uma vez por página.
+function shiftToViewBox(items, glyphs, vp) {
+  var vb = (vp && vp.viewBox) || [0, 0], ox = vb[0] || 0, oy = vb[1] || 0;
+  if (!ox && !oy) return;
+  (items || []).forEach(function(it) {
+    if (!it.transform) return;
+    it.transform = it.transform.slice();   // não mexe no array interno do pdf.js
+    it.transform[4] -= ox; it.transform[5] -= oy;
+  });
+  if (glyphs) glyphs.forEach(function(g) { g.x0 -= ox; g.x1 -= ox; g.y -= oy; });
+}
+
+// ANTES: fontes Adobe "Expert" põem versaletes e algarismos de estilo antigo na área de uso
+// privado do Unicode (U+F721–U+F7FF = caractere ASCII/Latin-1 + 0xF700). Esses códigos iam
+// crus para o EPUB e o leitor não tem glifo para eles: em "Social Accountability" sumiam anos
+// ("the  constitution"), números de nota e de página, e o título saía "I  accountability".
+// AGORA: troca pelo caractere comum (versalete → minúscula, algarismo antigo → algarismo),
+// nos itens e nos glifos (rebuildLineFromGlyphs exige que os dois textos batam).
+function mapAdobePUA(s) {
+  if (!s || !/[-]/.test(s)) return s;
+  return s.replace(/[-]/g, function(ch) {
+    var c = ch.charCodeAt(0) - 0xF700;
+    return (c >= 0x7F && c < 0xA0) ? ch : String.fromCharCode(c);   // 7F–9F: controle, deixa como está
+  });
+}
+function fixAdobePUA(items, glyphs) {
+  (items || []).forEach(function(it) { if (it.str) it.str = mapAdobePUA(it.str); });
+  if (glyphs) glyphs.forEach(function(g) { if (g.ch) g.ch = mapAdobePUA(g.ch); });
+}
+
 async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selectedPages, onProgress) {
   var results = [];
   // Aplica a união de palavras hifenizadas em fim de linha (opção "Corrigir
@@ -3824,7 +4292,9 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
   }
 
   // Imagens originais da página + marcadores de posição (y = centro vertical da figura, espaço PDF)
+  var _partFigs = null;   // meia página de folha dupla: figuras já extraídas da folha inteira
   async function _pageFigs(pg, pgNum, tableRegions) {
+    if (_partFigs) return _partFigs;
     var figs = [];
     try { figs = (await extractPageRegions(pg, tableRegions)) || []; } catch (e) { figs = []; }
     figs.forEach(function(fg, k) { fg.slot = pgNum + '_' + k; });
@@ -3844,11 +4314,41 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     var tc   = await page.getTextContent({ includeMarkedContent: false });
     var vp   = page.getViewport({ scale: 1 });
     var _glyphLines = await buildGlyphLines(page); // posições por glifo p/ corrigir palavras coladas
+    shiftToViewBox(tc.items, _glyphLines, vp);
+    var _dd = dropOverprintedItems(tc.items, _glyphLines);
+    tc = { items: _dd.items }; _glyphLines = _dd.glyphs;
+    fixAdobePUA(tc.items, _glyphLines);
     annotateRealFonts(page, tc.items);             // depois do getOperatorList: fontes já carregadas
+
+    // ANTES: folha dupla digital (duas páginas impressas lado a lado, "Trinta Anos": 1190×842)
+    // só era separada em "colunas" pela rua do meio; cada meia página que tinha 2 colunas
+    // próprias saía com as linhas das duas colunas fundidas ("ge-de contas", "a responralmente")
+    // e o cabeçalho/rodapé de cada lado nunca se repetia na mesma posição. AGORA: se a folha é
+    // deitada e tem uma rua vazia no meio, cada metade vira uma página (side 'esq'/'dir', como
+    // no OCR) e passa sozinha pelo caminho normal, inclusive a detecção de colunas.
+    var _sheetParts = splitSpreadSheet(tc.items, _glyphLines, vp);
+    _partFigs = null;
+    var _sheetFigs = _sheetParts ? await _pageFigs(page, pageNum, null) : null;
+    for (var _pi = 0; _pi < (_sheetParts ? _sheetParts.length : 1); _pi++) {
+    var _side = null, _splitFrac = undefined;
+    if (_sheetParts) {
+      var _part = _sheetParts[_pi];
+      tc = { items: _part.items }; _glyphLines = _part.glyphs; vp = _part.vp;
+      _side = _part.side; _splitFrac = _part.splitFrac;
+      _partFigs = _sheetFigs.filter(function(fg) {
+        var cx = ((fg.left == null ? 0 : fg.left) + (fg.right == null ? _part.sheetW : fg.right)) / 2;
+        return cx >= _part.x0 && cx < _part.x0 + _part.vp.width;
+      }).map(function(fg) {
+        return Object.assign({}, fg, { left: Math.max(0, (fg.left == null ? 0 : fg.left) - _part.x0),
+          right: Math.min(_part.vp.width, (fg.right == null ? _part.sheetW : fg.right) - _part.x0) });
+      });
+    }
 
     var ratio = vp.width / vp.height;
     var W2 = vp.width;
     var isTwoCol = twoColumns || (splitDouble && ratio > 1.2);
+    // meia página: colunas decididas por ela mesma (a rua do meio da folha já foi usada)
+    if (_sheetParts) isTwoCol = twoColumns === true ? true : (findGutterStrip(tc.items, vp.width) != null ? 'auto' : false);
 
     // Detecta artigo científico nas primeiras 3 páginas (apenas se NÃO for duas colunas)
     if ((!isTwoCol || twoColumns === 'auto') && !_isArticle && idx <= 2) {
@@ -3873,7 +4373,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       var _tr1 = _blocks._tableRegions;
       var _figs1 = await _pageFigs(page, pageNum, _tr1);
       var _mf1 = moveFootnoteBlocks(_fixHyphens(blocksToText(insertFigureSlots(_blocks, _slotsFor(_figs1, vp)))));
-      results.push({ text: _mf1.text, footnotes: _mf1.footnotes, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _tr1, figures: _figs1.length ? _figs1 : undefined, figuresDone: true });
+      results.push({ text: _mf1.text, footnotes: _mf1.footnotes, pageNum: pageNum, side: _side, splitFrac: _splitFrac, dataUrl: null, tableRegions: _tr1, figures: _figs1.length ? _figs1 : undefined, figuresDone: true });
       continue;
     }
 
@@ -3894,7 +4394,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       var _trS = _bs._tableRegions;
       var _figsS = await _pageFigs(page, pageNum, _trS);
       var _mfS = moveFootnoteBlocks(_fixHyphens(blocksToText(insertFigureSlots(_bs, _slotsFor(_figsS, vp)))));
-      results.push({ text: _mfS.text, footnotes: _mfS.footnotes, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _trS, figures: _figsS.length ? _figsS : undefined, figuresDone: true });
+      results.push({ text: _mfS.text, footnotes: _mfS.footnotes, pageNum: pageNum, side: _side, splitFrac: _splitFrac, dataUrl: null, tableRegions: _trS, figures: _figsS.length ? _figsS : undefined, figuresDone: true });
     }
 
     var ratio = vp.width / vp.height;
@@ -3925,21 +4425,31 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       // da página (moda do fim das linhas da esquerda / início das da
       // direita) numa 1ª passada aproximada, e reconstrói as linhas cortando
       // exatamente nesse X numa 2ª passada — funciona mesmo com gutter estreito.
-      var _approxLines = groupIntoLines(tc.items, vp, _glyphLines);
-      var _approxSplit = splitLinesByColumn(_approxLines);
-      // ANTES: se a 1ª passada não separava as colunas (rua estreita funde as linhas), a
-      // página seguia com as colunas intercaladas linha a linha. AGORA: tenta achar a rua
-      // direto nos itens (findGutterStrip) e refaz o agrupamento cortando nela.
-      if (!_approxSplit.right.length) {
-        var _strip = findGutterStrip(tc.items, vp.width);
-        if (_strip != null) {
-          var _stripLines = groupIntoLines(tc.items, vp, _glyphLines, _strip);
-          var _stripSplit = splitLinesByColumn(_stripLines);
-          if (_stripSplit.right.length) { _approxLines = _stripLines; _approxSplit = _stripSplit; }
-        }
+      // ANTES: a rua medida nos itens (findGutterStrip) só era tentada quando a 1ª passada não
+      // achava NENHUMA linha na coluna direita. Com rua estreita e uma tabela/título na coluna
+      // direita, a 1ª passada achava umas poucas linhas "à direita", estimateGutterX falhava e a
+      // página seguia com as duas colunas fundidas linha a linha ("Trinta Anos" p.14: "casos as
+      // criou; o papel do Estado"). AGORA: a rua vazia, quando existe, vem primeiro (é medida, não
+      // estimada); o caminho antigo fica para página sem rua limpa. _gutterX zera a cada página
+      // (antes vazava da página anterior para a posição das figuras).
+      var _gutterX = null, _stripUsed = false;
+      var _strip = findGutterStrip(tc.items, vp.width);
+      var _approxLines, _approxSplit;
+      if (_strip != null) {
+        _approxLines = groupIntoLines(tc.items, vp, _glyphLines, _strip);
+        _approxSplit = splitLinesByColumn(_approxLines, _strip);
+        _stripUsed = _approxSplit.right.length > 0;
+      }
+      if (!_stripUsed) {
+        _approxLines = groupIntoLines(tc.items, vp, _glyphLines);
+        _approxSplit = splitLinesByColumn(_approxLines);
       }
       var allLines, colSplit;
-      if (_approxSplit.right.length > 0) {
+      if (_stripUsed) {
+        _gutterX = _strip;
+        allLines = _approxLines;
+        colSplit = _approxSplit;
+      } else if (_approxSplit.right.length > 0) {
         var _gutterX = estimateGutterX(_approxSplit.left, _approxSplit.right);
         allLines = _gutterX != null ? groupIntoLines(tc.items, vp, _glyphLines, _gutterX) : _approxLines;
         colSplit = splitLinesByColumn(allLines);
@@ -4001,7 +4511,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
         _slotsFor(_figs2, vp).forEach(function(s) { if (s.wide || s.cx < _gx) _slL.push(s); else _slR.push(s); });
         var _allBlocks = insertFigureSlots(leftBlocks, _slL).concat(insertFigureSlots(rightBlocks, _slR));
         var _mf2 = moveFootnoteBlocks(_fixHyphens(blocksToText(_allBlocks)));
-        results.push({ text: _mf2.text, footnotes: _mf2.footnotes, pageNum: pageNum, side: null, dataUrl: null, tableRegions: _trAll, figures: _figs2.length ? _figs2 : undefined, figuresDone: true });
+        results.push({ text: _mf2.text, footnotes: _mf2.footnotes, pageNum: pageNum, side: _side, splitFrac: _splitFrac, dataUrl: null, tableRegions: _trAll, figures: _figs2.length ? _figs2 : undefined, figuresDone: true });
       } else {
         // Esta página não tem 2 colunas de fato (ou o modo foi ligado automaticamente por
         // falso positivo do histograma) -> coluna única, pela mesma classificação de blocos.
@@ -4010,8 +4520,85 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     } else {
       await _pushSingleColumn(groupIntoLines(tc.items, vp, _glyphLines));
     }
+    }   // fim das metades da folha dupla
   }
   return results;
+}
+
+// ANTES: texto impresso duas vezes no mesmo lugar (sobreimpressão, "negrito falso" de editora)
+// vinha como dois itens iguais do pdf.js e saía repetido: "Direito autoral e licença de
+// uso:Direito autoral e licença de uso:" ("Falando de…", rodapé de licença em toda página).
+// AGORA: item com o mesmo texto a ≤ 1pt (em x e em y) de outro já visto é descartado, e o
+// mesmo para os glifos (senão o rebuild por glifos não bate com o texto).
+function dropOverprintedItems(items, glyphs) {
+  // negrito falso também vem com deslocamento de ~0,1–0,3pt em x E em y ("Helena Altmann" ×5
+  // no Banco Mundial, y = 683,385 / 683,52 / 683,655): compara com as linhas vizinhas também.
+  function dup(seen, ch, x, y) {
+    var ry = Math.round(y);
+    for (var d = -1; d <= 1; d++) {
+      var xs = seen[ch + '|' + (ry + d)] || [];
+      for (var i = 0; i < xs.length; i++) if (Math.abs(xs[i][0] - x) <= 1 && Math.abs(xs[i][1] - y) <= 1) return true;
+    }
+    (seen[ch + '|' + ry] = seen[ch + '|' + ry] || []).push([x, y]);
+    return false;
+  }
+  var seen = {}, outI = [];
+  (items || []).forEach(function(it) {
+    if (!it || !it.transform || !String(it.str || '').trim()) { outI.push(it); return; }
+    if (dup(seen, it.str, it.transform[4], it.transform[5])) return;
+    outI.push(it);
+  });
+  if (!glyphs) return { items: outI, glyphs: glyphs };
+  var seenG = {}, outG = [];
+  glyphs.forEach(function(g) {
+    if (dup(seenG, g.ch, g.x0, g.y)) return;
+    outG.push(g);
+  });
+  return { items: outI, glyphs: outG };
+}
+
+// Folha dupla digital: duas páginas impressas lado a lado numa folha deitada. Procura, perto do
+// meio (42%–58% da largura), a faixa vertical mais larga que NENHUM item de texto atravessa; com
+// ela ≥ 3% da largura, devolve as duas metades já deslocadas para a origem (itens, glifos e vp
+// próprios). Folha deitada sem essa rua (slide, tabela larga, título atravessando) → null.
+function splitSpreadSheet(items, glyphs, vp) {
+  var W = vp.width, H = vp.height;
+  if (!(W / H > 1.2)) return null;
+  var its = (items || []).filter(function(it) { return it.str && it.str.trim() && it.width > 0; });
+  if (its.length < 10) return null;
+  var BIN = 2, x0 = W * 0.42, nb = Math.ceil(W * 0.16 / BIN), cover = new Array(nb).fill(0);
+  its.forEach(function(it) {
+    var a = it.transform[4], b = a + it.width;
+    for (var k = Math.max(0, Math.floor((a - x0) / BIN)); k < nb && x0 + k * BIN < b; k++) {
+      if (x0 + (k + 1) * BIN > a) cover[k]++;
+    }
+  });
+  var best = null, run = 0;
+  for (var k = 0; k <= nb; k++) {
+    if (k < nb && cover[k] === 0) { run++; continue; }
+    if (run && (!best || run > best.run)) best = { start: k - run, run: run };
+    run = 0;
+  }
+  if (!best || best.run * BIN < W * 0.03) return null;
+  var gx = x0 + (best.start + best.run / 2) * BIN;
+  var mk = function(side, a, b) {
+    var w = b - a, pit = [], pg = glyphs ? [] : null;
+    (items || []).forEach(function(it) {
+      if (!it.transform) return;
+      var cx = it.transform[4] + (it.width || 0) / 2;
+      if (cx < a || cx >= b) return;
+      if (a) { it = Object.assign({}, it); it.transform = it.transform.slice(); it.transform[4] -= a; }
+      pit.push(it);
+    });
+    if (glyphs) glyphs.forEach(function(g) {
+      var cx = (g.x0 + g.x1) / 2;
+      if (cx < a || cx >= b) return;
+      pg.push(a ? Object.assign({}, g, { x0: g.x0 - a, x1: g.x1 - a }) : g);
+    });
+    return { side: side, items: pit, glyphs: pg, x0: a, sheetW: W, splitFrac: gx / W,
+      vp: { width: w, height: H, scale: 1, viewBox: [0, 0, w, H] } };
+  };
+  return [mk('esq', 0, gx), mk('dir', gx, W)];
 }
 
 // ── OCR em lote (Qwen2.5-VL via OpenRouter) ─────────────────────────────────
@@ -4410,22 +4997,42 @@ function edgeLineIndexes(lines) {
   return keep;
 }
 
+// ANTES ("Falando de institucionalização…", periódico): o rodapé "270 – 296 271" (faixa de
+// páginas do artigo + fólio) sobrevivia em toda página porque (a) chegava como
+// "§QUOTE§270 – 296 271" e REPEAT_PROTECTED_RE protege toda linha iniciada por §; (b) o fólio
+// muda a cada página, então cada rodapé era uma chave diferente; (c) nas páginas pares ele
+// ia para p.footnotes, que ninguém olhava; e o cabeçalho de 435 caracteres passava do limite
+// de 120. AGORA: §QUOTE§/§FOOTNOTE§ (tipo de bloco, não conteúdo) saem antes da proteção,
+// linha só de números/traços vira molde ("# – # #"), as notas entram na conta e o limite é 500.
+function repeatBareLine(line) {
+  return String(line || '').trim().replace(/^\xA7(?:QUOTE|FOOTNOTE)\xA7\s*/, '');
+}
+function repeatKeyForLine(line) {
+  var k = normalizeLineForRepeatKey(line);
+  if (/^[\d\s.,\/|–—-]+$/.test(k) && (k.match(/\d+/g) || []).length >= 2) k = k.replace(/\d+/g, '#');
+  return k;
+}
+
 function buildRepeatedLineIndex(pages) {
   var counts = {};
   pages.forEach(function(p, pidx) {
-    var _lines = String(p.text || '').split('\n');
-    var _edge = edgeLineIndexes(_lines);
-    _lines.forEach(function(raw, li) {
-      if (!_edge[li]) return;
-      var line = raw.trim();
-      if (!line || line.length < 4 || line.length > 120) return;
-      if (REPEAT_PROTECTED_RE.test(line)) return;
-      if (isPrintedPageNumberLine(line)) return;
-      var key = normalizeLineForRepeatKey(line);
-      if (!key || key.length < 4) return;
-      if (!counts[key]) counts[key] = { count: 0, firstPage: pidx, lastPage: pidx };
-      counts[key].count++;
-      counts[key].lastPage = pidx;
+    var _seen = {};   // conta cada chave uma vez por página (texto + notas)
+    [p.text, p.footnotes].forEach(function(src) {
+      var _lines = String(src || '').split('\n');
+      var _edge = edgeLineIndexes(_lines);
+      _lines.forEach(function(raw, li) {
+        if (!_edge[li]) return;
+        var line = repeatBareLine(raw);
+        if (!line || line.length < 4 || line.length > 500) return;
+        if (REPEAT_PROTECTED_RE.test(line)) return;
+        if (isPrintedPageNumberLine(line)) return;
+        var key = repeatKeyForLine(line);
+        if (!key || key.length < 4 || _seen[key]) return;
+        _seen[key] = true;
+        if (!counts[key]) counts[key] = { count: 0, firstPage: pidx, lastPage: pidx };
+        counts[key].count++;
+        counts[key].lastPage = pidx;
+      });
     });
   });
   var threshold = Math.max(3, Math.floor(pages.length * 0.18));
@@ -5185,8 +5792,8 @@ function removeRepeatedHeadersFooters(pages) {
 
   addLog(badKeys.length + ' cabecalho/rodape repetido(s) removido(s)', 'ok');
 
-  return pages.map(function(p) {
-    var lines = p.text.split('\n');
+  function clean(src) {
+    var lines = String(src || '').split('\n');
     var edge = edgeLineIndexes(lines);
     var cleaned = [];
     lines.forEach(function(raw, li) {
@@ -5195,17 +5802,24 @@ function removeRepeatedHeadersFooters(pages) {
         cleaned.push('');
         return;
       }
-      if (!edge[li] || REPEAT_PROTECTED_RE.test(line)) { cleaned.push(line); return; }
-      if (isPrintedPageNumberLine(line)) return;
+      var bare = repeatBareLine(line);   // sem §QUOTE§/§FOOTNOTE§ (ver buildRepeatedLineIndex)
+      if (!edge[li] || REPEAT_PROTECTED_RE.test(bare)) { cleaned.push(line); return; }
+      if (isPrintedPageNumberLine(bare)) return;
       // O número inicial só é usado para COMPARAR com os cabeçalhos repetidos;
       // a linha original é mantida (antes toda linha perdia o número inicial).
-      var probe = stripLeadingPrintedPageNumber(line);
+      var probe = stripLeadingPrintedPageNumber(bare);
       if (!probe) return;
-      var key = normalizeLineForRepeatKey(probe);
+      var key = repeatKeyForLine(probe);
       if (key && repeated[key]) return;
       cleaned.push(line);
     });
-    return Object.assign({}, p, { text: cleaned.join('\n').replace(/\n{3,}/g, '\n\n').trim() });
+    return cleaned.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  return pages.map(function(p) {
+    var out = Object.assign({}, p, { text: clean(p.text) });
+    if (p.footnotes) out.footnotes = clean(p.footnotes);   // rodapé que a extração mandou para as notas
+    return out;
   });
 }
 
@@ -5332,7 +5946,10 @@ function looksLikeHeadingText(t) {
   if (/https?:|www\.|@|dispon[ií]vel em|acesso em/i.test(t)) return false;
   if (isMostlyUppercaseLine(t)) return true;
   var w = t.split(/\s+/).length;
-  return w <= 10 && !/[.;,]$/.test(t);
+  // ANTES: /[.;,]$/ — nota curta 'Thompson, “Scandals and Social Theory.”' termina em aspas DEPOIS
+  // do ponto e passava como título (sumário de "Social Accountability"). AGORA: ignora aspas e
+  // parênteses de fechamento ao olhar a pontuação final.
+  return w <= 10 && !/[.;,]["”’»)\]]*$/.test(t);
 }
 
 function matchChapterLabel(line) {
@@ -6200,8 +6817,6 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
   // Nada ali vira título: antes "Revisão: Claudia Moraes" e "A sair:" iam para o sumário.
   var plain = !!(opts && opts.plain);
   var lines = text.split('\n');
-  var inTable = false;
-  var tableHTML = '';
   var paraLines = [];
 
   // Detecta se esta pagina usa marcadores de artigo cientifico
@@ -6372,23 +6987,12 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i];
 
-    // ── Tabelas ───────────────────────────────────────────────────────���───────
-    if (!inTable && /<table/i.test(line)) {
-      flushPara();
-      inTable = true;
-      tableHTML = line + '\n';
-      continue;
-    }
-    if (inTable) {
-      tableHTML += line + '\n';
-      if (/<\/table>/i.test(line)) {
-        inTable = false;
-        html += tableHTML;
-        tableHTML = '';
-      }
-      continue;
-    }
-
+    // ── Tabelas HTML cruas: REMOVIDO (auditoria de segurança S5, 09/12/2026) ──────
+    // ANTES: uma linha com "<table" era copiada CRUA para o XHTML até "</table>". Um PDF com
+    // "<table><script>…" no texto injetava script no EPUB (leitores com JS, como Apple Books e
+    // Thorium, executam) e um "<table" solto deixava o XHTML malformado. O prompt de OCR proíbe
+    // <table> desde a fase 1 e o caminho digital nunca gera HTML. AGORA a linha segue como
+    // texto comum e passa pelo esc()/parseInlineMarkup.
     var trimmed = line.trim();
 
     // ── Tabela em Markdown (o OCR às vezes devolve assim) ─────────────────────
@@ -6423,7 +7027,6 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
     paraLines.push(trimmed);
   }
 
-  if (inTable) html += tableHTML;
   flushPara();
 
   if (figures && figures.length) {
@@ -6441,7 +7044,9 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
     }).filter(Boolean);
     if (_fnLines.length) {
       html += '<div class="page-footnotes">';
-      _fnLines.forEach(function(fn) { html += '<p class="footnote">' + esc(fn) + '</p>'; });
+      // ANTES: esc(fn) — o negrito/itálico que classifyBlocksFromLines põe nas linhas de nota
+      // saía cru ("**e-mail: ...**"). AGORA: mesmo parser inline do corpo e do §FOOTNOTE§.
+      _fnLines.forEach(function(fn) { html += '<p class="footnote">' + parseInlineMarkup(fn) + '</p>'; });
       html += '</div>';
     }
   }
@@ -6623,6 +7228,12 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     // EPUB 3: papel do colaborador via <meta refines> (opf:role é sintaxe do EPUB 2 e o epubcheck recusa)
     (_bm.translator ? '<dc:contributor id="trl">' + esc(_bm.translator) + '</dc:contributor><meta refines="#trl" property="role" scheme="marc:relators">trl</meta>' : '');
   lang = detectLangTag(valid, lang);
+  // Ideia 12: dados de citação (vão para o cartão do resultado, o .ris e a página "Como citar")
+  var _isbnC = findIsbn(valid), _doiC = findDoi(valid);
+  var _cite = { title: title, author: author, publisher: _bm.publisher || '', date: _bm.date || '', city: _bm.city || '',
+                translator: _bm.translator || '', isbn: _isbnC || '', doi: _doiC || '', lang: lang };
+  var _hasCite = !!((author && !/^desconhecid/i.test(author)) || _isbnC || _doiC);
+  if (_doiC) _extraMeta += '<dc:source>doi:' + esc(_doiC) + '</dc:source>';
   var files = {};
   files['mimetype'] = 'application/epub+zip';
   files['META-INF/container.xml'] = '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:schemas:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
@@ -6653,6 +7264,15 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   // ANTES: EPUB 2.0 (só NCX; sem epub:type, então sem navegação por página). AGORA: EPUB 3.0
   // com nav.xhtml (sumário, lista de páginas e marcos), mantendo o toc.ncx para leitores antigos.
   var coverSpine = hasCover ? '<itemref idref="cover" linear="yes"/>' : '';
+  if (_hasCite) {
+    // fora do fluxo de leitura (linear="no"): aparece no sumário como "Como citar"
+    manifestItems.push('<item id="cite" href="cite.xhtml" media-type="application/xhtml+xml"/>');
+    coverSpine += '<itemref idref="cite" linear="no"/>';
+    var _ct = abntCitation(_cite);
+    files['OEBPS/cite.xhtml'] = _xhtmlDoc(lang, lang === 'en' ? 'How to cite' : 'Como citar',
+      '<h2>' + (lang === 'en' ? 'How to cite (ABNT)' : 'Como citar (ABNT)') + '</h2><p class="cite">' + _ct.html + '</p>' +
+      '<p class="cite-note">' + (lang === 'en' ? 'Generated automatically by Epubly from the book itself; check against the original. Page numbers in the EPUB follow the printed edition when available.' : 'Gerada automaticamente pelo Epubly a partir do próprio livro; confira com o original. A numeração de páginas do EPUB segue a edição impressa quando ela existe.') + '</p>');
+  }
   var spine = coverSpine + chapters.map(function (c) { return '<itemref idref="c' + c.num + '"/>'; }).join('');
   var _modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
   files['OEBPS/content.opf'] = '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="uid" version="3.0" xml:lang="' + lang + '"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + esc(title) + '</dc:title><dc:creator>' + esc(author) + '</dc:creator><dc:language>' + lang + '</dc:language><dc:identifier id="uid">' + bookUid + '</dc:identifier>' + _extraMeta +
@@ -6694,13 +7314,14 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     _navItems.map(function(it) {
       return '<li><a href="' + it.href + '">' + esc(it.label) + '</a>' +
         (it.sections.length ? '<ol>' + it.sections.map(function(sc) { return '<li><a href="c' + it.num + '.xhtml#' + sc.id + '">' + sc.label + '</a></li>'; }).join('') + '</ol>' : '') + '</li>';
-    }).join('') + '</ol></nav>' +
+    }).join('') + (_hasCite ? '<li><a href="cite.xhtml">' + (lang === 'en' ? 'How to cite' : 'Como citar') + '</a></li>' : '') + '</ol></nav>' +
     (_pageList.length ? '<nav epub:type="page-list" id="page-list" hidden=""><ol>' + _pageList.map(function(pg) { return '<li><a href="' + pg.file + '#' + pg.id + '">' + pg.n + '</a></li>'; }).join('') + '</ol></nav>' : '') +
     (_bodyStart ? '<nav epub:type="landmarks" id="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="c' + _bodyStart.num + '.xhtml">' + (lang === 'en' ? 'Start' : 'Início') + '</a></li></ol></nav>' : ''));
 
   files['OEBPS/style.css'] = [
     'body{font-family:Georgia,serif;font-size:1em;line-height:1.75;margin:1em 1.5em;color:#1a1410}',
     'p{margin:0 0 .8em;text-indent:1.5em}',
+    'p.cite{text-indent:0;margin:1em 0}', 'p.cite-note{text-indent:0;font-size:.85em;color:#555}',
     'p:first-child{text-indent:0}',
     'h2{font-family:Georgia,serif;font-size:1.4em;font-weight:normal;margin:1.5em 0 1em;color:#1a1410;page-break-before:always}',
     'h2.chapter-title{font-size:1.3em;font-weight:bold;margin:1.2em 0 .8em;page-break-before:always;color:#1a1410}',
@@ -6768,7 +7389,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
 
   var _qa = qaCheckEpub(files);
   var _blob = await zipBlob(files);
-  try { _blob.qa = _qa; } catch (e) {}
+  try { _blob.qa = _qa; _blob.cite = _cite; } catch (e) {}
   return _blob;
 }
 
@@ -6813,20 +7434,34 @@ function qaCheckEpub(files) {
   var figOk = (chap.join('').match(/<figure class="figura">/g) || []).length;
   var figMiss = (chap.join('').match(/class="figura-placeholder"/g) || []).length;
   var navEntries = (dec(files['OEBPS/toc.ncx'] || '').match(/<navPoint /g) || []).length;
+  // 8) segurança (auditoria S5): script/handler no XHTML e XHTML malformado. ANTES o QA não
+  // olhava nada disso — o EPUB com <script> vindo do PDF saía "aprovado".
+  var unsafe = (chap.join('\n').match(/<script\b|\son[a-z]+\s*=|javascript:/gi) || []).length;
+  var badXml = 0;
+  if (typeof DOMParser !== 'undefined') {
+    chap.forEach(function(h) {
+      try { if (new DOMParser().parseFromString(h, 'application/xhtml+xml').getElementsByTagName('parsererror').length) badXml++; } catch (e) {}
+    });
+  }
 
   var issues = [];
+  if (unsafe) issues.push({ sev: 'erro', msg: unsafe + ' trecho(s) com script ou código ativo no texto' });
+  if (badXml) issues.push({ sev: 'erro', msg: badXml + ' capítulo(s) com XHTML malformado (o leitor pode recusar)' });
   if (badLinks) issues.push({ sev: 'erro', msg: badLinks + ' link(s) do sumário sem destino' });
   if (md) issues.push({ sev: 'erro', msg: md + ' trecho(s) com sintaxe crua (Markdown, desenho ou marcador interno)' });
   if (per1k(broken) > 1) issues.push({ sev: 'aviso', msg: broken + ' parágrafo(s) partido(s) (' + per1k(broken) + ' por mil palavras)' });
   if (frags) issues.push({ sev: 'aviso', msg: frags + ' palavra(s) partida(s) por hífen' });
   if (leaks) issues.push({ sev: 'aviso', msg: leaks + ' linha(s) curta(s) repetida(s), possível cabeçalho/rodapé no texto' });
   if (figMiss) issues.push({ sev: 'aviso', msg: figMiss + ' figura(s) sem imagem (aviso no lugar)' });
+  // Ideia 10: palavras com cara de erro de OCR (c0m, 1ivro, na~o)
+  var _sus = ocrSuspectTokens(text);
+  if (_sus.total >= 200 && _sus.suspects.length / _sus.total > 0.01) issues.push({ sev: 'aviso', msg: _sus.suspects.length + ' palavra(s) suspeita(s) de erro de leitura (ex.: ' + _sus.suspects.slice(0, 3).join(', ') + ')' });
   if (quotes > paras.length * 0.02) issues.push({ sev: 'aviso', msg: quotes + ' parágrafo(s) com aspas desbalanceadas' });
   var verdict = issues.some(function(x) { return x.sev === 'erro'; }) ? 'reprovado' : (issues.length ? 'aprovado com ressalvas' : 'aprovado');
   return {
     verdict: verdict, issues: issues,
     metrics: { palavras: words, paragrafos: paras.length, partidosPorMil: per1k(broken), fragmentos: frags, vazamentosCabecalho: leaks,
-               sintaxeCrua: md, aspasDesbalanceadas: quotes, linksSemDestino: badLinks, figuras: figOk, figurasSemImagem: figMiss, entradasSumario: navEntries }
+               sintaxeCrua: md, codigoAtivo: unsafe, palavrasSuspeitas: ocrSuspectTokens(text).suspects.length, xhtmlMalformado: badXml, aspasDesbalanceadas: quotes, linksSemDestino: badLinks, figuras: figOk, figurasSemImagem: figMiss, entradasSumario: navEntries }
   };
 }
 
@@ -6876,9 +7511,9 @@ function extractBookMeta(pages) {
   while ((m = re.exec(txt))) {
     if (/original|copyright|t[ií]tulo/i.test(m[2])) continue;
     var sc = (m[1].trim() ? 2 : 0) + (/^(Ed\.?\s|Editora|Edi[çc][õo]es|Livraria|Companhia|Cia\.|Press|Publish)/i.test(m[3].trim()) ? 2 : 0);
-    if (!best || sc > best.sc) best = { sc: sc, pub: _normPublisher(m[3]), year: m[4] };
+    if (!best || sc > best.sc) best = { sc: sc, pub: _normPublisher(m[3]), year: m[4], city: m[2].trim() };
   }
-  if (best) { meta.publisher = best.pub; meta.date = best.year; }
+  if (best) { meta.publisher = best.pub; meta.date = best.year; if (/^[A-ZÀ-Þ][a-zà-ÿ]/.test(best.city) && best.city.split(/\s+/).length <= 4) meta.city = best.city; }
   if (!meta.date) { var ed = new RegExp('(?:1\\s*[ªa°º.]|primeira)\\s*edi[çc][ãa]o\\s*[-–—:,]?\\s*(' + _YEAR + ')', 'i').exec(txt); if (ed) meta.date = ed[1]; }
   var tr = /(?:tradu[çc][ãa]o|traduzido|translated)(?:\s+(?:de|por|by))?\s*:?\s+([A-ZÀ-Þ][a-zà-ÿ]+(?:\s+(?:(?:d[aeo]s?|e|de)\s+)?[A-ZÀ-Þ][a-zà-ÿ]+){1,5})/.exec(txt);
   if (tr) meta.translator = tr[1].trim();
@@ -6920,6 +7555,60 @@ function parseFileNameMeta(name) {
   return meta;
 }
 var _fileMeta = {};
+
+// ── Ideia 12: citação ABNT e referência para o Zotero ─────────────────────────
+// DOI nas primeiras páginas (artigos) — "doi: 10.1590/…", "https://doi.org/10.…"
+function findDoi(pages) {
+  var txt = (pages || []).slice(0, 3).map(function(p) { return p.text || ''; }).join('\n');
+  var m = /\b(10\.\d{4,9}\/[^\s"<>§]+)/.exec(txt);
+  return m ? m[1].replace(/[.,;:)\]]+$/, '') : null;
+}
+// "Euclides da Cunha" → "CUNHA, Euclides da"; "José Silva Filho" → "SILVA FILHO, José"
+function abntName(name) {
+  var parts = String(name || '').trim().replace(/\s+/g, ' ').split(' ');
+  if (parts.length < 2) return String(name || '').trim().toUpperCase();
+  var last = parts.pop();
+  if (/^(filho|júnior|junior|neto|sobrinho|jr\.?)$/i.test(last) && parts.length >= 2) last = parts.pop() + ' ' + last;
+  return last.toUpperCase() + ', ' + parts.join(' ');
+}
+function abntAuthors(author) {
+  var a = String(author || '').trim();
+  if (!a || /^desconhecid/i.test(a)) return '';
+  var list = a.split(/\s*;\s*|\s+(?:e|and|y|&)\s+/).filter(Boolean);
+  if (list.length > 3) return abntName(list[0]) + ' et al.';
+  return list.map(abntName).join('; ');
+}
+// Devolve { text, html } no formato da NBR 6023 (livro; artigo quando há DOI e não há editora)
+function abntCitation(m) {
+  var au = abntAuthors(m.author), t = String(m.title || '').trim();
+  var colon = t.indexOf(':'), main = colon > 0 ? t.slice(0, colon) : t, sub = colon > 0 ? t.slice(colon) : '';
+  var tail = [];
+  if (m.translator) tail.push('Tradução de ' + m.translator + '.');
+  var imp = (m.city || '[S. l.]') + ': ' + (m.publisher || '[s. n.]') + ', ' + (m.date || '[s. d.]') + '.';
+  if (m.publisher || m.date || !m.doi) tail.push(imp);
+  if (m.isbn) tail.push('ISBN ' + m.isbn + '.');
+  if (m.doi) tail.push('DOI: https://doi.org/' + m.doi + '.');
+  var head = au ? au + '. ' : '';
+  return {
+    text: head + main + sub + '. ' + tail.join(' '),
+    html: esc(head) + '<strong>' + esc(main) + '</strong>' + esc(sub) + '. ' + esc(tail.join(' '))
+  };
+}
+// RIS (Zotero, Mendeley, EndNote importam direto)
+function risRecord(m) {
+  var L = [m.doi && !m.publisher ? 'TY  - JOUR' : 'TY  - BOOK', 'TI  - ' + (m.title || '')];
+  String(m.author || '').split(/\s*;\s*|\s+(?:e|and|y|&)\s+/).filter(function(x) { return x && !/^desconhecid/i.test(x); })
+    .forEach(function(x) { var n = abntName(x).split(', '); L.push('AU  - ' + n[0].toLowerCase().replace(/(^|\s)\S/g, function(c) { return c.toUpperCase(); }) + (n[1] ? ', ' + n[1] : '')); });
+  if (m.translator) L.push('A4  - ' + m.translator);
+  if (m.date) L.push('PY  - ' + m.date);
+  if (m.publisher) L.push('PB  - ' + m.publisher);
+  if (m.city) L.push('CY  - ' + m.city);
+  if (m.isbn) L.push('SN  - ' + m.isbn);
+  if (m.doi) L.push('DO  - ' + m.doi);
+  if (m.lang) L.push('LA  - ' + m.lang);
+  L.push('ER  - ', '');
+  return L.join('\r\n');
+}
 
 function bookIdentifier(pages) {
   var isbn = findIsbn(pages || []);
@@ -7080,7 +7769,7 @@ async function fetchCounter() {
 
 async function incrementCounter() {
   try {
-    await fetch(COUNTER_URL, { method: 'POST' });
+    await workerFetch(COUNTER_URL, { method: 'POST' });
     var res = await fetch(COUNTER_URL);
     if (res.ok) {
       var data = await res.json();
@@ -7225,7 +7914,40 @@ document.addEventListener('DOMContentLoaded', function() {
   // "Sobre" deixou de ser modal: é uma seção da página (#sobre)
   bind('aboutBtn',          function() { document.getElementById('sobre').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   bind('aboutDonateBtn',    function() { openDonateModal(); });
+  bind('resultDonateBtn',   function() { track('donate_from_result'); openDonateModal(); });
+  // Opt-in do catálogo: lembra a escolha e avisa no modal quando está desligado
+  var _oi = document.getElementById('opdsOptIn');
+  if (_oi) {
+    try { _oi.checked = localStorage.getItem('epubly_opds_optin') === '1'; } catch (e) {}
+    _oi.addEventListener('change', function () { try { localStorage.setItem('epubly_opds_optin', _oi.checked ? '1' : '0'); } catch (e) {} });
+  }
+  // Ideia 9: "Baixar e abrir o e-mail" para o Send to Kindle. mailto: não anexa arquivo (limite
+  // dos navegadores), então baixa o EPUB e abre o e-mail com destinatário e assunto prontos.
+  var _ke = document.getElementById('kindleEmail');
+  if (_ke) { try { _ke.value = localStorage.getItem('epubly_kindle') || ''; } catch (e) {} }
+  bind('kindleEmailBtn', function () {
+    var v = (_ke && _ke.value || '').trim();
+    var note = document.getElementById('kindleEmailNote');
+    if (!/^[^\s@]+@(free\.)?kindle\.com$/i.test(v)) { if (note) note.textContent = T.kindleEmailBad; if (_ke) _ke.focus(); return; }
+    if (note) note.textContent = T.kindleEmailNote;
+    try { localStorage.setItem('epubly_kindle', v); } catch (e) {}
+    track('kindle_email');
+    if (epubBlob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(epubBlob);
+      a.download = window._epubName || 'livro.epub';
+      a.click();
+    }
+    var subj = (window._epubName || 'Epubly').replace(/\.epub$/, '').replace(/_/g, ' ');
+    setTimeout(function () { window.location.href = 'mailto:' + encodeURIComponent(v) + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent('Anexe o arquivo ' + (window._epubName || '.epub') + ' que acabou de ser baixado.'); }, 400);
+  });
+  window.showSendNotes = function () {
+    var off = document.getElementById('opdsOffNote'), rn = document.getElementById('codeRenewedNote');
+    if (off) off.style.display = (_oi && _oi.checked) ? 'none' : '';
+    if (rn) rn.style.display = shortCodeRenewed ? '' : 'none';
+  };
   bind('sendSettingsBtn', function() {
+    showSendNotes();
     var urlInput = document.getElementById('opdsUrl');
     var _base = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
       ? 'http://localhost:8787/opds' : 'https://epubly-worker.pedro06bf.workers.dev/opds';
@@ -7243,6 +7965,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var urlInput = document.getElementById('opdsUrl');
       var _bo = (window.location.hostname==='localhost'||window.location.hostname==='127.0.0.1') ? 'http://localhost:8787/opds' : 'https://epubly-worker.pedro06bf.workers.dev/opds';
       if (urlInput) urlInput.value = _bo + '?code=' + shortCode;
+      showSendNotes();
       openModal('sendSettingsModal');
     });
   }
@@ -7286,13 +8009,25 @@ document.addEventListener('DOMContentLoaded', function() {
       <input id="opdsUrl" type="text" readonly value="">
       <button type="button" id="copyOpdsUrlBtn" class="btn btn-line"><span data-i18n="sendCopy">Copiar</span></button>
     </div>
-    <p class="m-note" data-i18n="sendPrivacy">Cada EPUB fica 24 horas no catálogo. O código na URL é gerado no seu navegador e só serve para separar os seus livros; não identifica você.</p>
+    <p class="m-note" data-i18n="sendPrivacy">Cada EPUB fica 24 horas no catálogo, só se você ligou o envio nos ajustes. O código na URL é gerado no seu navegador e funciona como senha: quem tiver o endereço vê os seus livros, então não o compartilhe.</p>
+    <p class="m-note" id="opdsOffNote" style="display:none" data-i18n="opdsOff">O envio ao catálogo está desligado. Para usar, marque “Guardar no meu catálogo do KOReader” nos ajustes antes de converter.</p>
+    <p class="m-note" id="codeRenewedNote" style="display:none" data-i18n="codeRenewed">Seu endereço pessoal mudou por segurança. Se você já tinha cadastrado o Epubly no KOReader, troque pelo endereço abaixo.</p>
 
     <h3 data-i18n="sendOtherTitle">Kindle e Kobo sem KOReader</h3>
     <ul class="other-readers">
       <li data-i18n="sendKindle">Kindle: baixe o EPUB e envie pelo app ou site <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.</li>
       <li data-i18n="sendKobo">Kobo: copie o arquivo pelo cabo USB ou pela integração com Dropbox ou Google Drive.</li>
+      <li data-i18n="sendKindleMail">Por e-mail: o Kindle aceita EPUB (até 50 MB por e-mail).</li>
     </ul>
+    <label class="field-label" for="kindleEmail" data-i18n="kindleEmailLabel">Seu endereço @kindle.com</label>
+    <div class="copy-field">
+      <input id="kindleEmail" type="email" autocomplete="off" spellcheck="false" placeholder="nome_123@kindle.com">
+      <button type="button" id="kindleEmailBtn" class="btn btn-line"><span data-i18n="kindleEmailBtn">Baixar e abrir o e-mail</span></button>
+    </div>
+    <p class="m-note" id="kindleEmailNote" data-i18n="kindleEmailNote">O EPUB é baixado e o seu app de e-mail abre com o destinatário preenchido; só falta anexar o arquivo baixado.</p>
+
+    <h3 data-i18n="sendPhoneTitle">Ler no celular</h3>
+    <p class="m-note" data-i18n="sendPhone">No Android, abra o EPUB no ReadEra, Moon+ Reader ou Librera; no iPhone, no Apple Books.</p>
   </div>
 </div>
 
@@ -7326,6 +8061,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </a>
       <p class="hint" data-i18n="donateKofiSub">Aceita cartão internacional e PayPal.</p>
     </div>
+    <p class="m-note" data-i18n="donateMonthly" style="margin-top:14px">Quer ajudar todo mês? Agende um PIX recorrente no app do seu banco com esta chave, ou vire apoiador mensal no Ko-fi (aba “Cartão ou PayPal”).</p>
   </div>
 </div>
 
@@ -7365,6 +8101,28 @@ dither();st=1;say()}catch(e){}};
 var go=function(){sample();say()};
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('500 22px Literata'),document.fonts.load('400 13.5px Literata'),document.fonts.load('400 11px "Instrument Sans"')]).then(go,go)}else go();
 }catch(e){}})();
+</script>
+<!-- Aviso de cookies do Analytics (auditoria S13). Só aparece até a pessoa escolher. -->
+<div id="consentBar" role="region" aria-label="Cookies" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:40;max-width:560px;margin:0 auto;background:var(--paper,#fff);color:var(--ink,#111);border:1px solid var(--rule,#ccc);border-radius:12px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.15);font-size:.875rem;gap:10px;align-items:center;flex-wrap:wrap">
+  <span style="flex:1 1 260px">O Epubly usa o Google Analytics só para contar visitas e conversões, sem anúncios. Seus PDFs nunca vão para o Analytics.</span>
+  <button type="button" class="btn btn-line" id="consentNo">Recusar</button>
+  <button type="button" class="btn btn-pen" id="consentYes">Aceitar</button>
+</div>
+<script>
+(function () {
+  var c = null;
+  try { c = localStorage.getItem('epubly_consent'); } catch (e) {}
+  var bar = document.getElementById('consentBar');
+  if (!bar || c) return;
+  bar.style.display = 'flex';
+  function pick(v) {
+    try { localStorage.setItem('epubly_consent', v); } catch (e) {}
+    if (v === 'yes') { try { gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {} }
+    bar.style.display = 'none';
+  }
+  document.getElementById('consentYes').addEventListener('click', function () { pick('yes'); });
+  document.getElementById('consentNo').addEventListener('click', function () { pick('no'); });
+})();
 </script>
 </body>
 </html>
