@@ -7942,8 +7942,12 @@ function switchDonateTab(tab) {
     fetch(WORKER_BASE + '/apoio/saldo?code=' + encodeURIComponent(c)).then(function (r) { return r.json(); })
       .then(function (d) { if (d && typeof d.balance === 'number') showSaldo(d.balance); }).catch(function () {});
   };
-  document.querySelectorAll('.apoio-packs [data-pack]').forEach(function (b) {
-    b.addEventListener('click', function () {
+  // ANTES: os botões eram ligados aqui, mas este script roda antes de a janela de apoio existir
+  // no HTML, e o clique não fazia nada. AGORA: um ouvinte só no documento (delegação).
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('.apoio-packs [data-pack]');
+    if (!b) return;
+    (function () {
       var btns = document.querySelectorAll('.apoio-packs button');
       btns.forEach(function (x) { x.disabled = true; });
       msg(tr('apoioOpening'));
@@ -7957,7 +7961,7 @@ function switchDonateTab(tab) {
           window.location.href = x.d.url;
         })
         .catch(function () { msg(tr('apoioErr')); btns.forEach(function (x) { x.disabled = false; }); });
-    });
+    })();
   });
   // Volta do Mercado Pago: ?apoio=<pedido>. Pergunta ao Worker por até ~2 min.
   function checkReturn() {
