@@ -474,6 +474,12 @@ main:not(.has-file) .book-head { display: none; }
 /* Apoio com páginas (Mercado Pago, 11/12/2026) */
 .apoio { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .apoio-conta { margin-top: 4px; }
+.apoio-usar { margin-top: 12px; font-size: .8125rem; color: var(--ink-2); }
+.apoio-usar summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.apoio-usar form { display: flex; gap: 8px; margin-top: 8px; }
+.apoio-usar input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink); }
+.apoio-usar button { font: inherit; font-weight: 700; padding: 6px 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--paper-hi); cursor: pointer; }
+#apoioUsarMsg { margin-top: 6px; }
 .apoio-troca { margin-top: 14px; font-size: .8125rem; }
 .apoio-troca .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .apoio-troca .link-btn:hover { color: var(--ink); }
@@ -836,7 +842,7 @@ async function workerFetch(url, init) {
 // failedPages, doublePage, *Ph, eink*. O resto vem de data-i18n no HTML.
 var I18N = {
   pt: {
-    stripeTitle: 'Doe pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. A doação vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', apoioTrocaExt: 'Mora fora do Brasil? Doe em dólar pelo Stripe.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.',
+    stripeTitle: 'Doe pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. A doação vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', apoioTrocaExt: 'Mora fora do Brasil? Doe em dólar pelo Stripe.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números. Confira e tente de novo.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Pronto! Este aparelho agora usa o código, com {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua valendo; anote-o se quiser usá-lo de novo.', apoioUseErr: 'Não deu para conferir o código agora. Tente de novo em instantes.',
     apoioFreeLabel: 'Páginas grátis de PDF escaneado este mês:', apoioFreeOf: 'de',
     apoioNewTab: 'O pagamento abriu em outra guia. Quando ele for confirmado, esta janela mostra o seu saldo.',
     apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. A partir de R$ 10, a doação também vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'A doação vai de R$ 5 a R$ 500, em reais inteiros. A partir de R$ 10 ela vira páginas.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Obrigado! Sua doação foi confirmada.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.', apoioWait: 'Confirmando seu apoio com o Mercado Pago…', apoioOk: 'Pronto! Seu apoio entrou: +{n} páginas.', apoioPending: 'O pagamento ainda não foi confirmado. Pix costuma entrar em instantes; esta janela atualiza sozinha.', apoioFail: 'O pagamento não foi aprovado e nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
@@ -930,7 +936,7 @@ var I18N = {
     alertBadRange: 'Intervalo de páginas inválido: ',
   },
   en: {
-    stripeTitle: 'Donate through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. Your donation becomes scanned-PDF pages that never expire: a third pays for reading those pages and the rest keeps Epubly running for everyone. PDFs with text are always free.', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', apoioTrocaExt: 'Outside Brazil? Donate in dollars through Stripe.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.',
+    stripeTitle: 'Donate through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. Your donation becomes scanned-PDF pages that never expire: a third pays for reading those pages and the rest keeps Epubly running for everyone. PDFs with text are always free.', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', apoioTrocaExt: 'Outside Brazil? Donate in dollars through Stripe.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers. Check it and try again.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Done! This device now uses the code, with {n} pages.', apoioUseOld: 'The previous code ({c}) still works; write it down if you want to use it again.', apoioUseErr: 'Could not check the code right now. Try again shortly.',
     apoioFreeLabel: 'Free scanned-PDF pages left this month:', apoioFreeOf: 'of',
     apoioNewTab: 'The payment opened in another tab. Once it is confirmed, this window shows your balance.',
     apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. From R$ 10, the donation also becomes scanned-PDF pages that never expire: a third pays for reading those pages and the rest keeps Epubly running for everyone. PDFs with text are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Donations go from R$ 5 to R$ 500, in whole reais. From R$ 10 they become pages.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Thank you! Your donation is confirmed.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment right now. Try again shortly.', apoioWait: 'Confirming your contribution with Mercado Pago…', apoioOk: 'Done! Your contribution is in: +{n} pages.', apoioPending: 'The payment is not confirmed yet. Pix usually lands within moments; this window updates by itself.', apoioFail: 'The payment was not approved and nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
@@ -1023,7 +1029,7 @@ var I18N = {
     alertBadRange: 'Invalid page range: ',
   },
   es: {
-    stripeTitle: 'Dona por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. La donación se convierte en páginas de PDF escaneado que no vencen: un tercio paga la lectura de esas páginas y el resto mantiene Epubly en línea para todos. Los PDF con texto siempre son gratis.', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', apoioTrocaExt: '¿Fuera de Brasil? Dona en dólares por Stripe.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.',
+    stripeTitle: 'Dona por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. La donación se convierte en páginas de PDF escaneado que no vencen: un tercio paga la lectura de esas páginas y el resto mantiene Epubly en línea para todos. Los PDF con texto siempre son gratis.', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', apoioTrocaExt: '¿Fuera de Brasil? Dona en dólares por Stripe.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números. Revísalo e inténtalo de nuevo.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: '¡Listo! Este dispositivo ahora usa el código, con {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue valiendo; anótalo si quieres usarlo de nuevo.', apoioUseErr: 'No se pudo verificar el código ahora. Inténtalo de nuevo en un momento.',
     apoioFreeLabel: 'Páginas gratis de PDF escaneado este mes:', apoioFreeOf: 'de',
     apoioNewTab: 'El pago se abrió en otra pestaña. Cuando se confirme, esta ventana mostrará tu saldo.',
     apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Desde R$ 10, la donación también se convierte en páginas de PDF escaneado que no vencen: un tercio paga la lectura de esas páginas y el resto mantiene Epubly en línea para todos. Los PDF con texto siempre son gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'La donación va de R$ 5 a R$ 500, en reales enteros. Desde R$ 10 se convierte en páginas.', apoioNoPages: 'solo donación, por Pix', apoioThanks: '¡Gracias! Tu donación fue confirmada.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago ahora. Inténtalo de nuevo en un momento.', apoioWait: 'Confirmando tu apoyo con Mercado Pago…', apoioOk: '¡Listo! Tu apoyo entró: +{n} páginas.', apoioPending: 'El pago aún no está confirmado. Pix suele entrar en instantes; esta ventana se actualiza sola.', apoioFail: 'El pago no fue aprobado y no se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
@@ -7981,6 +7987,27 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     msg(m);
     window.refreshApoioSaldo();
   };
+  // Usar o código de outro aparelho: normaliza (sem espaço, hífen, maiúscula), confere no /quota
+  // e só troca se o código tiver páginas. O código anterior, se tinha saldo, é mostrado para anotar.
+  function normCode(v) { return String(v || '').toLowerCase().replace(/[^0-9a-z]/g, ''); }
+  function saldoDe(c) {
+    return fetch(WORKER_BASE + '/quota?credit=' + encodeURIComponent(c)).then(function (r) { return r.json(); })
+      .then(function (d) { return (d && typeof d.balance === 'number') ? d.balance : 0; });
+  }
+  document.addEventListener('submit', function (ev) {
+    if (!ev.target || ev.target.id !== 'apoioUsarForm') return;
+    ev.preventDefault();
+    var out = document.getElementById('apoioUsarMsg'), c = normCode(document.getElementById('apoioUsarCode').value), old = credit();
+    if (!/^[2-9a-km-np-z]{12}$/.test(c)) { out.textContent = tr('apoioUseBad'); return; }
+    if (c === old) { out.textContent = ''; window.refreshApoioSaldo(); return; }
+    Promise.all([saldoDe(c), old ? saldoDe(old) : Promise.resolve(0)]).then(function (r) {
+      if (!(r[0] > 0)) { out.textContent = tr('apoioUseNone'); return; }
+      try { localStorage.setItem('epubly_credit', c); } catch (e) {}
+      out.textContent = tr('apoioUseOk').replace('{n}', Number(r[0]).toLocaleString('pt-BR')) + (r[1] > 0 ? ' ' + tr('apoioUseOld').replace('{c}', old) : '');
+      document.getElementById('apoioUsarCode').value = '';
+      showSaldo(r[0]); track('apoio_codigo');
+    }).catch(function () { out.textContent = tr('apoioUseErr'); });
+  });
   // Cota grátis do mês e saldo numa consulta só (/quota). ANTES: só o saldo, via /apoio/saldo.
   window.refreshApoioSaldo = function () {
     var c = credit(), dev = (typeof EPUBLY_DEVICE === 'string') ? EPUBLY_DEVICE : '';
@@ -8342,6 +8369,15 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="apoio-conta" id="apoioConta" style="display:none;">
       <p id="apoioFree" style="display:none;"><span data-i18n="apoioFreeLabel">Páginas grátis de PDF escaneado este mês:</span> <b id="apoioFreeN">100</b> <span data-i18n="apoioFreeOf">de</span> <b id="apoioFreeT">100</b></p>
       <p id="apoioSaldo" style="display:none;"><span data-i18n="apoioBalance">Seu saldo:</span> <b id="apoioSaldoN">0</b> <span data-i18n="apoioPages">páginas</span>. <span data-i18n="apoioCodeLabel">Código para usar em outro aparelho:</span> <code id="apoioCode"></code></p>
+      <!-- ANTES: o código aparecia, mas não havia onde digitá-lo no outro aparelho. AGORA: "Usar código". -->
+      <details class="apoio-usar" id="apoioUsar">
+        <summary data-i18n="apoioUseSummary">Tem um código de outro aparelho?</summary>
+        <form id="apoioUsarForm" novalidate>
+          <input type="text" id="apoioUsarCode" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: mt33n26puixn" aria-label="Código">
+          <button type="submit" data-i18n="apoioUseBtn">Usar</button>
+        </form>
+        <p id="apoioUsarMsg" role="status" aria-live="polite"></p>
+      </details>
       <p class="apoio-troca" id="apoioTrocaP" style="display:none;"><button type="button" id="apoioTroca" class="link-btn"></button></p>
     </div>
   </div>
