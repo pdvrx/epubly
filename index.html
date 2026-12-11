@@ -50,7 +50,6 @@
   }
 </script>
 <script src="vendor/pdf.min.js"></script><!-- ANTES: https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js -->
-<script src="vendor/qrcode.min.js"></script><!-- ANTES: cdnjs qrcodejs 1.0.0 (mesmo arquivo, servido pelo próprio site — auditoria S9) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- ANTES: Instrument Sans + Literata. AGORA: Literata (fonte de leitura de e-reader) + Atkinson Hyperlegible nos controles. -->
@@ -497,12 +496,8 @@ main:not(.has-file) .book-head { display: none; }
 #apoioSaldo b { color: var(--ink); }
 #apoioSaldo code { font-weight: 700; color: var(--ink); letter-spacing: .04em; }
 .apoio-or { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.apoio-or + .seg { margin-top: 12px; }
-#qrcode-container { display: inline-block; padding: 12px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; }
-#qrcode img, #qrcode canvas { display: block; }
+.apoio-ext .kofi-link { margin-top: 12px; }
 .pay-panel .hint { margin-top: 10px; font-size: .8125rem; color: var(--ink-3); }
-#pix-mobile { margin-top: 14px; }
-#pixCopied { margin-top: 10px; font-size: .8125rem; color: var(--ink); font-weight: 700; }
 .kofi-link svg { width: 18px; height: 18px; }
 
 /* aviso de cookies: o estilo inline lê --paper, --ink e --rule */
@@ -763,7 +758,7 @@ function ocrQuotaHeaders() {
 // X-Epubly-Session. Se também houver Turnstile, o captcha aparece só na 1ª vez (sessão de 2 h).
 // Sem SESSION_SECRET o Worker devolve token nulo e tudo segue como antes.
 var WORKER_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:8787' : 'https://e.epubly.workers.dev'; // ANTES: epubly-worker.pedro06bf.workers.dev (URL curta, 11/12/2026)
+  ? 'http://localhost:8787' : 'https://e.epubly.workers.dev'; // ANTES: o endereço antigo do Worker (URL curta, 11/12/2026)
 var _session = null, _sessionPromise = null;
 function _loadTurnstile() {
   return new Promise(function (resolve, reject) {
@@ -839,7 +834,7 @@ var I18N = {
   pt: {
     apoioFreeLabel: 'Páginas grátis de PDF escaneado este mês:', apoioFreeOf: 'de',
     apoioNewTab: 'O pagamento abriu em outra guia. Quando ele for confirmado, esta janela mostra o seu saldo.',
-    apoioTitle: 'Doe e ganhe páginas de PDF escaneado', apoioIntro: 'PDF com texto é sempre grátis. Doações a partir de R$ 10 viram páginas de PDF escaneado, que não vencem. Um terço paga a leitura dessas páginas; o resto mantém o Epubly no ar para todo mundo. Pix ou cartão, pelo Mercado Pago.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Para virar páginas, a doação vai de R$ 10 a R$ 500, em reais inteiros.', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.', apoioWait: 'Confirmando seu apoio com o Mercado Pago…', apoioOk: 'Pronto! Seu apoio entrou: +{n} páginas.', apoioPending: 'O pagamento ainda não foi confirmado. Pix costuma entrar em instantes; esta janela atualiza sozinha.', apoioFail: 'O pagamento não foi aprovado e nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
+    apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. A partir de R$ 10, a doação também vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'A doação vai de R$ 5 a R$ 500, em reais inteiros. A partir de R$ 10 ela vira páginas.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Obrigado! Sua doação foi confirmada.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.', apoioWait: 'Confirmando seu apoio com o Mercado Pago…', apoioOk: 'Pronto! Seu apoio entrou: +{n} páginas.', apoioPending: 'O pagamento ainda não foi confirmado. Pix costuma entrar em instantes; esta janela atualiza sozinha.', apoioFail: 'O pagamento não foi aprovado e nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
     privacyTitle: 'Seus arquivos', costTitle: 'Quanto custa',
     navManual: 'Manual', manualTitle: 'Manual do Epubly', deviceLabel: 'E-reader do Epubly', sbHome: 'Início', sbBook: 'Detalhes do livro', sbWork: 'Convertendo', sbDone: 'EPUB pronto', tabBook: 'Livro', tabRead: 'Ajustes', turnBack: 'Voltar a tela', turnFwd: 'Avançar a tela',
     step1T: 'Solte o PDF na tela', step1D: 'Escaneado ou digital, de um capítulo a um livro inteiro.', step2T: 'Confira o livro', step2D: 'Título, autor e páginas já vêm preenchidos. Os ajustes são opcionais.', step3T: 'Converta', step3D: 'PDF com texto: segundos e sem custo. Escaneado: alguns minutos.', step4T: 'Leve para o e-reader', step4D: 'Baixe o EPUB ou mande direto para o Kindle, Kobo ou KOReader.',
@@ -937,7 +932,7 @@ var I18N = {
   en: {
     apoioFreeLabel: 'Free scanned-PDF pages left this month:', apoioFreeOf: 'of',
     apoioNewTab: 'The payment opened in another tab. Once it is confirmed, this window shows your balance.',
-    apoioTitle: 'Donate and get scanned-PDF pages', apoioIntro: 'PDFs with text are always free. Donations from R$ 10 become scanned-PDF pages that never expire. A third pays for reading those pages; the rest keeps Epubly running for everyone. Pix or card, through Mercado Pago (Brazil).', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'To become pages, donations go from R$ 10 to R$ 500, in whole reais.', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment right now. Try again shortly.', apoioWait: 'Confirming your contribution with Mercado Pago…', apoioOk: 'Done! Your contribution is in: +{n} pages.', apoioPending: 'The payment is not confirmed yet. Pix usually lands within moments; this window updates by itself.', apoioFail: 'The payment was not approved and nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
+    apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. From R$ 10, the donation also becomes scanned-PDF pages that never expire: a third pays for reading those pages and the rest keeps Epubly running for everyone. PDFs with text are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Donations go from R$ 5 to R$ 500, in whole reais. From R$ 10 they become pages.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Thank you! Your donation is confirmed.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment right now. Try again shortly.', apoioWait: 'Confirming your contribution with Mercado Pago…', apoioOk: 'Done! Your contribution is in: +{n} pages.', apoioPending: 'The payment is not confirmed yet. Pix usually lands within moments; this window updates by itself.', apoioFail: 'The payment was not approved and nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
     privacyTitle: 'Your files', costTitle: 'What it costs',
     navManual: 'Manual', manualTitle: 'The Epubly manual', deviceLabel: 'Epubly e-reader', sbHome: 'Home', sbBook: 'Book details', sbWork: 'Converting', sbDone: 'EPUB ready', tabBook: 'Book', tabRead: 'Settings', turnBack: 'Scroll the screen up', turnFwd: 'Scroll the screen down',
     step1T: 'Drop the PDF on the screen', step1D: 'Scanned or digital, from one chapter to a whole book.', step2T: 'Check the book', step2D: 'Title, author and pages come filled in. Settings are optional.', step3T: 'Convert', step3D: 'PDF with text: seconds, no cost. Scanned: a few minutes.', step4T: 'Take it to your e-reader', step4D: 'Download the EPUB or send it straight to Kindle, Kobo or KOReader.',
@@ -1034,7 +1029,7 @@ var I18N = {
   es: {
     apoioFreeLabel: 'Páginas gratis de PDF escaneado este mes:', apoioFreeOf: 'de',
     apoioNewTab: 'El pago se abrió en otra pestaña. Cuando se confirme, esta ventana mostrará tu saldo.',
-    apoioTitle: 'Dona y recibe páginas de PDF escaneado', apoioIntro: 'Los PDF con texto siempre son gratis. Las donaciones desde R$ 10 se convierten en páginas de PDF escaneado que no vencen. Un tercio paga la lectura de esas páginas; el resto mantiene Epubly en línea para todos. Pix o tarjeta, por Mercado Pago (Brasil).', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Para convertirse en páginas, la donación va de R$ 10 a R$ 500, en reales enteros.', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago ahora. Inténtalo de nuevo en un momento.', apoioWait: 'Confirmando tu apoyo con Mercado Pago…', apoioOk: '¡Listo! Tu apoyo entró: +{n} páginas.', apoioPending: 'El pago aún no está confirmado. Pix suele entrar en instantes; esta ventana se actualiza sola.', apoioFail: 'El pago no fue aprobado y no se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
+    apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Desde R$ 10, la donación también se convierte en páginas de PDF escaneado que no vencen: un tercio paga la lectura de esas páginas y el resto mantiene Epubly en línea para todos. Los PDF con texto siempre son gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'La donación va de R$ 5 a R$ 500, en reales enteros. Desde R$ 10 se convierte en páginas.', apoioNoPages: 'solo donación, por Pix', apoioThanks: '¡Gracias! Tu donación fue confirmada.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago ahora. Inténtalo de nuevo en un momento.', apoioWait: 'Confirmando tu apoyo con Mercado Pago…', apoioOk: '¡Listo! Tu apoyo entró: +{n} páginas.', apoioPending: 'El pago aún no está confirmado. Pix suele entrar en instantes; esta ventana se actualiza sola.', apoioFail: 'El pago no fue aprobado y no se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
     privacyTitle: 'Tus archivos', costTitle: 'Cuánto cuesta',
     navManual: 'Manual', manualTitle: 'Manual de Epubly', deviceLabel: 'E-reader de Epubly', sbHome: 'Inicio', sbBook: 'Detalles del libro', sbWork: 'Convirtiendo', sbDone: 'EPUB listo', tabBook: 'Libro', tabRead: 'Ajustes', turnBack: 'Subir la pantalla', turnFwd: 'Bajar la pantalla',
     step1T: 'Suelta el PDF en la pantalla', step1D: 'Escaneado o digital, de un capítulo a un libro entero.', step2T: 'Revisa el libro', step2D: 'Título, autor y páginas ya vienen completos. Los ajustes son opcionales.', step3T: 'Convierte', step3D: 'PDF con texto: segundos y sin costo. Escaneado: unos minutos.', step4T: 'Llévalo al e-reader', step4D: 'Descarga el EPUB o envíalo directo al Kindle, Kobo o KOReader.',
@@ -7969,16 +7964,7 @@ function incrementUserCounter() {
 document.addEventListener('DOMContentLoaded', fetchCounter);
 document.addEventListener('DOMContentLoaded', renderUserCounter);
 
-var IS_MOBILE = ('ontouchstart' in window) || (navigator.maxTouchPoints > 1);
 
-// ANTES: pintava as abas com estilos inline. AGORA: só aria-selected; o CSS (.seg) desenha.
-function switchDonateTab(tab) {
-  var isPix = tab === 'pix';
-  document.getElementById('panelPix').style.display  = isPix ? 'block' : 'none';
-  document.getElementById('panelKofi').style.display = isPix ? 'none'  : 'block';
-  document.getElementById('tabPix').setAttribute('aria-selected', String(isPix));
-  document.getElementById('tabKofi').setAttribute('aria-selected', String(!isPix));
-}
 
 // ── Apoio com páginas pelo Mercado Pago (11/12/2026) ───────────────────────────
 // O preço e as páginas vêm do Worker; aqui só se escolhe o pacote. O código de saldo fica
@@ -8060,7 +8046,8 @@ function switchDonateTab(tab) {
     var inp = document.getElementById('apoioValor'), out = document.getElementById('apoioValorPg');
     if (inp && out) {
       var v = Number(inp.value);
-      out.textContent = (Number.isInteger(v) && v >= 10 && v <= 500) ? tr('apoioPagesN').replace('{n}', fmtN(paginasDe(v))) : '';
+      out.textContent = (Number.isInteger(v) && v >= 10 && v <= 500) ? tr('apoioPagesN').replace('{n}', fmtN(paginasDe(v)))
+        : (Number.isInteger(v) && v >= 5 && v < 10) ? tr('apoioNoPages') : '';
     }
   }
   window.pintaPacotesApoio = pintaPacotes;
@@ -8073,7 +8060,7 @@ function switchDonateTab(tab) {
     if (!ev.target || ev.target.id !== 'apoioOutro') return;
     ev.preventDefault();
     var v = Number(document.getElementById('apoioValor').value);
-    if (!Number.isInteger(v) || v < 10 || v > 500) { msg(tr('apoioMinErr')); return; }
+    if (!Number.isInteger(v) || v < 5 || v > 500) { msg(tr('apoioMinErr')); return; }
     apoioCheckout(v);
   });
   // Volta do Mercado Pago: ?apoio=<pedido>. Pergunta ao Worker por até ~2 min.
@@ -8093,7 +8080,7 @@ function switchDonateTab(tab) {
     var tries = 0;
     (function poll() {
       fetch(WORKER_BASE + '/apoio/status?order=' + order).then(function (r) { return r.json(); }).then(function (d) {
-        if (d.status === 'approved') { msg(tr('apoioOk').replace('{n}', Number(d.pages).toLocaleString('pt-BR'))); showSaldo(d.balance); track('apoio_ok'); return; }
+        if (d.status === 'approved') { msg(d.pages > 0 ? tr('apoioOk').replace('{n}', Number(d.pages).toLocaleString('pt-BR')) : tr('apoioThanks')); if (d.pages > 0) showSaldo(d.balance); track('apoio_ok'); return; }
         if (d.status === 'rejected' && chatty) { msg(tr('apoioFail')); return; }
         if (++tries === 3 && chatty) msg(tr('apoioPending'));
         if (tries < max) setTimeout(poll, every);
@@ -8108,8 +8095,8 @@ function switchDonateTab(tab) {
     // neste navegador); visitantes comuns não veem um pagamento de mentira.
     if (/[?&]apoioteste\b/.test(location.search)) { try { localStorage.setItem('epubly_apoio_teste', '1'); } catch (e) {} }
     var tester = false; try { tester = localStorage.getItem('epubly_apoio_teste') === '1'; } catch (e) {}
-    if (!d.apoio || d.apoio === 'bloqueado' || (d.apoio === 'teste' && !tester)) { box.style.display = 'none'; var o = document.querySelector('.apoio-or'); if (o) o.style.display = 'none'; return; }
-    box.style.display = ''; var or2 = document.querySelector('.apoio-or'); if (or2) or2.style.display = '';
+    if (!d.apoio || d.apoio === 'bloqueado' || (d.apoio === 'teste' && !tester)) { box.style.display = 'none'; return; }
+    box.style.display = '';
     if (typeof d.apoioPorReal === 'number' && d.apoioPorReal > 0) _porReal = d.apoioPorReal;
     pintaPacotes();
     if (d.apoio === 'teste') { var p = document.createElement('p'); p.setAttribute('data-i18n', 'apoioTest'); p.textContent = tr('apoioTest'); p.style.fontWeight = '700'; box.appendChild(p); }
@@ -8149,67 +8136,11 @@ document.addEventListener('keydown', function(e) {
   document.querySelectorAll('.modal-overlay').forEach(function(m) { if (m.style.display !== 'none') closeModal(m); });
 });
 
-// ── Código PIX (BR Code estático, padrão EMV do Banco Central) ────────────────
-// ANTES: texto fixo com o campo do nome declarando 9 caracteres para "Epubly App" (10) e CRC
-// errado; o app do banco lia o resto desalinhado e recusava o QR ("expirado"/"inválido").
-// AGORA: montado aqui, com o tamanho de cada campo e o CRC16-CCITT calculados.
-var PIX_KEY = 'pedro06bf@gmail.com', PIX_NAME = 'Epubly', PIX_CITY = 'BRASIL';
-function _emv(id, value) { value = String(value); return id + ('0' + value.length).slice(-2) + value; }
-function _crc16(str) {
-  var bytes = new TextEncoder().encode(str), crc = 0xFFFF;
-  for (var i = 0; i < bytes.length; i++) {
-    crc ^= bytes[i] << 8;
-    for (var b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
-  }
-  return ('000' + crc.toString(16).toUpperCase()).slice(-4);
-}
-function pixPayload(key, name, city) {
-  // nome até 25 e cidade até 15 caracteres, sem acento (exigência do padrão)
-  var clean = function(s, max) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, max); };
-  var p = _emv('00', '01') +
-    _emv('26', _emv('00', 'br.gov.bcb.pix') + _emv('01', key)) +
-    _emv('52', '0000') + _emv('53', '986') + _emv('58', 'BR') +
-    _emv('59', clean(name, 25)) + _emv('60', clean(city, 15)) +
-    _emv('62', _emv('05', '***')) + '6304';
-  return p + _crc16(p);
-}
-
+// ANTES: aqui ficavam a chave PIX pessoal do Pedro, o BR Code e o QR. AGORA (11/12/2026) toda
+// doação no Brasil passa pelo Mercado Pago (ver o bloco do apoio); a chave saiu do site.
 function openDonateModal() {
   track('donate_modal_opened');
   openModal('donateModal');
-  if (!IS_MOBILE && !document.getElementById('qrcode').hasChildNodes()) {
-    new QRCode(document.getElementById('qrcode'), {
-      text: pixPayload(PIX_KEY, PIX_NAME, PIX_CITY),
-      width: 200, height: 200,
-      colorDark: '#1a1410', colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
-    });
-  }
-  // no celular o QR não serve (é o próprio aparelho do banco): fica só o botão de copiar a chave
-  if (IS_MOBILE) document.getElementById('qrcode-wrap').style.display = 'none';
-}
-
-function copyPixKey() {
-  var key = PIX_KEY;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(key).then(showCopied).catch(fallbackCopy);
-  } else { fallbackCopy(); }
-  function fallbackCopy() {
-    var ta = document.createElement('textarea');
-    ta.value = key; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    try { document.execCommand('copy'); } catch(e) {}
-    document.body.removeChild(ta);
-    showCopied();
-  }
-  function showCopied() {
-    track('donate_pix_copied');
-    var el = document.getElementById('pixCopied');
-    var btn = document.getElementById('copyPixBtn');
-    el.style.display = 'block';
-    btn.textContent = T.copiedShort || 'Copiado';
-    setTimeout(function(){ el.style.display='none'; btn.textContent = T.donateCopyPix || 'Copiar chave PIX'; }, 2500);
-  }
 }
 
 // ── UI bindings (DOMContentLoaded ensures all HTML including modals exists) ────
@@ -8346,8 +8277,8 @@ document.addEventListener('DOMContentLoaded', function() {
     <!-- ANTES: só doação livre. AGORA (11/12/2026): apoio que vira páginas de OCR, pago pelo
          Mercado Pago (Pix ou cartão), com o preço definido no Worker. A doação livre continua abaixo. -->
     <div class="apoio" id="apoioBox" style="display:none;">
-      <h3 data-i18n="apoioTitle">Doe e ganhe páginas de PDF escaneado</h3>
-      <p data-i18n="apoioIntro">PDF com texto é sempre grátis. Doações a partir de R$ 10 viram páginas de PDF escaneado, que não vencem. Um terço paga a leitura dessas páginas; o resto mantém o Epubly no ar para todo mundo. Pix ou cartão, pelo Mercado Pago.</p>
+      <h3 data-i18n="apoioTitle">Doe pelo Mercado Pago</h3>
+      <p data-i18n="apoioIntro">Pix ou cartão, a partir de R$ 5. A partir de R$ 10, a doação também vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.</p>
       <!-- ANTES: pacotes R$ 5 / 10 / 25 com páginas fixas. AGORA: valores a partir de R$ 10, e as
            páginas vêm do Worker (o triplo do custo do OCR por página; ver apoioPaginas no worker.js). -->
       <div class="apoio-packs">
@@ -8357,7 +8288,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
       <form class="apoio-outro" id="apoioOutro" novalidate>
         <label for="apoioValor" data-i18n="apoioOther">Outro valor</label>
-        <span class="apoio-rs">R$ <input type="number" id="apoioValor" min="10" max="500" step="1" inputmode="numeric" placeholder="10"></span>
+        <span class="apoio-rs">R$ <input type="number" id="apoioValor" min="5" max="500" step="1" inputmode="numeric" placeholder="5"></span>
         <span class="apoio-pg" id="apoioValorPg"></span>
         <button type="submit" data-i18n="apoioGive">Doar</button>
       </form>
@@ -8365,31 +8296,16 @@ document.addEventListener('DOMContentLoaded', function() {
       <p id="apoioFree" style="display:none;"><span data-i18n="apoioFreeLabel">Páginas grátis de PDF escaneado este mês:</span> <b id="apoioFreeN">100</b> <span data-i18n="apoioFreeOf">de</span> <b id="apoioFreeT">100</b></p>
       <p id="apoioSaldo" style="display:none;"><span data-i18n="apoioBalance">Seu saldo:</span> <b id="apoioSaldoN">0</b> <span data-i18n="apoioPages">páginas</span>. <span data-i18n="apoioCodeLabel">Código para usar em outro aparelho:</span> <code id="apoioCode"></code></p>
     </div>
-    <p class="apoio-or" style="display:none;" data-i18n="apoioOrDonate">Ou doe qualquer valor</p>
-    <div class="seg" role="tablist" aria-label="Forma de pagamento">
-      <button id="tabPix" type="button" role="tab" aria-selected="true" aria-controls="panelPix" onclick="switchDonateTab('pix')" data-i18n="donatePix">PIX</button>
-      <button id="tabKofi" type="button" role="tab" aria-selected="false" aria-controls="panelKofi" onclick="switchDonateTab('kofi')" data-i18n="donateKofi">Cartão ou PayPal</button>
-    </div>
-
-    <div id="panelPix" class="pay-panel" role="tabpanel">
-      <div id="qrcode-wrap">
-        <div id="qrcode-container"><div id="qrcode"></div></div>
-        <p class="hint" data-i18n="donateScan">Aponte a câmera do app do banco para o código.</p>
-      </div>
-      <div id="pix-mobile">
-        <button type="button" id="copyPixBtn" onclick="copyPixKey()" class="btn btn-pen" data-i18n="donateCopyPix">Copiar chave PIX</button>
-        <p id="pixCopied" style="display:none;" data-i18n="donateCopied">Chave copiada. Cole no app do banco.</p>
-      </div>
-    </div>
-
-    <div id="panelKofi" class="pay-panel" role="tabpanel" style="display:none;">
+    <!-- ANTES: abas PIX (chave pessoal do Pedro, QR) e Ko-fi. AGORA (pedido do Pedro): no Brasil,
+         toda doação passa pelo Mercado Pago (acima); o Ko-fi fica só para quem está fora. -->
+    <div class="apoio-ext">
+      <p class="apoio-or" data-i18n="apoioAbroad">De fora do Brasil?</p>
       <a class="btn btn-pen kofi-link" href="https://ko-fi.com/epubly" target="_blank" rel="noopener" onclick="track('kofi_clicked')">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.034-.099-.077-.099-.077-.678-.772-3.517-3.36-3.76-3.702-.268-.368-.267-.826-.267-1.156l.005-1.207c0-.382.356-.38.356-.38h6.297c.356 0 .325.381.325.381l.002 1.188c-.016.479-.278.979-.538.974zm7.085.914c-.547.093-1.026.03-1.026.03V5.765c.978.112 1.814.767 1.967 1.857.12.677-.074 1.332-.353 1.306z"/></svg>
         <span data-i18n="donateKofiBtn">Doar pelo Ko-fi</span>
       </a>
       <p class="hint" data-i18n="donateKofiSub">Aceita cartão internacional e PayPal.</p>
     </div>
-    <p class="m-note" data-i18n="donateMonthly" style="margin-top:14px">Quer ajudar todo mês? Agende um PIX recorrente no app do seu banco com esta chave, ou vire apoiador mensal no Ko-fi (aba “Cartão ou PayPal”).</p>
   </div>
 </div>
 
