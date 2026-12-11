@@ -812,6 +812,7 @@ async function workerFetch(url, init) {
 // failedPages, doublePage, *Ph, eink*. O resto vem de data-i18n no HTML.
 var I18N = {
   pt: {
+    apoioNewTab: 'O pagamento abriu em outra guia. Quando ele for confirmado, esta janela mostra o seu saldo.',
     apoioTitle: 'Apoie e ganhe páginas de xerox', apoioIntro: 'PDF com texto é sempre grátis. Para PDF escaneado, cada apoio vira páginas de leitura, que não vencem. Pague com Pix ou cartão pelo Mercado Pago.', apoioP5: '+250 páginas', apoioP10: '+600 páginas', apoioP25: '+2.000 páginas', apoioPixOnly: 'só Pix', apoioBooks4: '≈ 4 livros', apoioBooks13: '≈ 13 livros', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.', apoioWait: 'Confirmando seu apoio com o Mercado Pago…', apoioOk: 'Pronto! Seu apoio entrou: +{n} páginas.', apoioPending: 'O pagamento ainda não foi confirmado. Pix costuma entrar em instantes; esta janela atualiza sozinha.', apoioFail: 'O pagamento não foi aprovado e nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
     privacyTitle: 'Seus arquivos', costTitle: 'Quanto custa',
     navManual: 'Manual', manualTitle: 'Manual do Epubly', deviceLabel: 'E-reader do Epubly', sbHome: 'Início', sbBook: 'Detalhes do livro', sbWork: 'Convertendo', sbDone: 'EPUB pronto', tabBook: 'Livro', tabRead: 'Ajustes', turnBack: 'Voltar a tela', turnFwd: 'Avançar a tela',
@@ -908,6 +909,7 @@ var I18N = {
     alertBadRange: 'Intervalo de páginas inválido: ',
   },
   en: {
+    apoioNewTab: 'The payment opened in another tab. Once it is confirmed, this window shows your balance.',
     apoioTitle: 'Support and get scan pages', apoioIntro: 'PDFs with text are always free. For scanned PDFs, each contribution becomes reading pages that never expire. Pay with Pix or card through Mercado Pago (Brazil).', apoioP5: '+250 pages', apoioP10: '+600 pages', apoioP25: '+2,000 pages', apoioPixOnly: 'Pix only', apoioBooks4: '≈ 4 books', apoioBooks13: '≈ 13 books', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment right now. Try again shortly.', apoioWait: 'Confirming your contribution with Mercado Pago…', apoioOk: 'Done! Your contribution is in: +{n} pages.', apoioPending: 'The payment is not confirmed yet. Pix usually lands within moments; this window updates by itself.', apoioFail: 'The payment was not approved and nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
     privacyTitle: 'Your files', costTitle: 'What it costs',
     navManual: 'Manual', manualTitle: 'The Epubly manual', deviceLabel: 'Epubly e-reader', sbHome: 'Home', sbBook: 'Book details', sbWork: 'Converting', sbDone: 'EPUB ready', tabBook: 'Book', tabRead: 'Settings', turnBack: 'Scroll the screen up', turnFwd: 'Scroll the screen down',
@@ -1003,6 +1005,7 @@ var I18N = {
     alertBadRange: 'Invalid page range: ',
   },
   es: {
+    apoioNewTab: 'El pago se abrió en otra pestaña. Cuando se confirme, esta ventana mostrará tu saldo.',
     apoioTitle: 'Apoya y recibe páginas escaneadas', apoioIntro: 'Los PDF con texto siempre son gratis. Para PDF escaneados, cada apoyo se convierte en páginas de lectura que no vencen. Paga con Pix o tarjeta por Mercado Pago (Brasil).', apoioP5: '+250 páginas', apoioP10: '+600 páginas', apoioP25: '+2.000 páginas', apoioPixOnly: 'solo Pix', apoioBooks4: '≈ 4 libros', apoioBooks13: '≈ 13 libros', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago ahora. Inténtalo de nuevo en un momento.', apoioWait: 'Confirmando tu apoyo con Mercado Pago…', apoioOk: '¡Listo! Tu apoyo entró: +{n} páginas.', apoioPending: 'El pago aún no está confirmado. Pix suele entrar en instantes; esta ventana se actualiza sola.', apoioFail: 'El pago no fue aprobado y no se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
     privacyTitle: 'Tus archivos', costTitle: 'Cuánto cuesta',
     navManual: 'Manual', manualTitle: 'Manual de Epubly', deviceLabel: 'E-reader de Epubly', sbHome: 'Inicio', sbBook: 'Detalles del libro', sbWork: 'Convirtiendo', sbDone: 'EPUB listo', tabBook: 'Libro', tabRead: 'Ajustes', turnBack: 'Subir la pantalla', turnFwd: 'Bajar la pantalla',
@@ -7950,6 +7953,11 @@ function switchDonateTab(tab) {
     (function () {
       var btns = document.querySelectorAll('.apoio-packs button');
       btns.forEach(function (x) { x.disabled = true; });
+      // ANTES: o pagamento substituía o Epubly na mesma guia. AGORA (pedido do Pedro): abre em
+      // outra guia. Ela é aberta já no clique (senão o bloqueador de pop-up barra, porque o link
+      // só chega depois da resposta do Worker) e recebe o endereço quando ele chegar.
+      var tab = null;
+      try { tab = window.open('', '_blank'); if (tab) tab.opener = null; } catch (e) { tab = null; }
       msg(tr('apoioOpening'));
       track('apoio_checkout', { pack: b.getAttribute('data-pack') });
       fetch(WORKER_BASE + '/apoio/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -7958,9 +7966,16 @@ function switchDonateTab(tab) {
         .then(function (x) {
           if (!x.ok || !x.d || !x.d.url) throw new Error('checkout');
           try { localStorage.setItem('epubly_credit', x.d.credit); localStorage.setItem('epubly_apoio_order', x.d.order); } catch (e) {}
-          window.location.href = x.d.url;
+          if (tab && !tab.closed) {
+            tab.location.href = x.d.url;
+            msg(tr('apoioNewTab'));
+            btns.forEach(function (x) { x.disabled = false; });
+            pollOrder(x.d.order, 150, 4000);   // até ~10 min esperando o pagamento na outra guia
+          } else {
+            window.location.href = x.d.url;   // pop-up bloqueado: cai no comportamento antigo
+          }
         })
-        .catch(function () { msg(tr('apoioErr')); btns.forEach(function (x) { x.disabled = false; }); });
+        .catch(function () { if (tab && !tab.closed) tab.close(); msg(tr('apoioErr')); btns.forEach(function (x) { x.disabled = false; }); });
     })();
   });
   // Volta do Mercado Pago: ?apoio=<pedido>. Pergunta ao Worker por até ~2 min.
@@ -7970,14 +7985,21 @@ function switchDonateTab(tab) {
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     if (typeof openModal === 'function') openModal('donateModal');
     msg(tr('apoioWait'));
+    pollOrder(order, 40, 3000, true);
+  }
+  // Pergunta ao Worker se o pedido foi pago. Na guia original, fica quieta até aprovar
+  // (a pessoa ainda está pagando na outra guia); na volta do pagamento, avisa se demorar.
+  var _polling = {};
+  function pollOrder(order, max, every, chatty) {
+    if (_polling[order]) return; _polling[order] = true;
     var tries = 0;
     (function poll() {
       fetch(WORKER_BASE + '/apoio/status?order=' + order).then(function (r) { return r.json(); }).then(function (d) {
         if (d.status === 'approved') { msg(tr('apoioOk').replace('{n}', Number(d.pages).toLocaleString('pt-BR'))); showSaldo(d.balance); track('apoio_ok'); return; }
-        if (d.status === 'rejected') { msg(tr('apoioFail')); return; }
-        if (++tries === 3) msg(tr('apoioPending'));
-        if (tries < 40) setTimeout(poll, 3000);
-      }).catch(function () { if (++tries < 40) setTimeout(poll, 3000); });
+        if (d.status === 'rejected' && chatty) { msg(tr('apoioFail')); return; }
+        if (++tries === 3 && chatty) msg(tr('apoioPending'));
+        if (tries < max) setTimeout(poll, every);
+      }).catch(function () { if (++tries < max) setTimeout(poll, every); });
     })();
   }
   // Modo de teste: avisa dentro da janela (o /ping diz se o token é de teste).
