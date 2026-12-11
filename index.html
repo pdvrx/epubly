@@ -472,40 +472,50 @@ main:not(.has-file) .book-head { display: none; }
 .seg button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .pay-panel { margin-top: 20px; text-align: center; }
 /* Apoio com páginas (Mercado Pago, 11/12/2026) */
+/* ANTES: botões com borda grossa e campo solto. AGORA: cartões leves, campo de valor com moeda e
+   botão juntos, saldo num quadro próprio. Mesmas variáveis de cor do resto do site. */
 .apoio { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
-.apoio-conta { margin-top: 4px; }
+.apoio h3 { font: 600 1.125rem/1.25 var(--f-read); color: var(--ink); }
+.apoio > p { margin-top: 6px; font-size: .875rem; line-height: 1.5; color: var(--ink-2); }
+.apoio-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.apoio-packs button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 6px 12px; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--paper-hi); color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s, color .15s, transform .15s; }
+.apoio-packs button:nth-child(2) { border-color: var(--ink); }
+.apoio-packs button:hover { border-color: var(--ink); transform: translateY(-1px); }
+.apoio-packs button:active { background: var(--ink); color: var(--paper-hi); transform: none; }
+.apoio-packs button:focus-visible, .apoio-campo button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.apoio-packs button[disabled] { opacity: .5; pointer-events: none; }
+.apoio-packs b { font: 600 1.375rem/1 var(--f-read); letter-spacing: -.01em; }
+.apoio-packs span { margin-top: 4px; font-size: .8125rem; font-weight: 700; }
+.apoio-packs small { font-size: .6875rem; color: inherit; opacity: .65; }
+.apoio-outro { display: grid; gap: 6px; margin-top: 16px; }
+.apoio-outro label { font-size: .8125rem; font-weight: 700; color: var(--ink); }
+.apoio-campo { display: flex; align-items: stretch; border: 1.5px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper-hi); transition: border-color .15s; }
+.apoio-campo:focus-within { border-color: var(--ink); }
+.apoio-moeda { display: flex; align-items: center; padding: 0 12px; border-right: 1px solid var(--rule); font-size: .875rem; font-weight: 700; color: var(--ink-2); }
+.apoio-campo input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; background: none; color: var(--ink); font: 600 1rem var(--f-read); -moz-appearance: textfield; }
+.apoio-campo input:focus { outline: none; }
+.apoio-campo input::-webkit-outer-spin-button, .apoio-campo input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.apoio-campo button { padding: 0 20px; border: 0; background: var(--ink); color: var(--paper-hi); font-weight: 700; cursor: pointer; }
+.apoio-campo button[disabled] { opacity: .5; pointer-events: none; }
+.apoio-outro .apoio-pg { min-height: 1.2em; font-size: .8125rem; color: var(--ink-2); }
+#apoioMsg, #stripeMsg { margin-top: 12px; font-size: .875rem; font-weight: 700; color: var(--ink); }
+#apoioMsg:empty, #stripeMsg:empty { display: none; }
+.apoio-teste { margin-top: 12px !important; padding: 8px 10px; border: 1px dashed var(--ink-3); border-radius: 8px; font-size: .75rem !important; }
+.apoio-conta { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+#apoioFree { font-size: .8125rem; color: var(--ink-2); }
+#apoioFree b { color: var(--ink); }
+#apoioSaldo { margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--paper); font-size: .8125rem; line-height: 1.5; color: var(--ink-2); }
+#apoioSaldo b { color: var(--ink); }
+#apoioSaldo code { display: inline-block; margin-top: 2px; padding: 1px 6px; border-radius: 4px; background: var(--paper-hi); font-weight: 700; color: var(--ink); letter-spacing: .06em; }
 .apoio-usar { margin-top: 12px; font-size: .8125rem; color: var(--ink-2); }
 .apoio-usar summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.apoio-usar form { display: flex; gap: 8px; margin-top: 8px; }
-.apoio-usar input { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink); }
-.apoio-usar button { font: inherit; font-weight: 700; padding: 6px 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--paper-hi); cursor: pointer; }
+.apoio-usar form { margin-top: 8px; }
+.apoio-usar .apoio-campo input { font: 600 .9375rem ui-monospace, monospace; letter-spacing: .04em; }
 #apoioUsarMsg { margin-top: 6px; }
+#apoioUsarMsg:empty { display: none; }
 .apoio-troca { margin-top: 14px; font-size: .8125rem; }
 .apoio-troca .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .apoio-troca .link-btn:hover { color: var(--ink); }
-.apoio h3, .apoio-or { font: 600 1.0625rem/1.25 var(--f-read); color: var(--ink); }
-.apoio > p { margin-top: 6px; font-size: .875rem; color: var(--ink-2); }
-.apoio-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.apoio-packs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 2px solid var(--ink); border-radius: 6px; background: none; color: var(--ink); }
-.apoio-packs button:hover { background: var(--ink); color: var(--paper-hi); }
-.apoio-packs button[disabled] { opacity: .5; pointer-events: none; }
-.apoio-packs b { font: 600 1.25rem/1 var(--f-read); }
-.apoio-packs span { font-size: .8125rem; font-weight: 700; }
-.apoio-packs small { font-size: .6875rem; color: inherit; opacity: .75; }
-.apoio-outro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; font-size: .8125rem; color: var(--ink-2); }
-.apoio-outro label { font-weight: 700; color: var(--ink); }
-.apoio-rs { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--ink); }
-.apoio-outro input { width: 5.5em; padding: 6px 8px; border: 1px solid var(--ink); border-radius: 4px; background: none; color: var(--ink); font: inherit; }
-.apoio-outro button { margin-left: auto; padding: 7px 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: var(--paper-hi); font-weight: 700; }
-.apoio-outro button[disabled] { opacity: .5; pointer-events: none; }
-#apoioMsg { margin-top: 12px; font-size: .875rem; font-weight: 700; color: var(--ink); }
-#apoioMsg:empty { display: none; }
-#apoioFree { margin-top: 12px; font-size: .8125rem; color: var(--ink-2); }
-#apoioFree b { color: var(--ink); }
-#apoioSaldo { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 4px; font-size: .8125rem; color: var(--ink-2); }
-#apoioSaldo b { color: var(--ink); }
-#apoioSaldo code { font-weight: 700; color: var(--ink); letter-spacing: .04em; }
-.apoio-or { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
 #stripeMsg { margin-top: 12px; font-size: .875rem; font-weight: 700; color: var(--ink); }
 #stripeMsg:empty { display: none; }
 .pay-panel .hint { margin-top: 10px; font-size: .8125rem; color: var(--ink-3); }
@@ -685,11 +695,11 @@ main:not(.has-file) .book-head { display: none; }
        não sai bem" saiu a pedido do Pedro (as chaves limit* continuam no I18N, sem uso). -->
   <div class="wrap">
     <h2 data-i18n="manualTitle">Manual</h2>
-    <p class="intro" data-i18n="aboutP1">O Epubly converte PDF em EPUB, formato em que o texto se ajusta à tela do e-reader e pode ser grifado e anotado.</p>
+    <p class="intro" data-i18n="aboutP1">Para quem quer ler PDFs num e-reader. O Epubly converte o arquivo em EPUB, e o texto passa a se ajustar à tela e a aceitar grifos e anotações.</p>
 
     <div class="m-block" id="como-funciona">
       <h3 data-i18n="howTitle">Como funciona</h3>
-      <p class="m-lead" data-i18n="howIntro">O Epubly identifica o tipo de PDF e escolhe como lê-lo.</p>
+      <p class="m-lead" data-i18n="howIntro">O Epubly identifica o tipo de PDF e escolhe o melhor caminho para lê-lo.</p>
       <dl class="facts">
         <div><dt data-i18n="howDigitalT">PDF com texto selecionável</dt><dd data-i18n="howDigital">O texto é extraído direto do arquivo. Leva segundos e é gratuito.</dd></div>
         <div><dt data-i18n="howScanT">PDF escaneado ou xerox</dt><dd data-i18n="howScan">As páginas passam por OCR. Um livro inteiro leva alguns minutos.</dd></div>
@@ -841,6 +851,7 @@ async function workerFetch(url, init) {
 // pagesSelected, readingBatch, words, sendCopy, alert*, pagesShort,
 // failedPages, doublePage, *Ph, eink*. O resto vem de data-i18n no HTML.
 var I18N = {
+    stripeMinErr: 'Valor entre US$ 3 e US$ 100, sem centavos.',
   pt: {
     stripeTitle: 'Doe pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. Cada doação vira páginas de OCR, sem validade. PDF digital é sempre gratuito.', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', apoioTrocaExt: 'Mora fora do Brasil? Doe em dólar pelo Stripe.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
     apoioFreeLabel: 'Páginas grátis de OCR neste mês:', apoioFreeOf: 'de',
@@ -880,7 +891,7 @@ var I18N = {
     codeRenewed: 'Seu endereço pessoal mudou. Atualize-o no KOReader.',
     resultNextText: 'Para converter outro PDF, use “Trocar arquivo”.',
     howTitle: 'Como funciona',
-    howIntro: 'O Epubly identifica o tipo de PDF e escolhe como lê-lo.',
+    howIntro: 'O Epubly identifica o tipo de PDF e escolhe o melhor caminho para lê-lo.',
     howDigitalT: 'PDF com texto selecionável', howDigital: 'O texto é extraído direto do arquivo. Leva segundos e é gratuito.',
     howScanT: 'PDF escaneado ou xerox', howScan: 'As páginas passam por OCR. Um livro inteiro leva alguns minutos.',
     howStructT: 'Capítulos, notas e citações', howStruct: 'Títulos viram sumário, notas de rodapé são separadas do texto e citações longas ficam recuadas.',
@@ -890,7 +901,7 @@ var I18N = {
     limit2: 'PDF protegido por senha não abre. Tire a proteção antes.',
     limit3: 'Manuscritos e páginas muito borradas geram erros de leitura.',
     aboutTitle: 'Feito para a bibliografia que só existe em PDF',
-    aboutP1: 'O Epubly converte PDF em EPUB, formato em que o texto se ajusta à tela do e-reader e pode ser grifado e anotado.',
+    aboutP1: 'Para quem quer ler PDFs num e-reader. O Epubly converte o arquivo em EPUB, e o texto passa a se ajustar à tela e a aceitar grifos e anotações.',
     aboutP2: 'Sem cadastro. Código aberto no <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     aboutP3: 'O PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas. O EPUB só vai ao servidor se você ativar o catálogo do KOReader, e é apagado em 24 horas.',
     costFigure: 'Grátis',
@@ -905,12 +916,12 @@ var I18N = {
     sendStep3: 'Em endereço, cole a URL abaixo e salve.',
     sendUrlLabel: 'Sua URL pessoal', sendCopy: 'Copiar', copiedShort: 'Copiado',
     sendPrivacy: 'O endereço funciona como senha: quem o tiver vê seus livros. Os EPUBs ficam 24 horas no catálogo.',
-    sendOtherTitle: 'Kindle e Kobo',
-    sendKindle: 'Kindle: envie o EPUB pelo <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.',
+    sendOtherTitle: 'Kindle',
+    sendKindle: 'Envie pelo <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a> ou por e-mail para o seu endereço @kindle.com:',
     sendKobo: 'Kobo: copie o arquivo pelo cabo USB. Para usar os recursos nativos do Kobo, converta antes para KEPUB com o <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a>.',
     sendKindleMail: 'Por e-mail: envie o EPUB para o seu endereço @kindle.com. Seu e-mail precisa estar autorizado em <strong>Amazon → Conteúdo e dispositivos → Preferências → Documentos pessoais</strong>.',
     kindleEmailLabel: 'Seu endereço @kindle.com', kindleEmailBtn: 'Baixar e abrir o e-mail',
-    kindleEmailNote: 'O EPUB é baixado e o app de e-mail abre com o destinatário preenchido. Anexe o arquivo e envie.',
+    kindleEmailNote: 'Anexe o EPUB baixado e envie. Seu e-mail precisa estar aprovado na Amazon, em Documentos pessoais.',
     kindleEmailBad: 'Escreva o endereço que termina em @kindle.com.',
     sendPhoneTitle: 'Ler no celular',
     sendPhone: 'Android: ReadEra, Moon+ Reader ou Librera. iPhone: Apple Books.',
@@ -935,6 +946,7 @@ var I18N = {
     alertCorrupt: 'Não deu para abrir este PDF. O arquivo pode estar corrompido.',
     alertBadRange: 'Intervalo de páginas inválido: ',
   },
+    stripeMinErr: 'Amount between US$ 3 and US$ 100, whole dollars only.',
   en: {
     stripeTitle: 'Donate through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. Each donation becomes OCR pages that never expire. Digital PDFs are always free.', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', apoioTrocaExt: 'Outside Brazil? Donate in dollars through Stripe.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
     apoioFreeLabel: 'Free OCR pages this month:', apoioFreeOf: 'of',
@@ -974,7 +986,7 @@ var I18N = {
     codeRenewed: 'Your personal address changed. Update it in KOReader.',
     resultNextText: 'To convert another PDF, use “Change file”.',
     howTitle: 'How it works',
-    howIntro: 'Epubly detects the type of PDF and picks how to read it.',
+    howIntro: 'Epubly detects the type of PDF and picks the best way to read it.',
     howDigitalT: 'PDF with selectable text', howDigital: 'Text is taken straight from the file. It takes seconds and is free.',
     howScanT: 'Scanned PDF or photocopy', howScan: 'Pages go through OCR. A whole book takes a few minutes.',
     howStructT: 'Chapters, notes and quotes', howStruct: 'Headings become the table of contents, footnotes are separated from the text and long quotes are indented.',
@@ -984,7 +996,7 @@ var I18N = {
     limit2: 'Password-protected PDFs do not open. Remove the protection first.',
     limit3: 'Handwriting and very blurry pages produce reading errors.',
     aboutTitle: 'Made for reading lists that only exist as PDFs',
-    aboutP1: 'Epubly converts PDF to EPUB, a format whose text fits the e-reader screen and can be highlighted and annotated.',
+    aboutP1: 'For anyone who wants to read PDFs on an e-reader. Epubly converts the file to EPUB, so the text fits the screen and can be highlighted and annotated.',
     aboutP2: 'No sign-up. Open source on <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     aboutP3: 'The PDF is opened in your browser. For scanned PDFs, page images are sent to the OCR service and are not stored. The EPUB only goes to the server if you turn on the KOReader catalog, and it is deleted after 24 hours.',
     costFigure: 'Free',
@@ -999,12 +1011,12 @@ var I18N = {
     sendStep3: 'For the address, paste the URL below and save.',
     sendUrlLabel: 'Your personal URL', sendCopy: 'Copy', copiedShort: 'Copied',
     sendPrivacy: 'The address works like a password: anyone who has it can see your books. EPUBs stay in the catalog for 24 hours.',
-    sendOtherTitle: 'Kindle and Kobo',
-    sendKindle: 'Kindle: send the EPUB with <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.',
+    sendOtherTitle: 'Kindle',
+    sendKindle: 'Send it with <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a> or by email to your @kindle.com address:',
     sendKobo: 'Kobo: copy the file over USB. To use Kobo’s native features, convert it to KEPUB first with <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a>.',
     sendKindleMail: 'By email: send the EPUB to your @kindle.com address. Your email must be approved under <strong>Amazon → Content & Devices → Preferences → Personal Document Settings</strong>.',
     kindleEmailLabel: 'Your @kindle.com address', kindleEmailBtn: 'Download and open email',
-    kindleEmailNote: 'The EPUB is downloaded and your email app opens with the recipient filled in. Attach the file and send.',
+    kindleEmailNote: 'Attach the downloaded EPUB and send. Your email must be approved in Amazon’s Personal Document Settings.',
     kindleEmailBad: 'Type the address ending in @kindle.com.',
     sendPhoneTitle: 'Reading on a phone',
     sendPhone: 'Android: ReadEra, Moon+ Reader or Librera. iPhone: Apple Books.',
@@ -1028,6 +1040,7 @@ var I18N = {
     alertCorrupt: 'This PDF could not be opened. The file may be corrupted.',
     alertBadRange: 'Invalid page range: ',
   },
+    stripeMinErr: 'Monto entre US$ 3 y US$ 100, sin centavos.',
   es: {
     stripeTitle: 'Dona por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. Cada donación se convierte en páginas de OCR sin vencimiento. El PDF digital siempre es gratis.', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', apoioTrocaExt: '¿Fuera de Brasil? Dona en dólares por Stripe.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
     apoioFreeLabel: 'Páginas gratis de OCR este mes:', apoioFreeOf: 'de',
@@ -1067,7 +1080,7 @@ var I18N = {
     codeRenewed: 'Tu dirección personal cambió. Actualízala en KOReader.',
     resultNextText: 'Para convertir otro PDF, usa “Cambiar archivo”.',
     howTitle: 'Cómo funciona',
-    howIntro: 'Epubly detecta el tipo de PDF y elige cómo leerlo.',
+    howIntro: 'Epubly detecta el tipo de PDF y elige la mejor forma de leerlo.',
     howDigitalT: 'PDF con texto seleccionable', howDigital: 'El texto se extrae directo del archivo. Tarda segundos y es gratis.',
     howScanT: 'PDF escaneado o fotocopia', howScan: 'Las páginas pasan por OCR. Un libro entero tarda unos minutos.',
     howStructT: 'Capítulos, notas y citas', howStruct: 'Los títulos forman el índice, las notas al pie se separan del texto y las citas largas quedan sangradas.',
@@ -1077,7 +1090,7 @@ var I18N = {
     limit2: 'Un PDF con contraseña no se abre. Quita la protección antes.',
     limit3: 'Manuscritos y páginas muy borrosas producen errores de lectura.',
     aboutTitle: 'Hecho para la bibliografía que solo existe en PDF',
-    aboutP1: 'Epubly convierte PDF en EPUB, un formato cuyo texto se ajusta a la pantalla del e-reader y se puede subrayar y anotar.',
+    aboutP1: 'Para quien quiere leer PDF en un e-reader. Epubly convierte el archivo en EPUB, y el texto se ajusta a la pantalla y admite subrayados y notas.',
     aboutP2: 'Sin registro. Código abierto en <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     aboutP3: 'El PDF se abre en tu navegador. En los PDF escaneados, las imágenes de las páginas se envían al servicio de OCR y no se guardan. El EPUB solo va al servidor si activas el catálogo de KOReader, y se borra a las 24 horas.',
     costFigure: 'Gratis',
@@ -1092,12 +1105,12 @@ var I18N = {
     sendStep3: 'En dirección, pega la URL de abajo y guarda.',
     sendUrlLabel: 'Tu URL personal', sendCopy: 'Copiar', copiedShort: 'Copiado',
     sendPrivacy: 'La dirección funciona como contraseña: quien la tenga ve tus libros. Los EPUB quedan 24 horas en el catálogo.',
-    sendOtherTitle: 'Kindle y Kobo',
-    sendKindle: 'Kindle: envía el EPUB con <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.',
+    sendOtherTitle: 'Kindle',
+    sendKindle: 'Envíalo con <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a> o por correo a tu dirección @kindle.com:',
     sendKobo: 'Kobo: copia el archivo por USB. Para usar las funciones nativas de Kobo, conviértelo antes a KEPUB con <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a>.',
     sendKindleMail: 'Por correo: envía el EPUB a tu dirección @kindle.com. Tu correo debe estar autorizado en <strong>Amazon → Contenido y dispositivos → Preferencias → Documentos personales</strong>.',
     kindleEmailLabel: 'Tu dirección @kindle.com', kindleEmailBtn: 'Descargar y abrir el correo',
-    kindleEmailNote: 'El EPUB se descarga y tu app de correo se abre con el destinatario completado. Adjunta el archivo y envía.',
+    kindleEmailNote: 'Adjunta el EPUB descargado y envía. Tu correo debe estar aprobado en Documentos personales de Amazon.',
     kindleEmailBad: 'Escribe la dirección que termina en @kindle.com.',
     sendPhoneTitle: 'Leer en el celular',
     sendPhone: 'Android: ReadEra, Moon+ Reader o Librera. iPhone: Apple Books.',
@@ -8074,6 +8087,11 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
       out.textContent = (Number.isInteger(v) && v >= 10 && v <= 500) ? tr('apoioPagesN').replace('{n}', fmtN(paginasDe(v)))
         : (Number.isInteger(v) && v >= 5 && v < 10) ? tr('apoioNoPages') : '';
     }
+    var si = document.getElementById('stripeValor'), so = document.getElementById('stripeValorPg');
+    if (si && so) {
+      var u = Number(si.value);
+      so.textContent = (Number.isInteger(u) && u >= 3 && u <= 100) ? tr('apoioPagesN').replace('{n}', fmtN(Math.floor(u * _porDolar / 10) * 10)) : '';
+    }
   }
   window.pintaPacotesApoio = pintaPacotes;
   document.addEventListener('click', function (ev) {
@@ -8082,13 +8100,20 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     var u = ev.target && ev.target.closest && ev.target.closest('.apoio-packs [data-usd]');
     if (u) apoioCheckout(+u.getAttribute('data-usd'), 'stripe');
   });
-  document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'apoioValor') pintaPacotes(); });
+  document.addEventListener('input', function (ev) { if (ev.target && (ev.target.id === 'apoioValor' || ev.target.id === 'stripeValor')) pintaPacotes(); });
   document.addEventListener('submit', function (ev) {
     if (!ev.target || ev.target.id !== 'apoioOutro') return;
     ev.preventDefault();
     var v = Number(document.getElementById('apoioValor').value);
     if (!Number.isInteger(v) || v < 5 || v > 500) { msg(tr('apoioMinErr')); return; }
     apoioCheckout(v);
+  });
+  document.addEventListener('submit', function (ev) {
+    if (!ev.target || ev.target.id !== 'stripeOutro') return;
+    ev.preventDefault();
+    var v = Number(document.getElementById('stripeValor').value);
+    if (!Number.isInteger(v) || v < 3 || v > 100) { document.getElementById('stripeMsg').textContent = tr('stripeMinErr'); return; }
+    apoioCheckout(v, 'stripe');
   });
   // Volta do Mercado Pago: ?apoio=<pedido>. Pergunta ao Worker por até ~2 min.
   function checkReturn() {
@@ -8137,7 +8162,7 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     if (typeof d.stripePorDolar === 'number' && d.stripePorDolar > 0) _porDolar = d.stripePorDolar;
     if (typeof d.apoioPorReal === 'number' && d.apoioPorReal > 0) _porReal = d.apoioPorReal;
     var sb = document.getElementById('stripeBox');
-    function nota(el, key) { var p = document.createElement('p'); p.setAttribute('data-i18n', key); p.textContent = tr(key); p.style.fontWeight = '700'; el.appendChild(p); }
+    function nota(el, key) { var p = document.createElement('p'); p.className = 'apoio-teste'; p.setAttribute('data-i18n', key); p.textContent = tr(key); el.appendChild(p); }
     if (d.apoio === 'teste' && mpOk) nota(box, 'apoioTest');
     if (d.stripe === 'teste' && stOk && sb) nota(sb, 'stripeTest');
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -8305,21 +8330,17 @@ document.addEventListener('DOMContentLoaded', function() {
     <p class="m-note" id="opdsOffNote" style="display:none" data-i18n="opdsOff">O catálogo está desligado. Marque “Guardar no meu catálogo do KOReader” antes de converter.</p>
     <p class="m-note" id="codeRenewedNote" style="display:none" data-i18n="codeRenewed">Seu endereço pessoal mudou. Atualize-o no KOReader.</p>
 
-    <h3 data-i18n="sendOtherTitle">Kindle e Kobo</h3>
-    <ul class="other-readers">
-      <li data-i18n="sendKindle">Kindle: envie o EPUB pelo <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a>.</li>
-      <li data-i18n="sendKobo">Kobo: copie o arquivo pelo cabo USB. Para usar os recursos nativos do Kobo, converta antes para KEPUB com o <a href="https://pgaskin.net/kepubify/" target="_blank" rel="noopener">kepubify</a>.</li>
-      <li data-i18n="sendKindleMail">Por e-mail: envie o EPUB para o seu endereço @kindle.com. Seu e-mail precisa estar autorizado em <strong>Amazon → Conteúdo e dispositivos → Preferências → Documentos pessoais</strong>.</li>
-    </ul>
+    <!-- ANTES: Kindle, Kobo e e-mail em lista, e uma seção sobre ler no celular. AGORA (pedido do Pedro):
+         só o Kindle, em uma linha, com o campo de e-mail. -->
+    <h3 data-i18n="sendOtherTitle">Kindle</h3>
+    <p class="m-note" data-i18n="sendKindle">Envie pelo <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">Send to Kindle</a> ou por e-mail para o seu endereço @kindle.com:</p>
     <label class="field-label" for="kindleEmail" data-i18n="kindleEmailLabel">Seu endereço @kindle.com</label>
     <div class="copy-field">
       <input id="kindleEmail" type="email" autocomplete="off" spellcheck="false" placeholder="nome_123@kindle.com">
       <button type="button" id="kindleEmailBtn" class="btn btn-line"><span data-i18n="kindleEmailBtn">Baixar e abrir o e-mail</span></button>
     </div>
-    <p class="m-note" id="kindleEmailNote" data-i18n="kindleEmailNote">O EPUB é baixado e o app de e-mail abre com o destinatário preenchido. Anexe o arquivo e envie.</p>
+    <p class="m-note" id="kindleEmailNote" data-i18n="kindleEmailNote">Anexe o EPUB baixado e envie. Seu e-mail precisa estar aprovado na Amazon, em Documentos pessoais.</p>
 
-    <h3 data-i18n="sendPhoneTitle">Ler no celular</h3>
-    <p class="m-note" data-i18n="sendPhone">Android: ReadEra, Moon+ Reader ou Librera. iPhone: Apple Books.</p>
   </div>
 </div>
 
@@ -8344,9 +8365,8 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
       <form class="apoio-outro" id="apoioOutro" novalidate>
         <label for="apoioValor" data-i18n="apoioOther">Outro valor</label>
-        <span class="apoio-rs">R$ <input type="number" id="apoioValor" min="5" max="500" step="1" inputmode="numeric" placeholder="5"></span>
+        <div class="apoio-campo"><span class="apoio-moeda">R$</span><input type="number" id="apoioValor" min="5" max="500" step="1" inputmode="numeric" placeholder="5"><button type="submit" data-i18n="apoioGive">Doar</button></div>
         <span class="apoio-pg" id="apoioValorPg"></span>
-        <button type="submit" data-i18n="apoioGive">Doar</button>
       </form>
       <p id="apoioMsg" role="status" aria-live="polite"></p>
     </div>
@@ -8361,6 +8381,12 @@ document.addEventListener('DOMContentLoaded', function() {
         <button type="button" data-usd="5"><b>US$ 5</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
         <button type="button" data-usd="10"><b>US$ 10</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
       </div>
+      <!-- ANTES: só os três botões. AGORA: valor livre de US$ 3 a 100 (o Worker já aceita). -->
+      <form class="apoio-outro" id="stripeOutro" novalidate>
+        <label for="stripeValor" data-i18n="apoioOther">Outro valor</label>
+        <div class="apoio-campo"><span class="apoio-moeda">US$</span><input type="number" id="stripeValor" min="3" max="100" step="1" inputmode="numeric" placeholder="3"><button type="submit" data-i18n="apoioGive">Doar</button></div>
+        <span class="apoio-pg" id="stripeValorPg"></span>
+      </form>
       <p id="stripeMsg" role="status" aria-live="polite"></p>
     </div>
     <!-- ANTES: as duas caixas apareciam juntas e o saldo ficava dentro da do Mercado Pago.
@@ -8372,8 +8398,7 @@ document.addEventListener('DOMContentLoaded', function() {
       <details class="apoio-usar" id="apoioUsar">
         <summary data-i18n="apoioUseSummary">Tem um código de outro aparelho?</summary>
         <form id="apoioUsarForm" novalidate>
-          <input type="text" id="apoioUsarCode" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: mt33n26puixn" aria-label="Código">
-          <button type="submit" data-i18n="apoioUseBtn">Usar</button>
+          <div class="apoio-campo"><input type="text" id="apoioUsarCode" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex.: mt33n26puixn" aria-label="Código"><button type="submit" data-i18n="apoioUseBtn">Usar</button></div>
         </form>
         <p id="apoioUsarMsg" role="status" aria-live="polite"></p>
       </details>
