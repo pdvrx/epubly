@@ -71,7 +71,7 @@ A integração mais prática para quem usa KOReader (inclusive em Kindle com jai
 O Epubly é gratuito, mas cada conversão tem um custo real de processamento de IA.
 
 - 🇧🇷 **Mercado Pago** (Pix ou cartão) — no site, clique em *Apoiar*. A partir de R$ 10 a doação vira páginas de PDF escaneado
-- 🌍 **Ko-fi** — [ko-fi.com/epubly](https://ko-fi.com/epubly) · PayPal e cartão internacional
+- 🌍 **Stripe** (fora do Brasil) — no site, clique em *Apoiar*. Cartão internacional, Apple Pay e Google Pay, em dólar
 
 ---
 

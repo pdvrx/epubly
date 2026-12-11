@@ -496,9 +496,9 @@ main:not(.has-file) .book-head { display: none; }
 #apoioSaldo b { color: var(--ink); }
 #apoioSaldo code { font-weight: 700; color: var(--ink); letter-spacing: .04em; }
 .apoio-or { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.apoio-ext .kofi-link { margin-top: 12px; }
+#stripeMsg { margin-top: 12px; font-size: .875rem; font-weight: 700; color: var(--ink); }
+#stripeMsg:empty { display: none; }
 .pay-panel .hint { margin-top: 10px; font-size: .8125rem; color: var(--ink-3); }
-.kofi-link svg { width: 18px; height: 18px; }
 
 /* aviso de cookies: o estilo inline lê --paper, --ink e --rule */
 #consentBar { border: 2px solid var(--ink) !important; border-radius: 8px !important; box-shadow: 0 20px 40px -20px rgba(0,0,0,.7) !important; }
@@ -828,10 +828,11 @@ async function workerFetch(url, init) {
 // Textos da interface. Voz: direta, sem marketing, falando com quem estuda e pesquisa.
 // Chaves usadas pelo JavaScript (T.xxx): building, converting, copiedShort, done, epubReady,
 // extracting, forceOCRLog, imageOnlyConfirm, noTextConfirm, ocrMode*, of, pages,
-// pagesSelected, readingBatch, words, sendCopy, donateCopyPix, alert*, pagesShort,
+// pagesSelected, readingBatch, words, sendCopy, alert*, pagesShort,
 // failedPages, doublePage, *Ph, eink*. O resto vem de data-i18n no HTML.
 var I18N = {
   pt: {
+    stripeIntro: 'Doe com cartão internacional, Apple Pay ou Google Pay, pelo Stripe. As páginas funcionam do mesmo jeito.',
     apoioFreeLabel: 'Páginas grátis de PDF escaneado este mês:', apoioFreeOf: 'de',
     apoioNewTab: 'O pagamento abriu em outra guia. Quando ele for confirmado, esta janela mostra o seu saldo.',
     apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. A partir de R$ 10, a doação também vira páginas de PDF escaneado, que não vencem: um terço paga a leitura dessas páginas e o resto mantém o Epubly no ar para todo mundo. PDF com texto é sempre grátis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'A doação vai de R$ 5 a R$ 500, em reais inteiros. A partir de R$ 10 ela vira páginas.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Obrigado! Sua doação foi confirmada.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não deu para abrir o pagamento agora. Tente de novo em instantes.', apoioWait: 'Confirmando seu apoio com o Mercado Pago…', apoioOk: 'Pronto! Seu apoio entrou: +{n} páginas.', apoioPending: 'O pagamento ainda não foi confirmado. Pix costuma entrar em instantes; esta janela atualiza sozinha.', apoioFail: 'O pagamento não foi aprovado e nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
@@ -906,13 +907,8 @@ var I18N = {
     shareBtn: 'Abrir no app de leitura',
     donateTitle: 'Apoiar o Epubly',
     donateIntro: 'O site é gratuito e mantido por uma pessoa. O que custa é o OCR dos PDFs escaneados: cerca de R$ 1 por livro de 150 páginas. Qualquer valor ajuda a manter isso aberto para quem não pode pagar.',
-    donatePix: 'PIX', donateKofi: 'Cartão ou PayPal',
-    donateScan: 'Aponte a câmera do app do banco para o código.',
-    donateCopyPix: 'Copiar chave PIX', donateCopied: 'Chave copiada. Cole no app do banco.',
-    donateKofiBtn: 'Doar pelo Ko-fi', donateKofiSub: 'Aceita cartão internacional e PayPal.',
-    costThisBook: 'Este EPUB custou ~{c} de IA para o Epubly ({n} páginas lidas por OCR). Se ele foi útil, ajude a manter o OCR gratuito para quem não pode pagar.', costDonate: 'Apoiar o Epubly',
-    donateMonthly: 'Quer ajudar todo mês? Agende um PIX recorrente no app do seu banco com esta chave, ou vire apoiador mensal no Ko-fi (aba “Cartão ou PayPal”).',
-    cacheReused: '{n} página(s) reaproveitada(s) do cache deste navegador, sem custo', ocrTime: 'OCR em {t}', etaLeft: 'faltam ~{t}', closeLabel: 'Fechar', figMissing: 'Figura {n}: imagem não extraída',
+                    costThisBook: 'Este EPUB custou ~{c} de IA para o Epubly ({n} páginas lidas por OCR). Se ele foi útil, ajude a manter o OCR gratuito para quem não pode pagar.', costDonate: 'Apoiar o Epubly',
+        cacheReused: '{n} página(s) reaproveitada(s) do cache deste navegador, sem custo', ocrTime: 'OCR em {t}', etaLeft: 'faltam ~{t}', closeLabel: 'Fechar', figMissing: 'Figura {n}: imagem não extraída',
     einkSample: 'É assim que o texto aparece numa tela e-ink. Escolha um PDF para ver a sua página.',
     einkFile: 'Página 1 do seu PDF numa tela e-ink. No EPUB, o texto se reorganiza para caber na tela.',
     // usados pelo JavaScript durante a conversão
@@ -930,6 +926,7 @@ var I18N = {
     alertBadRange: 'Intervalo de páginas inválido: ',
   },
   en: {
+    stripeIntro: 'Donate with an international card, Apple Pay or Google Pay, through Stripe. The pages work the same way.',
     apoioFreeLabel: 'Free scanned-PDF pages left this month:', apoioFreeOf: 'of',
     apoioNewTab: 'The payment opened in another tab. Once it is confirmed, this window shows your balance.',
     apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. From R$ 10, the donation also becomes scanned-PDF pages that never expire: a third pays for reading those pages and the rest keeps Epubly running for everyone. PDFs with text are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Donations go from R$ 5 to R$ 500, in whole reais. From R$ 10 they become pages.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Thank you! Your donation is confirmed.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment right now. Try again shortly.', apoioWait: 'Confirming your contribution with Mercado Pago…', apoioOk: 'Done! Your contribution is in: +{n} pages.', apoioPending: 'The payment is not confirmed yet. Pix usually lands within moments; this window updates by itself.', apoioFail: 'The payment was not approved and nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
@@ -1004,13 +1001,8 @@ var I18N = {
     shareBtn: 'Open in reading app',
     donateTitle: 'Support Epubly',
     donateIntro: 'The site is free and run by one person. What costs money is OCR for scanned PDFs: about US$ 0.15 per 150-page book. Any amount helps keep it open for people who cannot pay.',
-    donatePix: 'PIX (Brazil)', donateKofi: 'Card or PayPal',
-    donateScan: 'Point your banking app camera at the code.',
-    donateCopyPix: 'Copy PIX key', donateCopied: 'Key copied. Paste it in your banking app.',
-    donateKofiBtn: 'Donate on Ko-fi', donateKofiSub: 'Takes international cards and PayPal.',
-    costThisBook: 'This EPUB cost Epubly ~{c} in AI ({n} pages read by OCR). If it helped, support keeping OCR free for people who cannot pay.', costDonate: 'Support Epubly',
-    donateMonthly: 'Want to help every month? Become a monthly supporter on Ko-fi (“Card or PayPal” tab), or schedule a recurring PIX in your Brazilian banking app.',
-    cacheReused: '{n} page(s) reused from this browser\'s cache, at no cost', ocrTime: 'OCR in {t}', etaLeft: '~{t} left', closeLabel: 'Close', figMissing: 'Figure {n}: image not extracted',
+                    costThisBook: 'This EPUB cost Epubly ~{c} in AI ({n} pages read by OCR). If it helped, support keeping OCR free for people who cannot pay.', costDonate: 'Support Epubly',
+        cacheReused: '{n} page(s) reused from this browser\'s cache, at no cost', ocrTime: 'OCR in {t}', etaLeft: '~{t} left', closeLabel: 'Close', figMissing: 'Figure {n}: image not extracted',
     einkSample: 'This is how text looks on an e-ink screen. Choose a PDF to see your own page.',
     einkFile: 'Page 1 of your PDF on an e-ink screen. In the EPUB, the text reflows to fit the screen.',
     converting: 'Converting', building: 'Building the EPUB…', done: 'Done.', epubReady: 'EPUB ready',
@@ -1027,6 +1019,7 @@ var I18N = {
     alertBadRange: 'Invalid page range: ',
   },
   es: {
+    stripeIntro: 'Dona con tarjeta internacional, Apple Pay o Google Pay, por Stripe. Las páginas funcionan igual.',
     apoioFreeLabel: 'Páginas gratis de PDF escaneado este mes:', apoioFreeOf: 'de',
     apoioNewTab: 'El pago se abrió en otra pestaña. Cuando se confirme, esta ventana mostrará tu saldo.',
     apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Desde R$ 10, la donación también se convierte en páginas de PDF escaneado que no vencen: un tercio paga la lectura de esas páginas y el resto mantiene Epubly en línea para todos. Los PDF con texto siempre son gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'La donación va de R$ 5 a R$ 500, en reales enteros. Desde R$ 10 se convierte en páginas.', apoioNoPages: 'solo donación, por Pix', apoioThanks: '¡Gracias! Tu donación fue confirmada.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago ahora. Inténtalo de nuevo en un momento.', apoioWait: 'Confirmando tu apoyo con Mercado Pago…', apoioOk: '¡Listo! Tu apoyo entró: +{n} páginas.', apoioPending: 'El pago aún no está confirmado. Pix suele entrar en instantes; esta ventana se actualiza sola.', apoioFail: 'El pago no fue aprobado y no se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
@@ -1101,13 +1094,8 @@ var I18N = {
     shareBtn: 'Abrir en la app de lectura',
     donateTitle: 'Apoyar Epubly',
     donateIntro: 'El sitio es gratis y lo mantiene una persona. Lo que cuesta es el OCR de los PDF escaneados: unos US$ 0,15 por libro de 150 páginas. Cualquier monto ayuda a mantenerlo abierto para quien no puede pagar.',
-    donatePix: 'PIX (Brasil)', donateKofi: 'Tarjeta o PayPal',
-    donateScan: 'Apunta la cámara de la app del banco al código.',
-    donateCopyPix: 'Copiar clave PIX', donateCopied: 'Clave copiada. Pégala en la app del banco.',
-    donateKofiBtn: 'Donar en Ko-fi', donateKofiSub: 'Acepta tarjetas internacionales y PayPal.',
-    costThisBook: 'Este EPUB le costó a Epubly ~{c} de IA ({n} páginas leídas por OCR). Si te sirvió, ayuda a mantener el OCR gratuito para quien no puede pagar.', costDonate: 'Apoyar a Epubly',
-    donateMonthly: '¿Quieres ayudar cada mes? Hazte apoyador mensual en Ko-fi (pestaña “Tarjeta o PayPal”) o programa un PIX recurrente en tu banco brasileño.',
-    cacheReused: '{n} página(s) reutilizada(s) de la caché de este navegador, sin costo', ocrTime: 'OCR en {t}', etaLeft: 'faltan ~{t}', closeLabel: 'Cerrar', figMissing: 'Figura {n}: imagen no extraída',
+                    costThisBook: 'Este EPUB le costó a Epubly ~{c} de IA ({n} páginas leídas por OCR). Si te sirvió, ayuda a mantener el OCR gratuito para quien no puede pagar.', costDonate: 'Apoyar a Epubly',
+        cacheReused: '{n} página(s) reutilizada(s) de la caché de este navegador, sin costo', ocrTime: 'OCR en {t}', etaLeft: 'faltan ~{t}', closeLabel: 'Cerrar', figMissing: 'Figura {n}: imagen no extraída',
     einkSample: 'Así se ve el texto en una pantalla e-ink. Elige un PDF para ver tu página.',
     einkFile: 'Página 1 de tu PDF en una pantalla e-ink. En el EPUB, el texto se reacomoda a la pantalla.',
     converting: 'Convirtiendo', building: 'Armando el EPUB…', done: 'Listo.', epubReady: 'EPUB listo',
@@ -7971,7 +7959,11 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
 // neste navegador (epubly_credit) e aparece na janela para ser usado em outro aparelho.
 (function () {
   function tr(k) { return (typeof T !== 'undefined' && T[k] !== undefined) ? T[k] : (I18N.pt[k] || k); }
-  function msg(t) { var m = document.getElementById('apoioMsg'); if (m) m.textContent = t || ''; }
+  // A mensagem aparece no quadro de quem está pagando: Mercado Pago (apoioMsg) ou Stripe (stripeMsg).
+  function msg(t) {
+    var prov = ''; try { prov = localStorage.getItem('epubly_apoio_prov') || ''; } catch (e) {}
+    var m = document.getElementById(prov === 'stripe' ? 'stripeMsg' : 'apoioMsg'); if (m) m.textContent = t || '';
+  }
   function credit() { try { return localStorage.getItem('epubly_credit') || ''; } catch (e) { return ''; } }
   function showSaldo(n) {
     var c = credit(), box = document.getElementById('apoioSaldo');
@@ -8004,9 +7996,11 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
   // ANTES: os botões eram ligados aqui, mas este script roda antes de a janela de apoio existir
   // no HTML, e o clique não fazia nada. AGORA: um ouvinte só no documento (delegação).
   // ANTES: {pack} p5/p10/p25. AGORA: o valor em reais (R$ 10 a 500); as páginas vêm do Worker.
-  function apoioCheckout(amount) {
+  function apoioCheckout(amount, provider) {
+    var stripe = provider === 'stripe';
     (function () {
       var btns = document.querySelectorAll('.apoio-packs button, .apoio-outro button');
+      try { localStorage.setItem('epubly_apoio_prov', stripe ? 'stripe' : 'mp'); } catch (e) {}
       btns.forEach(function (x) { x.disabled = true; });
       // ANTES: o pagamento substituía o Epubly na mesma guia. AGORA (pedido do Pedro): abre em
       // outra guia. Ela é aberta já no clique (senão o bloqueador de pop-up barra, porque o link
@@ -8014,8 +8008,8 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
       var tab = null;
       try { tab = window.open('', '_blank'); if (tab) tab.opener = null; } catch (e) { tab = null; }
       msg(tr('apoioOpening'));
-      track('apoio_checkout', { value: amount, currency: 'BRL' });
-      fetch(WORKER_BASE + '/apoio/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      track('apoio_checkout', { value: amount, currency: stripe ? 'USD' : 'BRL' });
+      fetch(WORKER_BASE + (stripe ? '/apoio/stripe/checkout' : '/apoio/checkout'), { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount: amount, credit: credit() || undefined }) })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (x) {
@@ -8033,13 +8027,14 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
         .catch(function () { if (tab && !tab.closed) tab.close(); msg(tr('apoioErr')); btns.forEach(function (x) { x.disabled = false; }); });
     })();
   }
-  // Páginas por real: o Worker informa no /ping; até lá, a mesma conta com os valores padrão.
-  var _porReal = 57.58;
+  // Páginas por real (e por dólar, no Stripe): o Worker informa no /ping; até lá, a mesma conta
+  // com os valores padrão.
+  var _porReal = 57.58, _porDolar = 306.67;
   function paginasDe(v) { return Math.floor(v * _porReal / 10) * 10; }
   function fmtN(n) { return Number(n).toLocaleString(typeof siteLang === 'string' && siteLang !== 'pt' ? siteLang : 'pt-BR'); }
   function pintaPacotes() {
-    document.querySelectorAll('.apoio-packs [data-amount]').forEach(function (b) {
-      var n = paginasDe(+b.getAttribute('data-amount'));
+    document.querySelectorAll('.apoio-packs [data-amount], .apoio-packs [data-usd]').forEach(function (b) {
+      var n = b.hasAttribute('data-usd') ? Math.floor(+b.getAttribute('data-usd') * _porDolar / 10) * 10 : paginasDe(+b.getAttribute('data-amount'));
       b.querySelector('.apoio-pg').textContent = tr('apoioPagesN').replace('{n}', fmtN(n));
       b.querySelector('.apoio-bk').textContent = tr('apoioBooksN').replace('{n}', Math.floor(n / 150));
     });
@@ -8054,6 +8049,8 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('.apoio-packs [data-amount]');
     if (b) apoioCheckout(+b.getAttribute('data-amount'));
+    var u = ev.target && ev.target.closest && ev.target.closest('.apoio-packs [data-usd]');
+    if (u) apoioCheckout(+u.getAttribute('data-usd'), 'stripe');
   });
   document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'apoioValor') pintaPacotes(); });
   document.addEventListener('submit', function (ev) {
@@ -8095,6 +8092,11 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     // neste navegador); visitantes comuns não veem um pagamento de mentira.
     if (/[?&]apoioteste\b/.test(location.search)) { try { localStorage.setItem('epubly_apoio_teste', '1'); } catch (e) {} }
     var tester = false; try { tester = localStorage.getItem('epubly_apoio_teste') === '1'; } catch (e) {}
+    // Stripe (fora do Brasil): mesma regra de visibilidade do Mercado Pago.
+    var sb = document.getElementById('stripeBox');
+    if (sb) sb.style.display = (d.stripe === 'producao' || (d.stripe === 'teste' && tester)) ? '' : 'none';
+    if (typeof d.stripePorDolar === 'number' && d.stripePorDolar > 0) _porDolar = d.stripePorDolar;
+    pintaPacotes();
     if (!d.apoio || d.apoio === 'bloqueado' || (d.apoio === 'teste' && !tester)) { box.style.display = 'none'; return; }
     box.style.display = '';
     if (typeof d.apoioPorReal === 'number' && d.apoioPorReal > 0) _porReal = d.apoioPorReal;
@@ -8296,15 +8298,18 @@ document.addEventListener('DOMContentLoaded', function() {
       <p id="apoioFree" style="display:none;"><span data-i18n="apoioFreeLabel">Páginas grátis de PDF escaneado este mês:</span> <b id="apoioFreeN">100</b> <span data-i18n="apoioFreeOf">de</span> <b id="apoioFreeT">100</b></p>
       <p id="apoioSaldo" style="display:none;"><span data-i18n="apoioBalance">Seu saldo:</span> <b id="apoioSaldoN">0</b> <span data-i18n="apoioPages">páginas</span>. <span data-i18n="apoioCodeLabel">Código para usar em outro aparelho:</span> <code id="apoioCode"></code></p>
     </div>
-    <!-- ANTES: abas PIX (chave pessoal do Pedro, QR) e Ko-fi. AGORA (pedido do Pedro): no Brasil,
-         toda doação passa pelo Mercado Pago (acima); o Ko-fi fica só para quem está fora. -->
-    <div class="apoio-ext">
-      <p class="apoio-or" data-i18n="apoioAbroad">De fora do Brasil?</p>
-      <a class="btn btn-pen kofi-link" href="https://ko-fi.com/epubly" target="_blank" rel="noopener" onclick="track('kofi_clicked')">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.881 8.948c-.773-4.085-4.859-4.593-4.859-4.593H.723c-.604 0-.679.798-.679.798s-.082 7.324-.022 11.822c.164 2.424 2.586 2.672 2.586 2.672s8.267-.023 11.966-.049c2.438-.426 2.683-2.566 2.658-3.734 4.352.24 7.422-2.831 6.649-6.916zm-11.062 3.511c-1.246 1.453-4.011 3.976-4.011 3.976s-.121.119-.31.023c-.076-.034-.099-.077-.099-.077-.678-.772-3.517-3.36-3.76-3.702-.268-.368-.267-.826-.267-1.156l.005-1.207c0-.382.356-.38.356-.38h6.297c.356 0 .325.381.325.381l.002 1.188c-.016.479-.278.979-.538.974zm7.085.914c-.547.093-1.026.03-1.026.03V5.765c.978.112 1.814.767 1.967 1.857.12.677-.074 1.332-.353 1.306z"/></svg>
-        <span data-i18n="donateKofiBtn">Doar pelo Ko-fi</span>
-      </a>
-      <p class="hint" data-i18n="donateKofiSub">Aceita cartão internacional e PayPal.</p>
+    <!-- ANTES: abas PIX (chave pessoal do Pedro, QR) e Ko-fi. AGORA: no Brasil, Mercado Pago (acima);
+         fora do Brasil, Stripe em dólar, com as mesmas páginas pelo triplo do custo (ver stripeApoio
+         no worker.js). O saldo é o mesmo código nos dois. -->
+    <div class="apoio apoio-ext" id="stripeBox" style="display:none;">
+      <h3 data-i18n="apoioAbroad">De fora do Brasil?</h3>
+      <p data-i18n="stripeIntro">Doe com cartão internacional, Apple Pay ou Google Pay, pelo Stripe. As páginas funcionam do mesmo jeito.</p>
+      <div class="apoio-packs">
+        <button type="button" data-usd="3"><b>US$ 3</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
+        <button type="button" data-usd="5"><b>US$ 5</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
+        <button type="button" data-usd="10"><b>US$ 10</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
+      </div>
+      <p id="stripeMsg" role="status" aria-live="polite"></p>
     </div>
   </div>
 </div>
