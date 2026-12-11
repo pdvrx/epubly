@@ -1,80 +1,36 @@
-[README.md](https://github.com/user-attachments/files/26327353/README.md)
 # Epubly
 
-**Converta PDFs escaneados em EPUBs limpos, direto no navegador — sem instalar nada, sem criar conta.**
+Converte PDF em EPUB no navegador, para ler no Kindle, Kobo ou KOReader. Funciona com PDF digital e escaneado. Gratuito e sem cadastro.
 
-Envie um PDF escaneado — torto, manchado, antigo, em página dupla. A IA extrai o texto, reconhece tabelas e identifica figuras, entregando tudo limpo para o seu e-reader.
+**[pdvrx.github.io/epubly](https://pdvrx.github.io/epubly/)**
 
-![OCR](https://img.shields.io/badge/OCR-Qwen2.5--VL-blueviolet?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square) [![Ko-fi](https://img.shields.io/badge/Apoie-Ko--fi-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/epubly)
+## Como usar
 
-**→ [epubly.github.io](https://pdvrx.github.io/epubly/)**
+1. Escolha o PDF.
+2. Confira título, autor e páginas.
+3. Clique em **Converter para EPUB**.
+4. Baixe o arquivo ou envie ao e-reader.
 
----
+## O que ele faz
 
-## Como funciona
+- PDF digital: o texto é extraído direto do arquivo, em segundos e sem custo.
+- PDF escaneado: as páginas passam por OCR. 150 páginas grátis por mês; acima disso, as páginas vêm de doações.
+- Títulos viram sumário, notas de rodapé são separadas do texto e citações longas ficam recuadas.
+- Artigos em duas colunas são lidos na ordem certa e páginas duplas são separadas.
+- Gera EPUB 3.
 
-1. Arraste ou selecione um PDF escaneado
-2. Ajuste título, autor, idioma e intervalo de páginas
-3. Clique em **Converter para EPUB**
-4. Baixe o `.epub` ou acesse direto no KOReader via catálogo OPDS pessoal
+## KOReader
 
-O processamento acontece no seu navegador. As imagens das páginas vão direto para a API de IA — nenhum arquivo passa por servidores do Epubly.
+No site, abra **No e-reader** e copie a sua URL pessoal. No KOReader, adicione-a em **Pesquisar → Catálogo OPDS**. Se você ativar o catálogo antes de converter, cada EPUB aparece no aparelho por 24 horas, sem cabo.
 
----
+## Privacidade
 
-## Funcionalidades
+O PDF é aberto no navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas. O EPUB só vai ao servidor se você ativar o catálogo do KOReader, e é apagado em 24 horas.
 
-**Conversão**
-- **OCR via Qwen2.5-VL** — modelo de visão de última geração; lê texto de páginas tortas, manchadas ou de baixa qualidade
-- **PDFs digitais** — detecta automaticamente se o PDF já tem texto selecionável e extrai sem OCR, de graça e instantâneo
-- **Separação de páginas duplas** — detecta spreads, encontra o gutter da encadernação e divide com precisão
-- **Negrito e itálico preservados** — tanto em PDFs digitais quanto no OCR
-- **Seleção de páginas** — converta só o intervalo que quiser (`1-5`, `1,3,7`, `1-5,8,12`)
-- **Reconhecimento de tabelas** — converte tabelas em HTML `<table>` válido no EPUB
-- **Reconhecimento de figuras** — detecta ilustrações e as embute como imagem
-- **Correção de hifenização** — une palavras quebradas no fim de linha
-- **Limpeza automática** — remove cabeçalhos e rodapés repetidos, números de página inline
-- **Notas de rodapé** — detectadas e colocadas no final de cada página
-- **OCR paralelo** — 3 lotes simultâneos, ~3× mais rápido que serial
+## Apoio
 
-**EPUB gerado**
-- **EPUB 2.0 válido** — compatível com Kindle, Kobo, Apple Books, KOReader
-- **Sumário (TOC)** com detecção automática de capítulos e número de página
-- **Capa** gerada a partir da primeira página do PDF
-
-**Envio para e-reader**
-- **Catálogo OPDS pessoal** — após cada conversão o livro fica disponível por 24h no seu catálogo privado; configure uma vez no KOReader e esqueça
-- Código pessoal de 6 caracteres garante que você veja apenas seus livros
-
-**Interface**
-- Internacionalização em português, inglês e espanhol
-- Contador público de livros convertidos
-- Tema escuro, responsivo, sem anúncios
-
-**Infraestrutura**
-- Chave de API protegida via Cloudflare Worker — nunca exposta no cliente
-- Armazenamento temporário de EPUBs via Cloudflare KV (24h, até 15MB por livro)
-
----
-
-## KOReader + OPDS — envio sem fio
-
-A integração mais prática para quem usa KOReader (inclusive em Kindle com jailbreak):
-
-1. Clique em **KOReader** no header do site
-2. Copie sua URL pessoal (ex: `https://.../opds?code=Ab3kX9`)
-3. No KOReader: **Busca de livros → Catálogos OPDS → +** → cole a URL
-4. Pronto. Cada conversão aparece automaticamente no catálogo, sem cabo, sem app extra
-
-## Apoie o projeto
-
-O Epubly é gratuito, mas cada conversão tem um custo real de processamento de IA.
-
-- 🇧🇷 **Mercado Pago** (Pix ou cartão) — no site, clique em *Apoiar*. A partir de R$ 10 a doação vira páginas de PDF escaneado
-- 🌍 **Stripe** (fora do Brasil) — no site, clique em *Apoiar*. Cartão internacional, Apple Pay e Google Pay, em dólar
-
----
+O Epubly é mantido por uma pessoa. As doações pagam o OCR e a manutenção do site: pelo Mercado Pago (Pix ou cartão), no Brasil, e pelo Stripe, no exterior. Clique em **Apoiar** no site.
 
 ## Licença
 
-MIT — use, modifique e distribua livremente.
+MIT.
