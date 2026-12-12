@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pdvrx.github.io/epubly/sitemap.xml
+Sitemap: https://epubly.app/sitemap.xml
