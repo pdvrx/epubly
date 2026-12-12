@@ -1901,7 +1901,9 @@ $('processBtn').addEventListener('click', async function () {
     $('resultSection').style.display = 'flex';
     // Ideia 12: citação ABNT + .ris (Zotero/Mendeley) com os dados lidos do próprio livro
     var _rcBox = document.getElementById('resultCite');
-    if (_rcBox && epubBlob && epubBlob.cite && epubBlob.cite.author && !/^desconhecid/i.test(epubBlob.cite.author)) {
+    // ANTES: o cartão do resultado mostrava a referência ABNT e o .ris. AGORA (pedido do Pedro,
+    // 12/12/2026): a opção "Como citar" saiu do site e do EPUB.
+    if (false && _rcBox && epubBlob && epubBlob.cite && epubBlob.cite.author && !/^desconhecid/i.test(epubBlob.cite.author)) {
       var _cit = abntCitation(epubBlob.cite);
       document.getElementById('resultCiteText').innerHTML = _cit.html;
       _rcBox.style.display = '';
@@ -9277,7 +9279,9 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   var _isbnC = findIsbn(valid), _doiC = findDoi(valid);
   var _cite = { title: title, author: author, publisher: _bm.publisher || '', date: _bm.date || '', city: _bm.city || '',
                 translator: _bm.translator || '', isbn: _isbnC || '', doi: _doiC || '', lang: lang };
-  var _hasCite = !!((author && !/^desconhecid/i.test(author)) || _isbnC || _doiC);
+  // ANTES: com autor, ISBN ou DOI o EPUB ganhava a página "Como citar (ABNT)". AGORA (pedido do
+  // Pedro, 12/12/2026): a página saiu. epubBlob.cite continua sendo calculado, mas não é mostrado.
+  var _hasCite = false && !!((author && !/^desconhecid/i.test(author)) || _isbnC || _doiC);
   if (_doiC) _extraMeta += '<dc:source>doi:' + esc(_doiC) + '</dc:source>';
   var files = {};
   files['mimetype'] = 'application/epub+zip';
