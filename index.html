@@ -468,6 +468,15 @@ main:not(.has-file) .book-head { display: none; }
 /* AGORA (13/12/2026, 2ª rodada: "muito espalhada, não cabe na tela"): as três partes ficam lado a
    lado em colunas, cada uma com o título em cima e a lista embaixo. O Manual inteiro cabe numa tela
    de computador; até 1100px o custo desce para uma linha própria; no celular, uma coluna só. */
+/* AGORA (13/12/2026, 3ª rodada: "não está centralizado, o respiro em cima é maior"): no fim da página
+   o Manual e o rodapé dividem a tela, e o Manual ficava com mais espaço em cima do que embaixo. No
+   computador a folha ocupa a altura da tela menos o rodapé (~88px) e centraliza o conteúdo nela, com
+   o mesmo respiro em cima e embaixo, qualquer que seja a altura da janela. Embaixo são 26px a menos
+   porque o rodapé já tem 26px de espaço antes do texto: o respiro igual é até o texto do rodapé. */
+@media (min-width: 761px) {
+  .manual { min-height: calc(100svh - 88px); display: flex; flex-direction: column; justify-content: center; padding: 64px 0 38px; }
+  .manual > .wrap { width: 100%; }
+}
 .m-head { padding-bottom: 44px; }
 .m-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr); gap: 40px 56px; align-items: start; }
 .m-row h3 { margin-bottom: 14px; }
