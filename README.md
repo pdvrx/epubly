@@ -1,92 +1,98 @@
 # Epubly
 
-Converte PDF em EPUB no navegador, para ler no Kindle, no Kobo, no KOReader ou no celular. Funciona com PDF digital e com PDF escaneado (xerox, scan, foto de livro). Gratuito, sem cadastro e de código aberto.
+O Epubly transforma PDF em EPUB no navegador, para ler no Kindle, no Kobo, no KOReader ou no celular. Funciona com PDF digital e com PDF escaneado: xerox, scan, foto de livro. É gratuito, não pede cadastro e o código é aberto.
 
 **[epubly.app](https://epubly.app)** · [Guias](https://epubly.app/guias/) · [English below](#in-english)
 
 ## O que ele faz
 
-- **PDF com texto selecionável:** o texto é lido no próprio navegador, em segundos e sem custo.
-- **PDF escaneado:** as páginas passam por OCR com um modelo de visão. Um livro inteiro leva alguns minutos.
-- **Estrutura de livro:** títulos viram sumário, notas de rodapé saem do meio do texto (a chamada no texto leva à nota), citações longas ficam recuadas.
-- **Leiautes difíceis:** artigos em duas colunas são lidos na ordem certa; livro fotografado aberto, com duas páginas por imagem, é separado em páginas.
-- **Saída:** EPUB 3, com checagem automática de qualidade antes do download.
-- **Envio ao e-reader:** catálogo OPDS pessoal para o KOReader (sem cabo, sem conta) e atalho para o e-mail @kindle.com.
-- **Para quem estuda:** citação ABNT gerada a partir do texto e arquivo .ris para o Zotero.
-- **Idiomas da interface:** português, inglês e espanhol, escolhidos pelo idioma do navegador.
+Se o PDF tem texto selecionável, o Epubly lê esse texto no próprio navegador, em segundos e sem custo. Se é escaneado, as páginas passam por OCR com um modelo de visão, e um livro inteiro leva alguns minutos.
+
+Nos dois casos ele tenta remontar o livro, e não só copiar as letras:
+
+- os títulos viram um sumário que funciona no e-reader;
+- as notas de rodapé saem do meio do texto, e a chamada leva até a nota;
+- citações longas ficam recuadas;
+- artigos em duas colunas são lidos na ordem certa;
+- livro fotografado aberto, com duas páginas na mesma imagem, é separado em páginas.
+
+O resultado é um EPUB 3, que passa por uma checagem automática antes do download. Dá para mandar o arquivo ao KOReader por um catálogo OPDS pessoal, sem cabo e sem conta, ou ao Kindle por e-mail. Quem estuda ainda ganha a referência ABNT do texto e um arquivo .ris para o Zotero. A interface está em português, inglês e espanhol, conforme o idioma do navegador.
 
 ## Como usar
 
 1. Abra [epubly.app](https://epubly.app) e solte o PDF na tela.
-2. Confira título, autor, idioma e páginas (vêm preenchidos a partir do arquivo).
+2. Confira título, autor, idioma e páginas. Eles já vêm preenchidos a partir do arquivo.
 3. Converta.
-4. Baixe o EPUB ou mande ao e-reader.
+4. Baixe o EPUB ou mande para o e-reader.
 
-Passo a passo para cada aparelho: [Kindle](https://epubly.app/pdf-no-kindle/), [Kobo](https://epubly.app/pdf-no-kobo/), [KOReader](https://epubly.app/koreader-opds/), [PDF escaneado](https://epubly.app/pdf-escaneado-para-epub/), [xerox e texto acadêmico](https://epubly.app/texto-academico-no-kindle/).
+Há um passo a passo para cada caso: [Kindle](https://epubly.app/pdf-no-kindle/), [Kobo](https://epubly.app/pdf-no-kobo/), [KOReader](https://epubly.app/koreader-opds/), [PDF escaneado](https://epubly.app/pdf-escaneado-para-epub/) e [xerox e texto acadêmico](https://epubly.app/texto-academico-no-kindle/).
 
 ## Quanto custa
 
-PDF digital é sempre gratuito. O OCR de PDF escaneado usa um modelo pago: cerca de R$ 1 por livro de 150 páginas. Cada navegador tem **150 páginas grátis por mês**; acima disso, as páginas vêm de doações. O site mostra o custo de cada conversão com OCR.
+PDF digital é sempre gratuito. O OCR do PDF escaneado usa um modelo pago e sai por volta de R$ 1 a cada 150 páginas. Cada navegador tem 150 páginas grátis por mês; acima disso, as páginas vêm de doações. Ao fim de cada conversão com OCR, o site mostra quanto ela custou.
 
 ## Privacidade
 
-O PDF é aberto no navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas. O EPUB só vai ao servidor se você ativar o catálogo do KOReader, e é apagado em 24 horas. Não há cadastro.
+O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, as imagens das páginas vão para o serviço de OCR, que não as guarda. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas. Não existe cadastro.
 
 ## O que ainda não sai bem
 
-- Tabelas e fórmulas entram como imagem.
-- Manuscritos e páginas muito borradas geram erros de leitura.
-- PDF protegido por senha não abre.
+Tabelas e fórmulas entram como imagem. Manuscritos e páginas muito borradas saem com erros. PDF protegido por senha não abre.
 
-Encontrou um PDF que converte mal? [Abra uma issue](https://github.com/pdvrx/epubly/issues) descrevendo o problema (sem anexar material protegido por direitos autorais).
+Se algum PDF converter mal, [abra uma issue](https://github.com/pdvrx/epubly/issues) contando o que deu errado. Só não anexe material protegido por direitos autorais.
 
-## Como funciona
+## Como funciona por dentro
 
-Todo o site é um único `index.html`, sem etapa de build.
+O site inteiro é um único `index.html`, sem etapa de build.
 
-- **Caminho digital:** [pdf.js](https://mozilla.github.io/pdf.js/) extrai as letras com posição; o Epubly as agrupa em linhas e as linhas em blocos (título, parágrafo, nota, citação), decide a ordem de leitura e monta o sumário.
-- **Caminho de OCR:** as páginas são renderizadas em imagem e enviadas em lotes a um modelo de visão (Qwen3-VL, pela OpenRouter). O texto de cada página lida fica em cache no navegador (IndexedDB), então reconverter o mesmo PDF não gasta de novo.
-- **Servidor:** um Cloudflare Worker guarda a chave da API, valida e limita os pedidos de OCR (por navegador, por IP e com um teto diário global), mantém o contador e serve o catálogo OPDS. O código do Worker não está neste repositório.
-- **Montagem:** o EPUB 3 é gerado e compactado no próprio navegador.
+No PDF digital, o [pdf.js](https://mozilla.github.io/pdf.js/) entrega cada trecho de texto com a sua posição na página. O Epubly junta esses trechos em linhas e as linhas em blocos (título, parágrafo, nota, citação), decide a ordem de leitura e monta o sumário. Para o sumário, ele usa primeiro o sumário impresso ou os marcadores do PDF; só quando não há nenhum dos dois é que pede ajuda a um modelo, mandando um resumo do texto de cada página.
+
+No PDF escaneado, as páginas viram imagem e vão em lotes para um modelo de visão (Qwen3-VL, pela OpenRouter). O texto de cada página lida fica guardado no navegador (IndexedDB), então converter o mesmo PDF de novo não gasta mais nada.
+
+Um Cloudflare Worker fica no meio do caminho. Ele guarda a chave da API, confere e limita os pedidos de OCR (por navegador, por IP e com um teto diário para todo mundo), mantém o contador e serve o catálogo OPDS. O código do Worker não está neste repositório.
+
+O EPUB é montado e compactado no próprio navegador.
 
 ### Estrutura do repositório
 
 | Caminho | O que é |
 |---|---|
-| `index.html` | A aplicação inteira (HTML, CSS e JavaScript). |
-| `vendor/` | pdf.js e QRCode.js servidos pelo próprio site. |
-| `guias/`, `pdf-no-kindle/`, … | Páginas de guia estáticas. |
+| `index.html` | A aplicação inteira: HTML, CSS e JavaScript. |
+| `vendor/` | pdf.js e QRCode.js, servidos pelo próprio site. |
+| `guias/`, `pdf-no-kindle/` e as outras pastas de guia | Páginas de guia estáticas. |
 | `assets/` | CSS e script das páginas de guia. |
-| `paginas-guia/gerar.js` | Gera as páginas de guia e o `sitemap.xml` (`node paginas-guia/gerar.js`). |
+| `paginas-guia/gerar.js` | Gera as páginas de guia e o `sitemap.xml`: `node paginas-guia/gerar.js`. |
 
-### Rodar localmente
+### Rodar no seu computador
 
 ```sh
 python -m http.server 8000
 ```
 
-Abra `http://localhost:8000`. PDF digital funciona sem nada além disso. O OCR depende do Worker.
+Depois abra `http://localhost:8000`. PDF digital funciona assim mesmo. O OCR depende do Worker.
 
 ## Apoio
 
-O Epubly é mantido por uma pessoa. As doações pagam o OCR e a manutenção: pelo Mercado Pago (Pix ou cartão), no Brasil, e pelo Stripe, no exterior. Clique em **Apoiar** no site.
+O Epubly é mantido por uma pessoa. As doações pagam o OCR e a manutenção do site. No Brasil, dá para doar pelo Mercado Pago (Pix ou cartão); de fora, pelo Stripe. É só clicar em **Apoiar** no site.
 
 ## Licença
 
-[MIT](LICENSE). O pdf.js (Apache 2.0) e o QRCode.js (MIT) mantêm as próprias licenças.
+[MIT](LICENSE). O pdf.js (Apache 2.0) e o QRCode.js (MIT) seguem com as licenças deles.
 
 ---
 
 ## In English
 
-Epubly converts PDFs into reflowable EPUB 3 files in the browser, for Kindle, Kobo, KOReader or a phone. It handles scanned PDFs (photocopies, scans, photographed books) as well as digital ones. Free, no sign-up, open source. **[epubly.app](https://epubly.app)**; the interface is available in English.
+Epubly turns PDFs into reflowable EPUB 3 files in your browser, for a Kindle, a Kobo, KOReader or a phone. It works with digital PDFs and with scans: photocopies, scanner output, photos of a book. It's free, has no sign-up and is open source. Try it at **[epubly.app](https://epubly.app)**; the interface is in English too.
 
-- **Digital PDFs** are parsed locally with pdf.js: text is grouped into lines and blocks (headings, body, footnotes, block quotes), reading order is worked out, and a table of contents is built. No cost.
-- **Scanned PDFs** are rendered to images and sent in batches to a vision model (Qwen3-VL via OpenRouter) through a Cloudflare Worker that holds the API key and enforces limits. Pages already read are cached in IndexedDB.
-- **Output:** EPUB 3 with a navigable TOC, linked footnotes, two-column reading order and split double pages, checked automatically before download.
-- **Sending:** a personal OPDS feed for KOReader (24-hour retention, no account) and help with Send to Kindle.
-- **Cost:** OCR costs roughly US$0.001 per page. Each browser gets 150 free scanned pages a month; donations cover the rest.
-- **Privacy:** the PDF is opened in your browser. For scans, page images go to the OCR service and are not stored. The EPUB only reaches the server if you turn on the KOReader feed, and is deleted after 24 hours.
-- **Known limits:** tables and formulas become images, handwriting fails, password-protected PDFs don't open.
+When a PDF has selectable text, Epubly reads it locally with pdf.js. It groups the text into lines and blocks (headings, body, footnotes, block quotes), works out the reading order on two-column pages and builds a table of contents. It takes the table of contents from the printed one or from the PDF's bookmarks. Only when neither exists does it send the start and end of each page to a model once, to find chapter breaks.
 
-The whole app is a single `index.html` with no build step. The Worker's code is not in this repository. Licensed under [MIT](LICENSE).
+Scanned pages are rendered as images and sent in small batches to a vision model (Qwen3-VL via OpenRouter), through a Cloudflare Worker that holds the API key and enforces limits. Pages that have been read are cached in IndexedDB, so converting the same file again costs nothing.
+
+The output is an EPUB 3 file with a working table of contents and linked footnotes, checked automatically before you download it. You can send it to KOReader through a personal OPDS feed (kept for 24 hours, no account needed) or to a Kindle by e-mail.
+
+OCR costs about US$0.001 per page. Each browser gets 150 free scanned pages a month, and donations pay for the rest. The PDF file itself never leaves your browser. Scanned page images go to the OCR service and aren't stored.
+
+Tables and formulas come out as images, handwriting doesn't work, and password-protected PDFs won't open.
+
+The whole app is one `index.html` with no build step. The Worker's code isn't in this repository. MIT licensed, see [LICENSE](LICENSE).

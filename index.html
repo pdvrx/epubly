@@ -111,8 +111,13 @@ button { cursor: pointer; }
 
 /* ── Barra ─────────────────────────────────────────────────────────────── */
 .top .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+/* ANTES: só a palavra "epubly" em Literata 600 (descendentes p/y desequilibravam); depois um
+   ícone de aparelho, que o Pedro achou com cara de emoji. AGORA: marca só tipográfica. O "e"
+   aparece invertido (letra clara em bloco preto), que é a linguagem de seleção do e-ink usada
+   na tela; o resto do nome segue em Atkinson 700 compacto. O bloco dá peso à esquerda. */
 .brand { display: flex; align-items: center; color: var(--desk-ink); text-decoration: none; margin-right: auto; }
-.brand span { font: 600 1.5rem/1 var(--f-read); letter-spacing: -.01em; }
+.brand-e { display: grid; place-items: center; width: 27px; height: 29px; margin-right: 1px; border-radius: 3px; background: var(--desk-ink); color: var(--desk); font: 700 1.375rem/1 var(--f-ui); padding-bottom: 3px; }
+.brand-name { font: 700 1.375rem/1 var(--f-ui); letter-spacing: -.03em; padding-bottom: 3px; }
 .nav { display: flex; align-items: center; gap: 2px; list-style: none; }
 .nav a, .nav button { background: none; border: 0; padding: 8px 12px; border-radius: 4px; color: var(--desk-ink-2); text-decoration: none; font-size: .9375rem; white-space: nowrap; }
 .nav a:hover, .nav button:hover { color: var(--desk-ink); background: rgba(0,0,0,.06); }
@@ -440,7 +445,9 @@ main:not(.has-file) .book-head { display: none; }
 .foot .wrap { display: flex; gap: 8px 24px; flex-wrap: wrap; align-items: center; }
 .foot .count { margin-right: auto; font-variant-numeric: tabular-nums; }
 .foot .count b { color: var(--desk-ink); font-weight: 700; }
-.foot a { color: var(--desk-ink); }
+/* ANTES: links do rodapé sublinhados. AGORA, a pedido do Pedro: sem traço; o hover clareia. */
+.foot a { color: var(--desk-ink); text-decoration: none; }
+.foot a:hover { color: var(--desk-ink-2); }
 
 /* ── Modais: diálogo de tela e-ink ───────────────────────────────────────── */
 .modal-overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: 8vh 16px 24px; overflow-y: auto; background: rgba(20,20,20,.55); }
@@ -534,7 +541,8 @@ main:not(.has-file) .book-head { display: none; }
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./" aria-label="Epubly, página inicial">
-      <span>epubly</span>
+      <span class="brand-e" aria-hidden="true">e</span>
+      <span class="brand-name" aria-hidden="true">publy</span>
     </a>
     <ul class="nav">
       <li><a href="#manual" data-i18n="navManual">Manual</a></li>
@@ -699,7 +707,7 @@ main:not(.has-file) .book-head { display: none; }
 
     <div class="m-block" id="como-funciona">
       <h3 data-i18n="howTitle">Como funciona</h3>
-      <p class="m-lead" data-i18n="howIntro">O Epubly identifica o tipo de PDF e escolhe o melhor caminho para lê-lo.</p>
+      <p class="m-lead" data-i18n="howIntro">O que acontece depende do PDF.</p>
       <dl class="facts">
         <div><dt data-i18n="howDigitalT">PDF com texto selecionável</dt><dd data-i18n="howDigital">O texto é extraído direto do arquivo. Leva segundos e é gratuito.</dd></div>
         <div><dt data-i18n="howScanT">PDF escaneado ou xerox</dt><dd data-i18n="howScan">As páginas passam por OCR. Um livro inteiro leva alguns minutos.</dd></div>
@@ -711,7 +719,9 @@ main:not(.has-file) .book-head { display: none; }
     <div class="m-pair" id="sobre">
       <div class="m-block">
         <h3 data-i18n="privacyTitle">Seus arquivos</h3>
-        <p data-i18n="aboutP3">O PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas. O EPUB só vai ao servidor se você ativar o catálogo do KOReader, e é apagado em 24 horas.</p>
+        <!-- ANTES (até 13/12/2026): dizia que só o PDF escaneado mandava algo para fora. AGORA: avisa
+             também o índice de texto que detectChapters manda à IA quando não há sumário nem marcadores. -->
+        <p data-i18n="aboutP3">O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, as imagens das páginas vão para o serviço de OCR, que não as guarda. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas.</p>
       </div>
       <div class="m-block cost">
         <h3 data-i18n="costTitle">Quanto custa</h3>
@@ -894,7 +904,7 @@ var I18N = {
     codeRenewed: 'Seu endereço pessoal mudou. Atualize-o no KOReader.',
     resultNextText: 'Para converter outro PDF, use “Trocar arquivo”.',
     howTitle: 'Como funciona',
-    howIntro: 'O Epubly identifica o tipo de PDF e escolhe o melhor caminho para lê-lo.',
+    howIntro: 'O que acontece depende do PDF.',
     howDigitalT: 'PDF com texto selecionável', howDigital: 'O texto é extraído direto do arquivo. Leva segundos e é gratuito.',
     howScanT: 'PDF escaneado ou xerox', howScan: 'As páginas passam por OCR. Um livro inteiro leva alguns minutos.',
     howStructT: 'Capítulos, notas e citações', howStruct: 'Títulos viram sumário, notas de rodapé são separadas do texto e citações longas ficam recuadas.',
@@ -906,7 +916,7 @@ var I18N = {
     aboutTitle: 'Feito para a bibliografia que só existe em PDF',
     aboutP1: 'Para quem quer ler PDFs num e-reader. O Epubly converte o arquivo em EPUB, e o texto passa a se ajustar à tela e a aceitar grifos e anotações.',
     aboutP2: 'Sem cadastro. Código aberto no <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'O PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas. O EPUB só vai ao servidor se você ativar o catálogo do KOReader, e é apagado em 24 horas.',
+    aboutP3: 'O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, as imagens das páginas vão para o serviço de OCR, que não as guarda. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas.',
     costFigure: 'Grátis',
     costText: 'PDF digital é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; acima disso, as páginas vêm de doações.',
     aboutDonate: 'Apoiar o Epubly',
@@ -989,7 +999,7 @@ var I18N = {
     codeRenewed: 'Your personal address changed. Update it in KOReader.',
     resultNextText: 'To convert another PDF, use “Change file”.',
     howTitle: 'How it works',
-    howIntro: 'Epubly detects the type of PDF and picks the best way to read it.',
+    howIntro: 'What happens depends on the PDF.',
     howDigitalT: 'PDF with selectable text', howDigital: 'Text is taken straight from the file. It takes seconds and is free.',
     howScanT: 'Scanned PDF or photocopy', howScan: 'Pages go through OCR. A whole book takes a few minutes.',
     howStructT: 'Chapters, notes and quotes', howStruct: 'Headings become the table of contents, footnotes are separated from the text and long quotes are indented.',
@@ -1001,7 +1011,7 @@ var I18N = {
     aboutTitle: 'Made for reading lists that only exist as PDFs',
     aboutP1: 'For anyone who wants to read PDFs on an e-reader. Epubly converts the file to EPUB, so the text fits the screen and can be highlighted and annotated.',
     aboutP2: 'No sign-up. Open source on <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'The PDF is opened in your browser. For scanned PDFs, page images are sent to the OCR service and are not stored. The EPUB only goes to the server if you turn on the KOReader catalog, and it is deleted after 24 hours.',
+    aboutP3: 'The PDF file is opened in your browser and never uploaded. If it's scanned, page images go to the OCR service, which doesn't keep them. If it's digital and has no table of contents or bookmarks, the start and end of each page go to the AI once, only to find the chapters. The EPUB only reaches the server if you turn on the KOReader catalog, and it's deleted after 24 hours.',
     costFigure: 'Free',
     costText: 'Digital PDFs are always free. Scanned PDFs get 150 free pages a month; beyond that, pages come from donations.',
     aboutDonate: 'Support Epubly',
@@ -1083,7 +1093,7 @@ var I18N = {
     codeRenewed: 'Tu dirección personal cambió. Actualízala en KOReader.',
     resultNextText: 'Para convertir otro PDF, usa “Cambiar archivo”.',
     howTitle: 'Cómo funciona',
-    howIntro: 'Epubly detecta el tipo de PDF y elige la mejor forma de leerlo.',
+    howIntro: 'Lo que pasa depende del PDF.',
     howDigitalT: 'PDF con texto seleccionable', howDigital: 'El texto se extrae directo del archivo. Tarda segundos y es gratis.',
     howScanT: 'PDF escaneado o fotocopia', howScan: 'Las páginas pasan por OCR. Un libro entero tarda unos minutos.',
     howStructT: 'Capítulos, notas y citas', howStruct: 'Los títulos forman el índice, las notas al pie se separan del texto y las citas largas quedan sangradas.',
@@ -1095,7 +1105,7 @@ var I18N = {
     aboutTitle: 'Hecho para la bibliografía que solo existe en PDF',
     aboutP1: 'Para quien quiere leer PDF en un e-reader. Epubly convierte el archivo en EPUB, y el texto se ajusta a la pantalla y admite subrayados y notas.',
     aboutP2: 'Sin registro. Código abierto en <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'El PDF se abre en tu navegador. En los PDF escaneados, las imágenes de las páginas se envían al servicio de OCR y no se guardan. El EPUB solo va al servidor si activas el catálogo de KOReader, y se borra a las 24 horas.',
+    aboutP3: 'El archivo PDF se abre en tu navegador y no se sube. Si es escaneado, las imágenes de las páginas van al servicio de OCR, que no las guarda. Si es digital y no tiene índice ni marcadores, el principio y el final de cada página van una vez a la IA, solo para encontrar los capítulos. El EPUB solo llega al servidor si activas el catálogo de KOReader, y se borra a las 24 horas.',
     costFigure: 'Gratis',
     costText: 'El PDF digital siempre es gratis. El escaneado tiene 150 páginas gratis al mes; a partir de ahí, las páginas vienen de donaciones.',
     aboutDonate: 'Apoyar Epubly',

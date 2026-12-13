@@ -12,7 +12,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://epubly.app';
-const HOJE = '2026-12-12';
+const HOJE = '2026-12-13';
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -28,7 +28,7 @@ const GUIAS = [
     corpo: `
 <h2>Como saber se o seu PDF é escaneado</h2>
 <p>Abra o PDF e tente selecionar uma frase com o mouse ou o dedo. Se a seleção pega a página inteira como um bloco, ou não pega nada, o PDF é escaneado. Se você consegue marcar palavra por palavra, o texto já está no arquivo.</p>
-<p>Você não precisa decidir isso sozinho: o Epubly verifica o arquivo e só usa OCR nas páginas que precisam.</p>
+<p>Na dúvida, pode mandar o arquivo assim mesmo. O Epubly confere cada página e só usa OCR onde não há texto.</p>
 
 <h2>Passo a passo</h2>
 <ol>
@@ -38,7 +38,7 @@ const GUIAS = [
   <li>Baixe o EPUB ou mande direto ao e-reader.</li>
 </ol>
 
-<h2>O que o Epubly faz além de ler o texto</h2>
+<h2>Além do texto</h2>
 <dl class="facts">
   <div><dt>Sumário</dt><dd>Títulos de capítulo viram um sumário navegável no e-reader.</dd></div>
   <div><dt>Notas de rodapé</dt><dd>São separadas do meio do texto em vez de aparecerem coladas aos parágrafos.</dd></div>
@@ -59,7 +59,7 @@ const GUIAS = [
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
   <dt>Meu PDF fica guardado em algum lugar?</dt>
-  <dd>O PDF é aberto no seu navegador. Em PDF escaneado, as imagens das páginas são enviadas ao serviço de OCR e não ficam guardadas.</dd>
+  <dd>Não. O arquivo é aberto no seu navegador e não é enviado. As imagens das páginas escaneadas vão para o serviço de OCR, que não as guarda.</dd>
   <dt>Preciso instalar algum programa?</dt>
   <dd>Não. Funciona no navegador do computador ou do celular, sem cadastro.</dd>
   <dt>Dá para converter só um trecho?</dt>
@@ -149,7 +149,7 @@ const GUIAS = [
   <li>No KOReader, abra <strong>Pesquisar → Catálogo OPDS</strong> e toque em <strong>+</strong>.</li>
   <li>Em nome, escreva <code>Epubly</code>. Em endereço, cole a URL e salve.</li>
 </ol>
-<p>A URL é curta, para dar para digitar no próprio aparelho se for preciso.</p>
+<p>A URL é curta de propósito, para dar para digitar no próprio aparelho.</p>
 
 <h2>Mandar um livro</h2>
 <ol>
@@ -176,9 +176,9 @@ const GUIAS = [
     seoTitle: 'Xerox, artigo e texto da faculdade no Kindle ou Kobo · Epubly',
     descricao: 'Transforme a xerox escaneada, o capítulo avulso ou o artigo em duas colunas em EPUB para ler no Kindle ou Kobo, com notas separadas e citação ABNT pronta.',
     resumo: 'Xerox escaneada, capítulo avulso e artigo em duas colunas.',
-    lede: 'Texto de faculdade costuma chegar do pior jeito para ler numa tela: xerox escaneada torta, capítulo avulso por mensagem, artigo em duas colunas. O Epubly foi feito para esse material.',
+    lede: 'Texto de faculdade costuma chegar do pior jeito para ler numa tela: xerox escaneada torta, capítulo avulso mandado por mensagem, artigo em duas colunas. O Epubly começou justamente por causa desse material.',
     corpo: `
-<h2>O que o Epubly resolve nesse tipo de texto</h2>
+<h2>O que muda nesse tipo de texto</h2>
 <dl class="facts">
   <div><dt>Xerox escaneada</dt><dd>As páginas passam por OCR e viram texto que se ajusta à tela.</dd></div>
   <div><dt>Duas colunas</dt><dd>O artigo é lido na ordem certa, coluna por coluna.</dd></div>
@@ -202,7 +202,7 @@ const GUIAS = [
   <dt>Grifos e anotações funcionam?</dt>
   <dd>Sim. Em EPUB o texto é texto de verdade, então dá para grifar, anotar e buscar palavras no e-reader.</dd>
   <dt>Quanto custa?</dt>
-  <dd>PDF com texto selecionável é sempre gratuito. Xerox escaneada tem 150 páginas grátis por mês, o bastante para vários textos.</dd>
+  <dd>PDF com texto selecionável é sempre gratuito. Xerox escaneada tem 150 páginas grátis por mês, o que dá para vários textos.</dd>
   <dt>E tabela, gráfico e fórmula?</dt>
   <dd>Entram como imagem no EPUB.</dd>
 </dl>`,
@@ -289,7 +289,7 @@ function fimDoGuia(atual) {
   const outros = GUIAS.filter(g => g.slug !== atual).map(g => `<li><a href="/${g.slug}/">${esc(g.titulo)}</a></li>`).join('\n  ');
   return `
 <div class="end">
-<p>Pronto para converter? O Epubly roda no navegador, sem cadastro.</p>
+<p>O conversor roda no navegador e não pede cadastro.</p>
 <a class="btn" href="/">Abrir o conversor</a>
 </div>
 
