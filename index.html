@@ -416,6 +416,15 @@ main:not(.has-file) .book-head { display: none; }
 
 /* ── Manual: tudo que é explicação, num lugar só ─────────────────────────── */
 .manual { background: var(--paper-hi); color: var(--ink); padding: 80px 0 88px; }
+/* ANTES: a folha do Manual começava e terminava num corte seco entre a pedra (#E4E2DD) e o papel
+   claro. No desktop o rodapé fica preso no pé da primeira tela, em cima da pedra, e o branco do Manual
+   entrava logo abaixo dele como uma faixa. AGORA (13/12/2026, pedido do Pedro): o espaço vazio do
+   topo da folha (padding de cima) é um degradê da pedra para o papel, e o do fim, do papel de volta
+   para a pedra, onde o rodapé fica depois da rolagem. O texto do Manual não fica sobre o degradê. */
+.manual {
+  background-image: linear-gradient(to bottom, var(--desk), var(--paper-hi)), linear-gradient(to bottom, var(--paper-hi), var(--desk));
+  background-repeat: no-repeat; background-position: top, bottom; background-size: 100% 80px, 100% 88px;
+}
 .manual h2 { font: 600 clamp(2rem, 1.3rem + 2vw, 3rem)/1.05 var(--f-read); letter-spacing: -.02em; }
 .manual .intro { margin-top: 16px; color: var(--ink-2); font: 400 1.1875rem/1.55 var(--f-read); max-width: 58ch; }
 .manual h3 { font: 600 1.375rem/1.2 var(--f-read); letter-spacing: -.01em; }
@@ -434,7 +443,7 @@ main:not(.has-file) .book-head { display: none; }
 .cost .btn { margin-top: 18px; }
 @media (max-width: 960px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } }
 @media (max-width: 760px) {
-  .manual { padding: 56px 0 64px; }
+  .manual { padding: 56px 0 64px; background-size: 100% 56px, 100% 64px; }
   .facts, .m-pair { grid-template-columns: 1fr; }
   .m-pair { gap: 0; }
   .m-block { margin-top: 44px; }
