@@ -353,7 +353,13 @@ main:not(.has-file) .book-head { display: none; }
 
 /* Rodapé da tela: Converter */
 .convert-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; }
-#processBtn { display: none; width: 100%; min-height: 50px; font-size: 1rem; }
+/* ANTES: Converter com 50px de altura e letra de 1rem, e os botões do resultado com 46px, todos na
+   largura da tela: desproporcionais dentro de um aparelho com proporção de Kindle. AGORA (13/12/2026,
+   pedido do Pedro) os botões de dentro da tela ficam na escala da tela: 42px o Converter, 40px os
+   do resultado, letra menor e canto de 5px, como os botões de um e-reader. */
+#processBtn { display: none; width: 100%; min-height: 42px; font-size: .9375rem; border-radius: 5px; }
+.screen .result-actions .btn { min-height: 40px; padding: 0 16px; font-size: .875rem; border-radius: 5px; }
+.screen .result-actions .btn svg { width: 16px; height: 16px; }
 #processBtn.show { display: inline-flex; }
 #estimateStrip { align-items: baseline; flex-wrap: wrap; gap: 4px; color: var(--ink-3); font-size: .8125rem; justify-content: center; text-align: center; }
 #estimateStrip b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -434,8 +440,14 @@ main:not(.has-file) .book-head { display: none; }
   .device { padding: 12px 12px 40px; border-radius: 26px; width: 100%; }
   .device-brand { bottom: 11px; }
   .device-brand img { height: 19px; }
-  .screen { height: auto; min-height: 430px; }
-  .screen-body { overflow: visible; padding: 16px 16px 20px; }
+  /* ANTES: no celular a tela crescia com o conteúdo (height: auto). Com um PDF aberto o aparelho
+     chegava a 358 x 1248 px, três vezes e meia mais alto que largo: o Kindle ficava esticado.
+     AGORA (13/12/2026): a tela tem a proporção de um Kindle (1,5 de altura para 1 de largura, sem
+     passar da altura da janela), o conteúdo rola por dentro como no computador e o Converter fica
+     preso no pé da tela. A rolagem passa para a página quando chega ao fim (overscroll auto), para
+     o dedo não ficar preso dentro do aparelho. */
+  .screen { height: clamp(420px, min(calc(100svh - 150px), calc((100vw - 56px) * 1.5)), 620px); min-height: 0; }
+  .screen-body { overflow-y: auto; overscroll-behavior: auto; padding: 16px 16px 20px; }
   #uploadZone { min-height: 380px; padding: 26px 22px; }
   .fields { grid-template-columns: 1fr; }
   .book-head { grid-template-columns: 72px minmax(0, 1fr); }
@@ -656,11 +668,18 @@ main:not(.has-file) .book-head { display: none; }
   .modal-overlay { align-items: flex-end; padding: 0; }
   .modal { max-width: none !important; max-height: 92svh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 30px 22px calc(28px + env(safe-area-inset-bottom)); }
   .modal::before { content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: rgba(20,20,20,.16); }
-  .modal-close { top: 14px; right: 12px; }
+  /* ANTES (2ª versão): o × rolava junto com o conteúdo e sumia; campo e botão empilhados viravam
+     um bloco preto pesado. AGORA o × fica preso no topo da folha ao rolar (sticky, sem ocupar
+     espaço), "Copiar" continua ao lado da URL e só o botão longo do Kindle desce, separado do campo. */
+  /* top negativo: o sticky conta a partir do padding da folha (30px), e o × deve ficar a 10px da borda */
+  .modal-close { position: sticky; top: -20px; z-index: 3; margin: -16px -10px -20px auto; background: var(--paper-hi); box-shadow: 0 1px 3px rgba(20,20,20,.12); }
   .modal-overlay[style*="flex"] .modal { animation: sheetIn .34s cubic-bezier(.2, .8, .2, 1); }
-  .copy-field { flex-wrap: wrap; }
-  .copy-field input { flex: 1 1 100%; }
-  .copy-field .btn { flex: 1 1 100%; }
+  .modal h2 { padding-right: 36px; }
+  .copy-field .btn { padding: 0 16px; }
+  .copy-field:has(#kindleEmailBtn) { flex-direction: column; gap: 8px; background: none; box-shadow: none; overflow: visible; }
+  .copy-field:has(#kindleEmailBtn) input { flex: none; border-radius: 10px; background: var(--paper); box-shadow: inset 0 0 0 1px rgba(20,20,20,.1); }
+  .copy-field:has(#kindleEmailBtn) input:focus { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .copy-field:has(#kindleEmailBtn) .btn { border-radius: 10px; }
 }
 @keyframes sheetIn { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 
