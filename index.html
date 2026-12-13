@@ -4084,7 +4084,10 @@ function removeMarginRunningHeads(pages) {
           var _k = _marginKey(body.replace(/\*+/g, ''));
           if (_k && cnt[_k] >= thr) { removed++; return; }
         }
-        for (var guard = 0; body && guard < 4; guard++) {
+        // ANTES: o cabeçalho corrente da margem casava com o título da 1ª página quando a cópia pequena dele já
+        // tinha saído na extração (_findPageFurniture), e o título do documento sumia (cardio). AGORA: a linha
+        // §TITLE§ não é comparada com o pool (a cópia de cabeçalho, se ainda houver, continua saindo).
+        for (var guard = 0; body && guard < 4 && pre !== '\xA7TITLE\xA7'; guard++) {
           var bare = body.replace(/\*+/g, '').trim(), hit = -1;
           for (var q = 0; q < pool.length && hit < 0; q++) {
             var mt = pool[q], strong = /\s|\d/.test(mt) && mt.length >= 6;   // 1 palavra só sai se for a linha inteira
@@ -4303,6 +4306,53 @@ function linesToParagraphs(lines) {
 // pipeline e a normalização de espaços tiraria o resto); buildEPUB (renderPara) vira <br/>.
 var VERSE_BR = '⏎';
 var _playLatch = 0;   // páginas seguintes ainda lidas como teatro (ver _tagPlayLines)
+// Cabeçalho/rodapé corrente medido no DOCUMENTO (extractDigitalText → _findPageFurniture).
+// ANTES: só as faixas fixas (4% / 16% do topo) e padrões de periódico pegavam cabeçalho corrente; em
+// "O calcanhar metodológico" (Sociologia, Problemas e Práticas) o cabeçalho fica a 16,4% do topo
+// ("28 Gláucio Ary Dillon Soares" / "O CALCANHAR … NO BRASIL 29") e o rodapé a 85% ("SOCIOLOGIA,
+// PROBLEMAS E PRÁTICAS, n.º 48, 2005, pp. 27-52"): o título corrente virava capítulo novo a cada
+// página ímpar (12 capítulos), o nome do autor virava autoria em toda página par e o rodapé colava
+// em cada nota. AGORA: linha da faixa de cima/baixo (25%) que se repete no MESMO lugar (±3 pt) em
+// ≥ 25% das páginas amostradas (mín. 3) é mobília de página e sai antes da classificação.
+var _docFurniture = null;   // { chave normalizada: [{ y, fs }, ...] }
+function _furnKey(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\d+/g, '#').replace(/[^a-z#]/g, '')
+    .replace(/^#+|#+$/g, '');   // o fólio na ponta pode vir como linha à parte ("…NO BRASIL" + "29")
+}
+async function _findPageFurniture(doc, selected) {
+  if (!selected || selected.length < 4) return null;
+  var n = Math.min(30, selected.length), cnt = {}, ysOf = {};
+  for (var i = 0; i < n; i++) {
+    var pg = await doc.getPage(selected[Math.floor(i * selected.length / n)]);
+    var vp = pg.getViewport({ scale: 1 }), H = vp.height;
+    var items = (await pg.getTextContent()).items.filter(function(it) { return it.transform && String(it.str || '').trim(); });
+    shiftToViewBox(items, null, vp);
+    var rows = {};
+    items.forEach(function(it) { var y = Math.round(it.transform[5]); (rows[y] = rows[y] || []).push(it); });
+    var seen = {};
+    Object.keys(rows).forEach(function(y) {
+      var yr = 1 - (+y) / H;
+      if (yr > 0.25 && yr < 0.75) return;
+      var t = rows[y].sort(function(a, b) { return a.transform[4] - b.transform[4]; }).map(function(it) { return it.str; }).join(' ');
+      var k = _furnKey(t);
+      if (k.replace(/#/g, '').length < 8) return;   // fólio solto e linhas curtas ficam com as regras antigas
+      var ck = k + '|' + y;
+      if (seen[ck]) return; seen[ck] = true;
+      // fonte do pedaço mais longo da linha (o fólio pode vir em outro tamanho)
+      var _lg = rows[y].reduce(function(a, b) { return String(b.str).length > String(a.str).length ? b : a; });
+      var fsz = Math.abs(_lg.transform[3]) || Math.abs(_lg.transform[0]) || 0;
+      cnt[ck] = (cnt[ck] || 0) + 1; ysOf[ck] = { y: +y, fs: fsz };
+    });
+  }
+  var need = Math.max(3, Math.ceil(n * 0.25)), out = null;
+  Object.keys(cnt).forEach(function(ck) {
+    if (cnt[ck] < need) return;
+    var k = ck.slice(0, ck.lastIndexOf('|'));
+    out = out || {}; (out[k] = out[k] || []).push(ysOf[ck]);
+  });
+  return out;
+}
 var _verseCapRe = /^[\s“”"'‘’«»(¿¡\-–—.…*]*[A-ZÀ-Þ]/;
 var _speakerRe  = /^[A-ZÀ-Þ][A-ZÀ-Þ’' \-]{1,26}\.?$/;   // sem algarismos ("ACCOMPLISH554", "LIFE526": células de tabela) e sem ":" ("BRASILEIRAS OU ESTRANGEIRAS:": formulário)
 var _notSpeakerRe = /^(?:CAP[ÍI]TULO|PARTE|LIVRO|ATO|ACTO|CENA|SCENA|QUADRO|PR[ÓO]LOGO|EP[ÍI]LOGO|FIM|[IVXLCDM]+[.:]?)\b/;
@@ -4523,10 +4573,18 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     return /^[-–—\s]*\d{1,4}[-–—\s]*$/.test(tt) || (_runHeadRe.test(tt) && (/^\d{1,4}\s/.test(tt) || /\s\d{1,4}$/.test(tt)));
   }
   var _runHeadRe = /(\bissn\b|doi\s*:|\bvol\.?\s*\d|\bn[º°o]?\.\s*\d|\bp(?:ag|p)?\.?\s*\d{1,4}\s*[-–]\s*\d{1,4})/i;
+  var _loneNums = [];
   lines = lines.filter(function(l) {
     var yRel = 1 - (l.y / H); // 0=topo, 1=base
     if (yRel < 0.04 || yRel > 0.96) return false; // zona header/footer
-    if (_pageNumRe.test(l.text.trim())) return false; // numero de pagina solto
+    if (_pageNumRe.test(l.text.trim())) { _loneNums.push(l); return false; } // numero de pagina solto (ou chamada de nota sobrescrita numa linha à parte)
+    // cabeçalho/rodapé corrente medido no documento (ver _findPageFurniture)
+    if (_docFurniture && (yRel <= 0.25 || yRel >= 0.75)) {
+      var _fys = _docFurniture[_furnKey(l.text)];
+      // mesmo lugar E mesmo tamanho: o título da 1ª página com o texto do cabeçalho corrente, em fonte
+      // grande ("Diretriz Brasileira de Cardio-oncologia – 2020", cardio), não é cabeçalho
+      if (_fys && _fys.some(function(fy) { return Math.abs(fy.y - l.y) <= 3 && Math.abs((l.fontSize || fy.fs) - fy.fs) <= 1.5; })) return false;
+    }
     // fólio com espaçamento entre letras ("7 9" = página 79), só na faixa de cabeçalho/rodapé
     if ((yRel < 0.10 || yRel > 0.90) && /^\d(?: \d){1,3}$/.test(l.text.trim())) return false;
     // Referência bibliográfica ("…, v. 25, p. 1127-1144, 2004.") também casa _runHeadRe: só é cabeçalho/rodapé se
@@ -4944,6 +5002,19 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   var authorZone = false;
   var _inReferences = !!inReferencesStart; // true após a seção de Referências começar (nesta chamada ou numa anterior)
   var _refsHere = false;                   // o título "Referências" está NESTA chamada (página/coluna), acima da linha atual
+  // Última linha de TEXTO CORRIDO (fonte do corpo, > 20 caracteres) desta página/coluna. Nota de
+  // rodapé nunca tem texto corrido embaixo dela: uma citação em fonte menor que começa na faixa de
+  // rodapé mas é seguida de parágrafo ("O crescimento da ciência política européia…", O calcanhar
+  // metodológico p.17) não é nota.
+  var _lastBodyLi = -1;
+  lines.forEach(function(l, i) { if (Math.abs((l.fontSize || 0) - bodyFs) < 0.3 && String(l.text || '').trim().length > 20) _lastBodyLi = i; });
+  // Fonte DOMINANTE desta página/coluna (por caractere). Página toda em fonte menor que o corpo do
+  // documento (resumos em 3 línguas no fim do artigo, O calcanhar p.25) não é página de notas: nessa
+  // fonte, só linha com número de nota abre nota.
+  var _pgFsW = {}, _pgChars = 0, _pgDomFs = null, _pgDomW = 0;
+  lines.forEach(function(l) { var n = String(l.text || '').replace(/\s/g, '').length, k = Math.round((l.fontSize || 0) * 2) / 2; _pgFsW[k] = (_pgFsW[k] || 0) + n; _pgChars += n; });
+  Object.keys(_pgFsW).forEach(function(k) { if (_pgFsW[k] > _pgDomW) { _pgDomW = _pgFsW[k]; _pgDomFs = parseFloat(k); } });
+  var _pgSmallDominant = _pgDomFs != null && _pgDomFs < bodyFs - 0.3 && _pgDomW > _pgChars * 0.6;
 
   lines.forEach(function(line, _li) {
     var t  = line.text;
@@ -5129,20 +5200,40 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     var _fnMark = /^\s*(?:[\u2020\u2021*]|\(?\d{1,3}[).\]]|[\u00b9\u00b2\u00b3\u2070-\u2079])\s*\S/.test(t) ||
                   (_isSmall && /^\s*\d{1,3}\s+[A-Z\u00c0-\u00dd]/.test(t));
     // Linha de NOTA DE RODAPE: pequena, NAO recuada, e na faixa inferior OU com marcador.
-    var _isFootnoteLine = _isSmall && !_isIndented && (_yRel > 0.72 || _fnMark);
+    // chamada da nota numa linha à parte, menor e logo acima/à esquerda ("1" em h7 sobre "Pedagoga, formada…",
+    // O ensino de sociologia p.3): a extração a descarta como fólio, mas ela vale como marcador
+    // vão grande acima (> 3 linhas): bloco de rodapé separado do texto (folha de rosto de artigo, Capistrano p.1)
+    var _gapAbove = _li > 0 && (lines[_li - 1].y - line.y) > fs * 3;
+    var _markAbove = _loneNums.some(function(m) { return (m.fontSize || 99) < fs && m.y >= line.y && m.y - line.y < fs * 1.2 && m.xMin <= line.xMin + 2; });
+    var _isFootnoteLine = _isSmall && !_isIndented && (_yRel > 0.72 || _fnMark) && (_fnMark || _markAbove || _gapAbove || _li > _lastBodyLi) &&
+                          (_fnMark || _markAbove || _gapAbove || !_pgSmallDominant || Math.abs(fs - _pgDomFs) >= 0.3);
     // ANTES: lista de referências em fonte menor logo abaixo do título "Referências" ("1. Organização
     // Mundial de Saúde…", CSC saúde-profissionais p.9) casava com "pequena + número" e ia inteira
     // para as notas de rodapé. AGORA: abaixo do título de Referências da MESMA página/coluna, linha
     // numerada ou sem marcador é item da lista (corpo); só marcador de nota de verdade (¹ * †) é nota.
     if (_isFootnoteLine && _refsHere && !/^\s*[†‡*¹²³⁰-⁹]/.test(t)) _isFootnoteLine = false;
+    // Idem nas páginas seguintes da lista de Referências quando a página toda está na fonte menor:
+    // "(3), pp. 453-515. Ward, Peter M. (2004)…" (O calcanhar p.24) não é nota "(3)".
+    if (_isFootnoteLine && _inReferences && _pgSmallDominant && Math.abs(fs - _pgDomFs) < 0.3 && !/^\s*[†‡*¹²³⁰-⁹]/.test(t) &&
+        !/^\s*\d{1,3}\s+\S/.test(t)) _isFootnoteLine = false;   // "1 Fulano, …" continua nota (Democracia p.62: lista de notas no fim do capítulo)
     // "Centrado" corrigido: uma citacao justificada ALCANCA a margem direita do corpo, ao
     // contrario de um titulo centrado (curto). So tratamos como centrado quando NAO alcanca.
     var _reachesRight = (bodyRight - line.xMax) < W * 0.05;
     var _notCentered = !line.isCentered || _reachesRight;
 
     // Continuação de nota de rodapé (linhas pequenas seguidas, alinhadas à esquerda)
-    if (current && current.type === 'footnote' && _isSmall && !_isIndented) {
+    // ANTES: "5 O MQ se orienta…" e "6 Agradeço a Neuma Aguiar…" (linhas seguidas) viravam UMA nota.
+    // AGORA: linha que começa pelo número SEGUINTE ao da nota atual abre nota nova.
+    var _fnCurN = current && current.type === 'footnote' && /^\s*(\d{1,3})\s/.exec(String(current.lines[0].text || ''));
+    var _fnNextN = /^\s*(\d{1,3})\s+\S/.exec(t);
+    var _fnIsNext = !!(_fnCurN && _fnNextN && +_fnNextN[1] === +_fnCurN[1] + 1);
+    if (current && current.type === 'footnote' && _isSmall && !_isIndented && !_fnIsNext) {
       appendLine(line);
+      return;
+    }
+    // a nota seguinte abre bloco próprio mesmo sem maiúscula depois do número ("16 “Facebook lança…”", Democracia p.62)
+    if (_fnIsNext && _isSmall && !_isIndented) {
+      pushBlock('footnote', line);
       return;
     }
     // Continuação de citação longa: PRECISA bater com a fonte estabelecida
@@ -5157,9 +5248,16 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // menor) e citação em bloco com a fonte do corpo (fs igual ao corpo,
     // exige bater com essa fonte igual — uma linha de fonte diferente nunca
     // seria confundida com continuação de nenhuma das duas).
+    // ANTES: citação em fonte menor com recuo pequeno (24 pt, "O calcanhar metodológico") que descia
+    // além de 72% da página virava NOTA a partir dali ("demais publicações indexadas… (Valle Silva,
+    // 1999: 4)" + a nota 1 de verdade, juntas). AGORA: linha no MESMO x da citação, mesma fonte, logo
+    // abaixo da anterior e sem marcador de nota continua a citação mesmo na faixa de rodapé.
+    var _qLast = current && current.type === 'quote' && current.lines[current.lines.length - 1];
+    var _qGlued = !!_qLast && _isFootnoteLine && current._qX != null && Math.abs(line.xMin - current._qX) < 2 && !_fnMark &&
+                  (_qLast.y - line.y) > 0 && (_qLast.y - line.y) < fs * 1.8;
     if (current && current.type === 'quote' && (_notCentered || (current._qX != null && Math.abs(line.xMin - current._qX) < vp.width * 0.012)) && !_isSectionStart(t, _inReferences) &&
         current._qFs != null && Math.abs(fs - current._qFs) < 0.6 &&
-        (_isIndented || (_isSmall && !_isFootnoteLine))) {
+        (_isIndented || (_isSmall && !_isFootnoteLine) || _qGlued)) {
       appendLine(line);
       return;
     }
@@ -5175,6 +5273,17 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     var _nlNotCentered = _nl && (!_nl.isCentered || (bodyRight - _nl.xMax) < W * 0.05);
     var _blockIndent = _isIndented && _nl && _nlNotCentered &&
                        _nextIndent > W * 0.03 && Math.abs(_nextIndent - _indent) < W * 0.045;
+    // ANTES: citação em fonte menor com recuo de só 4% da largura (abaixo do limiar de 4,5%) virava
+    // parágrafo comum. AGORA: fonte menor + recuo > 2,5% + a linha seguinte no MESMO x e na mesma
+    // fonte (bloco recuado, não 1ª linha de parágrafo) é citação. A 1ª linha de nota de rodapé
+    // continua fora (marcador ou faixa de rodapé: !_isFootnoteLine na regra abaixo).
+    var _smallBlockIndent = _isSmall && !_fnMark && _indent > W * 0.025 && _nl &&
+                            Math.abs((_nl.fontSize || 0) - fs) < 0.3 && Math.abs(_nl.xMin - line.xMin) < 2 &&
+                            (line.y - _nl.y) > 0 && (line.y - _nl.y) < fs * 1.8 &&
+                            // a citação começa depois de texto em OUTRA fonte; linha recuada que segue uma linha da
+                            // mesma fonte menor é continuação (2ª linha de nota de rodapé, "Democracia" p.62)
+                            !(current && current.lines && current.lines.length &&
+                              Math.abs((current.lines[current.lines.length - 1].fontSize || 0) - fs) < 0.3);
     // Início de citação longa: recuo+fonte menor, recuo forte, OU recuo sustentado
     // Linha curta em negrito e CAIXA ALTA, recuada mas sem bloco recuado em volta, é título
     // ("SOBRE O AUTOR"), não citação. Só dá para ver agora que o negrito é detectado.
@@ -5207,7 +5316,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
     // linha que começa pela chamada de nota sobrescrita ("²⁹³ Da mesma maneira…", resto da linha partida) não abre citação
-    if (((_isIndented && _isSmall) || _strongIndent || _blockIndent) && !_isFootnoteLine && !_boldCapsHead &&
+    if (((_isIndented && _isSmall) || _strongIndent || _blockIndent || _smallBlockIndent) && !_isFootnoteLine && !_boldCapsHead &&
         t.length >= 2 && _notCentered && !_isSectionStart(t, _inReferences) && !/^[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]/.test(t)) {
       inAbstract = false; inKeywords = false;
       pushBlock('quote', line);
@@ -5621,6 +5730,8 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
   var _inReferencesState = false;
   resetFigureRepeats();
   _playLatch = 0;
+  _docFurniture = null;
+  try { _docFurniture = await _findPageFurniture(doc, selected); } catch (e) { _docFurniture = null; }
   var _marginByKey = {};   // 'página|lado' -> { side: [texto vertical da margem], margin: [linhas de margem] }
 
   // Fonte do CORPO medida no documento (até 8 páginas espalhadas, pesada por caractere).
