@@ -150,8 +150,14 @@ button { cursor: pointer; }
   main.has-file .tool { padding-bottom: 32px; }
   body.foot-docked:not(:has(main.has-file)) .foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 20px 0; background: transparent; }
   .foot { animation: footIn .3s ease-out; }
+  /* ANTES: ao rolar, o rodapé sumia do pé da tela e reaparecia no fim da página de um quadro para o
+     outro. AGORA cada troca tem um fade curto (duas keyframes iguais com nomes diferentes, para a
+     animação recomeçar a cada troca de classe). */
+  body.foot-docked .foot { animation: footIn .35s ease-out; }
+  body:not(.foot-docked) .foot { animation: footIn2 .35s ease-out; }
 }
 @keyframes footIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes footIn2 { from { opacity: 0; } to { opacity: 1; } }
 /* Com o PDF no aparelho, os textos ao lado saem e o aparelho cresce para as configurações
    ficarem confortáveis de ler (o guia de passos volta quando a pessoa troca de arquivo). */
 main.has-file .tool .lede { display: none; }
@@ -215,8 +221,10 @@ main:has(#resultSection[style*="flex"]) .guide [data-step="4"]::before { backgro
 .screen::after { /* piscar de atualização e-ink */
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: var(--ink); z-index: 5;
 }
-.screen.flash::after { animation: inkFlash .42s steps(1, end); }
-@keyframes inkFlash { 0% { opacity: 1; background: var(--ink); } 35% { opacity: 1; background: var(--paper); } 60% { opacity: .5; background: var(--ink); } 100% { opacity: 0; } }
+/* ANTES: piscar e-ink em degraus (tinta, papel, meia tinta) com steps(1), 0,42s: a tela parecia
+   travar a cada troca. AGORA (13/12/2026, pedido do Pedro): um véu de papel que se dissolve. */
+.screen.flash::after { animation: inkFade .38s cubic-bezier(.2, .7, .2, 1); }
+@keyframes inkFade { 0% { opacity: .85; background: var(--paper); } 100% { opacity: 0; background: var(--paper); } }
 .screen-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; padding: 0 16px; border-bottom: 1px solid var(--rule); font-size: .75rem; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
 .sb-state { display: none; }
 main:not(.has-file) .sb-state[data-view="home"],
@@ -343,8 +351,8 @@ main:not(.has-file) .book-head { display: none; }
 #progressEta { color: var(--ink-3); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .ep-track { height: 14px; border: 2px solid var(--ink); border-radius: 3px; padding: 2px; background: var(--paper-hi); }
 .ep-seg { height: 100%; }   /* ANTES sem altura: a parte preenchida da barra nunca aparecia */
-/* barra segmentada, como a de um e-reader: avança em degraus, sem brilho */
-#progressFill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 9px, transparent 9px 11px); transition: width .3s steps(4, end); }
+/* barra segmentada, como a de um e-reader. ANTES avançava em 4 degraus (steps); AGORA desliza. */
+#progressFill { height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 9px, transparent 9px 11px); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
 .status-line { margin-top: 10px; min-height: 1.5em; color: var(--ink-2); font-size: .875rem; }
 /* dentro da tela só há tinta preta: o estado vem do peso e da inversão, não da cor */
 .status-line.ok { color: var(--ink-2); }
@@ -421,9 +429,14 @@ main:not(.has-file) .book-head { display: none; }
    entrava logo abaixo dele como uma faixa. AGORA (13/12/2026, pedido do Pedro): o espaço vazio do
    topo da folha (padding de cima) é um degradê da pedra para o papel, e o do fim, do papel de volta
    para a pedra, onde o rodapé fica depois da rolagem. O texto do Manual não fica sobre o degradê. */
+/* 13/12/2026, segunda versão: com 80px e degradê linear a passagem ainda parecia um corte. AGORA o
+   degradê é longo (até 240px, passando por baixo do título, que segue legível) e segue uma curva
+   suave (paradas intermediárias com color-mix), para não marcar onde começa nem onde termina. */
 .manual {
-  background-image: linear-gradient(to bottom, var(--desk), var(--paper-hi)), linear-gradient(to bottom, var(--paper-hi), var(--desk));
-  background-repeat: no-repeat; background-position: top, bottom; background-size: 100% 80px, 100% 88px;
+  --fade-in: linear-gradient(to bottom, var(--desk) 0%, color-mix(in srgb, var(--desk) 90%, var(--paper-hi)) 18%, color-mix(in srgb, var(--desk) 65%, var(--paper-hi)) 38%, color-mix(in srgb, var(--desk) 35%, var(--paper-hi)) 58%, color-mix(in srgb, var(--desk) 12%, var(--paper-hi)) 78%, var(--paper-hi) 100%);
+  --fade-out: linear-gradient(to bottom, var(--paper-hi) 0%, color-mix(in srgb, var(--desk) 12%, var(--paper-hi)) 22%, color-mix(in srgb, var(--desk) 35%, var(--paper-hi)) 42%, color-mix(in srgb, var(--desk) 65%, var(--paper-hi)) 62%, color-mix(in srgb, var(--desk) 90%, var(--paper-hi)) 82%, var(--desk) 100%);
+  background-image: var(--fade-in), var(--fade-out);
+  background-repeat: no-repeat; background-position: top, bottom; background-size: 100% 240px, 100% 200px;
 }
 .manual h2 { font: 600 clamp(2rem, 1.3rem + 2vw, 3rem)/1.05 var(--f-read); letter-spacing: -.02em; }
 .manual .intro { margin-top: 16px; color: var(--ink-2); font: 400 1.1875rem/1.55 var(--f-read); max-width: 58ch; }
@@ -443,7 +456,7 @@ main:not(.has-file) .book-head { display: none; }
 .cost .btn { margin-top: 18px; }
 @media (max-width: 960px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } }
 @media (max-width: 760px) {
-  .manual { padding: 56px 0 64px; background-size: 100% 56px, 100% 64px; }
+  .manual { padding: 56px 0 64px; background-size: 100% 160px, 100% 140px; }
   .facts, .m-pair { grid-template-columns: 1fr; }
   .m-pair { gap: 0; }
   .m-block { margin-top: 44px; }
@@ -460,8 +473,12 @@ main:not(.has-file) .book-head { display: none; }
 
 /* ── Modais: diálogo de tela e-ink ───────────────────────────────────────── */
 .modal-overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: flex-start; justify-content: center; padding: 8vh 16px 24px; overflow-y: auto; background: rgba(20,20,20,.55); }
-.modal-overlay[style*="flex"] .modal { animation: modalIn .38s steps(1, end); }
-@keyframes modalIn { 0% { filter: invert(1); } 40% { filter: none; } }
+/* ANTES: o modal entrava com um quadro invertido (filter: invert) em steps(1). AGORA: fade com leve
+   subida, e o fundo escurece junto. */
+.modal-overlay[style*="flex"] { animation: overlayIn .22s ease-out; }
+.modal-overlay[style*="flex"] .modal { animation: modalIn .28s cubic-bezier(.2, .7, .2, 1); }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .modal { position: relative; width: 100%; max-width: 540px; padding: 28px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.8); }
 .modal-close { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; background: none; border: 0; border-radius: 4px; color: var(--ink); }
 .modal-close:hover { background: var(--ink); color: var(--paper); }
@@ -1020,7 +1037,7 @@ var I18N = {
     aboutTitle: 'Made for reading lists that only exist as PDFs',
     aboutP1: 'For anyone who wants to read PDFs on an e-reader. Epubly converts the file to EPUB, so the text fits the screen and can be highlighted and annotated.',
     aboutP2: 'No sign-up. Open source on <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
-    aboutP3: 'The PDF file is opened in your browser and never uploaded. If it's scanned, page images go to the OCR service, which doesn't keep them. If it's digital and has no table of contents or bookmarks, the start and end of each page go to the AI once, only to find the chapters. The EPUB only reaches the server if you turn on the KOReader catalog, and it's deleted after 24 hours.',
+    aboutP3: 'The PDF file is opened in your browser and never uploaded. If it’s scanned, page images go to the OCR service, which doesn’t keep them. If it’s digital and has no table of contents or bookmarks, the start and end of each page go to the AI once, only to find the chapters. The EPUB only reaches the server if you turn on the KOReader catalog, and it’s deleted after 24 hours.',
     costFigure: 'Free',
     costText: 'Digital PDFs are always free. Scanned PDFs get 150 free pages a month; beyond that, pages come from donations.',
     aboutDonate: 'Support Epubly',
