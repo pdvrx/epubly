@@ -730,6 +730,9 @@ main:not(.has-file) .book-head { display: none; }
     <p class="count"><b id="footerCounterNum">0</b> <span data-i18n="booksRescued">PDFs convertidos aqui</span>, <b id="userCounterNum">0</b> <span data-i18n="statUser">por você</span></p>
     <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener" data-i18n="footCode">Código-fonte</a>
     <a href="#sobre" data-i18n="footPrivacy">Seus arquivos</a>
+    <!-- 12/12/2026: link para os guias (páginas estáticas geradas por paginas-guia/gerar.js).
+         Sem ele o Google só acha os guias pelo sitemap; o link da home passa relevância a eles. -->
+    <a href="guias/" data-i18n="footGuides">Guias</a>
   </div>
 </footer>
 
@@ -907,7 +910,7 @@ var I18N = {
     costFigure: 'Grátis',
     costText: 'PDF digital é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; acima disso, as páginas vêm de doações.',
     aboutDonate: 'Apoiar o Epubly',
-    booksRescued: 'PDFs convertidos aqui', statUser: 'por você', footCode: 'Código-fonte', footPrivacy: 'Seus arquivos',
+    booksRescued: 'PDFs convertidos aqui', statUser: 'por você', footCode: 'Código-fonte', footPrivacy: 'Seus arquivos', footGuides: 'Guias',
     sendTitle: 'Enviar ao e-reader',
     sendIntro: 'No KOReader, configure uma vez e os EPUBs convertidos aparecem no aparelho, sem cabo.',
     sendKoTitle: 'KOReader (catálogo OPDS)',
@@ -1002,7 +1005,7 @@ var I18N = {
     costFigure: 'Free',
     costText: 'Digital PDFs are always free. Scanned PDFs get 150 free pages a month; beyond that, pages come from donations.',
     aboutDonate: 'Support Epubly',
-    booksRescued: 'PDFs converted here', statUser: 'by you', footCode: 'Source code', footPrivacy: 'Your files',
+    booksRescued: 'PDFs converted here', statUser: 'by you', footCode: 'Source code', footPrivacy: 'Your files', footGuides: 'Guides (in Portuguese)',
     sendTitle: 'Send to your e-reader',
     sendIntro: 'In KOReader, set it up once and converted EPUBs show up on the device, no cable needed.',
     sendKoTitle: 'KOReader (OPDS catalog)',
@@ -1096,7 +1099,7 @@ var I18N = {
     costFigure: 'Gratis',
     costText: 'El PDF digital siempre es gratis. El escaneado tiene 150 páginas gratis al mes; a partir de ahí, las páginas vienen de donaciones.',
     aboutDonate: 'Apoyar Epubly',
-    booksRescued: 'PDF convertidos aquí', statUser: 'por ti', footCode: 'Código fuente', footPrivacy: 'Tus archivos',
+    booksRescued: 'PDF convertidos aquí', statUser: 'por ti', footCode: 'Código fuente', footPrivacy: 'Tus archivos', footGuides: 'Guías (en portugués)',
     sendTitle: 'Enviar al e-reader',
     sendIntro: 'En KOReader, configúralo una vez y los EPUB convertidos aparecen en el dispositivo, sin cable.',
     sendKoTitle: 'KOReader (catálogo OPDS)',
