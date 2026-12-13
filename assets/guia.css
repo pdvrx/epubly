@@ -23,7 +23,9 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 @media (max-width: 640px) { .wrap { padding: 0 16px; } }
 
 .top .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
-.brand { color: var(--desk-ink); text-decoration: none; margin-right: auto; font: 600 1.5rem/1 var(--f-read); letter-spacing: -.01em; }
+/* Marca: ANTES "epubly" em Literata 600. AGORA a assinatura aprovada em 13/12/2026 (ver design/logo/kit/GUIA.md). */
+.brand { display: block; margin-right: auto; line-height: 0; }
+.brand img { display: block; height: 32px; width: auto; }
 .nav { display: flex; gap: 2px; list-style: none; padding: 0; margin: 0; }
 .nav a { padding: 8px 12px; border-radius: 4px; color: var(--desk-ink-2); text-decoration: none; font-size: .9375rem; white-space: nowrap; }
 .nav a:hover { color: var(--desk-ink); background: rgba(0,0,0,.06); }

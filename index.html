@@ -18,7 +18,11 @@
 <meta name="twitter:description" content="PDF digital ou escaneado em EPUB para o seu e-reader. Gratuito e sem cadastro.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#E4E2DD">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='2' width='22' height='28' rx='4' fill='%231D2125'/%3E%3Crect x='8' y='5' width='16' height='19' fill='%23E4E5E0'/%3E%3Crect x='10.5' y='9' width='11' height='1.6' fill='%232340C8'/%3E%3Crect x='10.5' y='12.5' width='11' height='1.2' fill='%237B8087'/%3E%3Crect x='10.5' y='15.5' width='8' height='1.2' fill='%237B8087'/%3E%3C/svg%3E">
+<!-- Favicon: ANTES um aparelho desenhado em data URI. AGORA a marca nova (o "e" sobre o marca-texto amarelo),
+     com versão desenhada para tamanho pequeno. Fonte: design/logo/gerar11.py. -->
+<link rel="icon" href="assets/marca/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/marca/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/marca/apple-touch-icon.png">
 
 <!-- Segurança (auditoria S9, 09/12/2026). ANTES: sem CSP, e pdf.js vinha do unpkg (um CDN
      comprometido executaria código com acesso ao PDF e ao localStorage). AGORA: pdf.js servido
@@ -116,8 +120,9 @@ button { cursor: pointer; }
    aparece invertido (letra clara em bloco preto), que é a linguagem de seleção do e-ink usada
    na tela; o resto do nome segue em Atkinson 700 compacto. O bloco dá peso à esquerda. */
 .brand { display: flex; align-items: center; color: var(--desk-ink); text-decoration: none; margin-right: auto; }
-.brand-e { display: grid; place-items: center; width: 27px; height: 29px; margin-right: 1px; border-radius: 3px; background: var(--desk-ink); color: var(--desk); font: 700 1.375rem/1 var(--f-ui); padding-bottom: 3px; }
-.brand-name { font: 700 1.375rem/1 var(--f-ui); letter-spacing: -.03em; padding-bottom: 3px; }
+/* Marca: ANTES o "e" invertido num bloco preto + "publy" em Atkinson (provisório). AGORA a assinatura
+   aprovada em 13/12/2026: "epubly" em Bricolage Grotesque contornada, com o marca-texto amarelo sob "publy". */
+.brand-logo { display: block; height: 32px; width: auto; }
 .nav { display: flex; align-items: center; gap: 2px; list-style: none; }
 .nav a, .nav button { background: none; border: 0; padding: 8px 12px; border-radius: 4px; color: var(--desk-ink-2); text-decoration: none; font-size: .9375rem; white-space: nowrap; }
 .nav a:hover, .nav button:hover { color: var(--desk-ink); background: rgba(0,0,0,.06); }
@@ -210,7 +215,9 @@ main:has(#resultSection[style*="flex"]) .guide [data-step="4"]::before { backgro
   background: linear-gradient(160deg, #2B2C2E, #141516 60%);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.09), 0 34px 50px -26px rgba(0,0,0,.5), 0 10px 18px -10px rgba(0,0,0,.35);
 }
-.device-brand { position: absolute; left: 0; right: 0; bottom: 21px; text-align: center; font: 500 1.0625rem/1 var(--f-read); letter-spacing: .01em; color: #8E9196; pointer-events: none; }
+/* Queixo: ANTES "epubly" em Literata cinza. AGORA a marca em uma cor (cinza #8E9196, sublinhado no lugar da faixa). */
+.device-brand { position: absolute; left: 0; right: 0; bottom: 19px; display: flex; justify-content: center; pointer-events: none; }
+.device-brand img { display: block; height: 22px; width: auto; }
 
 /* A tela e-ink */
 .screen {
@@ -414,7 +421,8 @@ main:not(.has-file) .book-head { display: none; }
   #consentBar span { flex: 1 1 100% !important; }
   #consentBar .btn { min-height: 36px; padding: 0 14px; }
   .device { padding: 12px 12px 40px; border-radius: 26px; width: 100%; }
-  .device-brand { bottom: 13px; font-size: .9375rem; }
+  .device-brand { bottom: 11px; }
+  .device-brand img { height: 19px; }
   .screen { height: auto; min-height: 430px; }
   .screen-body { overflow: visible; padding: 16px 16px 20px; }
   #uploadZone { min-height: 380px; padding: 26px 22px; }
@@ -567,8 +575,7 @@ main:not(.has-file) .book-head { display: none; }
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./" aria-label="Epubly, página inicial">
-      <span class="brand-e" aria-hidden="true">e</span>
-      <span class="brand-name" aria-hidden="true">publy</span>
+      <img class="brand-logo" src="assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32">
     </a>
     <ul class="nav">
       <li><a href="#manual" data-i18n="navManual">Manual</a></li>
@@ -718,7 +725,7 @@ main:not(.has-file) .book-head { display: none; }
           </div>
         </div>
       </div>
-      <span class="device-brand" aria-hidden="true">epubly</span>
+      <span class="device-brand" aria-hidden="true"><img src="assets/marca/epubly-assinatura-aparelho.svg" alt="" width="75" height="22"></span>
     </div>
   </div>
 </section>
