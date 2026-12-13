@@ -1571,21 +1571,25 @@ function restoreConversionControls(opts) {
 }
 
 async function handleFile(file) {
-  pdfFile = file;
-  restoreConversionControls();
+  // ANTES: pdfFile e restoreConversionControls() vinham antes de abrir o PDF. Se o arquivo não
+  // abria, os campos (título, autor, Converter) ficavam à mostra sem livro carregado, ou o livro
+  // anterior ficava na tela com pdfDoc nulo. AGORA: só mexe no estado depois de o PDF abrir; na
+  // falha, a tela continua exatamente como estava.
   // zera o input DEPOIS dos outros ouvintes de 'change' (a prévia e-ink lia o arquivo e o achava vazio)
   setTimeout(function() { try { $('fileInput').value = ''; } catch (ignore) {} }, 0);
   var mb = (file.size / 1048576).toFixed(2);
   var buf = await file.arrayBuffer();
-  pdfFileHash = await sha256Hex(buf);   // chave do cache de OCR (antes do pdf.js, que pode transferir o buffer)
+  var _hash = await sha256Hex(buf);   // chave do cache de OCR (antes do pdf.js, que pode transferir o buffer)
+  var _doc;
   try {
-    pdfDoc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;   // ANTES: { data: buf } — CVE-2024-4367: PDF malicioso executava JS via FontMatrix (pdf.js < 4.2.67). AGORA: sem eval.
+    _doc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;   // ANTES: { data: buf } — CVE-2024-4367: PDF malicioso executava JS via FontMatrix (pdf.js < 4.2.67). AGORA: sem eval.
   } catch (openErr) {
-    pdfFile = null; pdfDoc = null;
     var _pw = openErr && openErr.name === 'PasswordException';
     alert(_pw ? T.alertPassword : T.alertCorrupt);
     return;
   }
+  pdfFile = file; pdfDoc = _doc; pdfFileHash = _hash;
+  restoreConversionControls();
   var n = pdfDoc.numPages;
   // prévia e-ink: usa o PDF já aberto (antes ela relia o arquivo e só via o que entrava pela área de envio)
   if (typeof window.__einkPreviewDoc === 'function') window.__einkPreviewDoc(pdfDoc);
