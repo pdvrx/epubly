@@ -191,7 +191,11 @@ main.has-file .device { margin-top: 0; }
 
 /* Guia de quatro passos: acende o passo em que a tela está */
 .guide { list-style: none; margin-top: 40px; max-width: 420px; counter-reset: g; }
-.guide li { counter-increment: g; position: relative; padding: 14px 0 14px 52px; border-top: 1px solid rgba(0,0,0,.14); color: var(--desk-ink-2); transition: color .3s; }
+/* ANTES: um fio de 1px em cima de cada passo, quatro linhas horizontais cortando o guia.
+   AGORA (13/12/2026, pedido do Pedro: "algo mais suave"): sem fios horizontais; um traço vertical
+   bem claro liga um círculo ao seguinte, como uma trilha. */
+.guide li { counter-increment: g; position: relative; padding: 14px 0 14px 52px; color: var(--desk-ink-2); transition: color .3s; }
+.guide li:not(:last-child)::after { content: ""; position: absolute; left: 15.25px; top: 50px; bottom: -8px; width: 1.5px; border-radius: 1px; background: rgba(0,0,0,.12); }
 .guide li::before {
   content: counter(g); position: absolute; left: 0; top: 13px; width: 32px; height: 32px; display: grid; place-items: center;
   border: 1.5px solid rgba(0,0,0,.3); border-radius: 50%; font-weight: 700; font-size: .9375rem; transition: background-color .3s, color .3s, border-color .3s;
@@ -450,11 +454,12 @@ main:not(.has-file) .book-head { display: none; }
 .manual .intro { margin-top: 16px; color: var(--ink-2); font: 400 1.1875rem/1.55 var(--f-read); max-width: 58ch; }
 .manual h3 { font: 600 1.375rem/1.2 var(--f-read); letter-spacing: -.01em; }
 /* ANTES: blocos soltos com fios curtos de 2px em cima de cada fato e outro sob "Quanto custa".
-   AGORA: cada parte é uma linha de manual de referência (título | conteúdo) e só um fio de 1px,
-   de ponta a ponta, separa uma parte da outra. */
-.m-head { padding-bottom: 56px; }
-.m-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 28px 56px;
-  padding: 40px 0 44px; border-top: 1px solid var(--rule); }
+   DEPOIS: cada parte é uma linha de manual de referência (título | conteúdo) com um fio de 1px
+   entre as partes. AGORA (13/12/2026, "algo mais suave"): sem fio nenhum; o título na coluna da
+   esquerda e o espaço entre as partes bastam para separá-las. */
+.m-head { padding-bottom: 64px; }
+.m-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 28px 56px; }
+.m-row + .m-row { margin-top: 72px; }
 .m-row h3 { padding-top: 2px; }
 .m-body { max-width: 62rem; }
 .m-lead { color: var(--ink-2); max-width: 62ch; margin-bottom: 20px; }
@@ -468,7 +473,8 @@ main:not(.has-file) .book-head { display: none; }
 @media (max-width: 760px) {
   .manual { padding: 56px 0 64px; background-size: 100% 160px, 100% 140px; }
   .m-head { padding-bottom: 40px; }
-  .m-row { grid-template-columns: 1fr; gap: 16px; padding: 32px 0 36px; }
+  .m-row { grid-template-columns: 1fr; gap: 16px; }
+  .m-row + .m-row { margin-top: 52px; }
   .m-list { grid-template-columns: 1fr; gap: 18px; }
 }
 
