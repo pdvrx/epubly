@@ -3891,7 +3891,7 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     var _lineMaxFs = 0;
     var _baseY = y;   // base da linha = base do item de maior fonte (o cluster pode ter ficado na base do sobrescrito)
     its.forEach(function(it) { if (/[A-Za-zÀ-ÿ]{2}/.test(it.str) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
-    var _supIdx = {}, _supRanges = [];
+    var _supIdx = {}, _supRanges = [], _itRanges = [];
     if (_lineMaxFs) its.forEach(function(it, i) {
       var dy = it.transform[5] - _baseY;
       if (!/^\d{1,3}(?:[,–-]\d{1,3})*$/.test(it.str.trim())) return;
@@ -3909,6 +3909,10 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
         text+=(!_supIdx[i] && needsSpaceBetweenPdfItems(prev, it, text)?' ':'')+(_supIdx[i] ? it.str.trim() : it.str);
       }
       if (_supIdx[i]) _supRanges.push([_ns0, _nsLen(text)]);
+      else if (it._italic && /[A-Za-zÀ-ÿ]{2}/.test(it.str)) {
+        var _iz = _nsLen(text), _last = _itRanges[_itRanges.length - 1];
+        if (_last && _last[1] === _ns0) _last[1] = _iz; else _itRanges.push([_ns0, _iz]);
+      }
     });
     // Correção de palavras coladas: pdf.js funde espaços comprimidos da justificação
     // num único item sem espaço; reconstrói a partir das posições de glifo quando houver.
@@ -3934,6 +3938,35 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       });
       text = _o.replace(/([A-Za-zÀ-ÿ.,;:)\]"”’]) +([\u2070\u00b9\u00b2\u00b3\u2074-\u2079])/g, '$1$2');
     }
+    // ANTES: itálico só existia na linha inteira (≥ 60% dos caracteres); título de livro ou termo estrangeiro
+    // em itálico no meio da frase ("Em livros como *Luzia-Homem*…", Varia Historia) saía reto.
+    // AGORA: trecho em fonte itálica numa linha que não é itálica ganha *…* (o parser inline faz o <em>).
+    // As faixas contam caracteres não-espaço, como os sobrescritos; entram por último para não atrapalhar
+    // a reconstrução por glifos. O asterisco cola no texto (sem espaço dentro), como pede parseInlineMarkup.
+    var _lsIt = _lineStyle(its), textIt = null;
+    if (_itRanges.length && !_lsIt.italic && !/\*/.test(text)) {
+      var _k2 = 0, _ri = 0, _o2 = '', _open = false, _chars = Array.from(text);
+      _chars.forEach(function(ch, ci) {
+        if (/\s/.test(ch)) { _o2 += ch; return; }
+        while (_ri < _itRanges.length && _k2 >= _itRanges[_ri][1]) _ri++;
+        var _inR = _ri < _itRanges.length && _k2 >= _itRanges[_ri][0];
+        if (_inR && !_open) { _o2 += '*'; _open = true; }
+        _o2 += ch; _k2++;
+        var _endR = _open && (_ri >= _itRanges.length || _k2 >= _itRanges[_ri][1]);
+        if (_endR) {
+          // fecha antes da pontuação final que ficou dentro do trecho ("*O Quinze,*" → "*O Quinze*,")
+          var _m = /([.,;:!?)\]»”"']+)$/.exec(_o2);
+          if (_m && _m.index > 0 && _o2[_m.index - 1] !== '*') _o2 = _o2.slice(0, _m.index) + '*' + _m[1]; else _o2 += '*';
+          _open = false;
+        }
+      });
+      if (_open) _o2 += '*';
+      // trecho de 1 letra só ou que é só pontuação não vale o itálico
+      // (fica à parte em line.textIt: o texto da linha continua limpo para a classificação; só o texto final
+      // do parágrafo/citação/nota usa a versão marcada — ver _markLine)
+      textIt = _o2.replace(/\*([^*\s]?)\*/g, '$1');
+      if (textIt.indexOf('*') < 0) textIt = null;
+    }
     var xMin=its[0].transform[4];
     var last=its[its.length-1];
     var xMax=last.transform[4]+(last.width||0);
@@ -3953,7 +3986,8 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       y:y, items:its, text:text.trim().normalize('NFC'), fontSize:fs,
       xMin:xMin, xMax:xMax, xCenter:xCenter, pageWidth:W,
       isCentered:Math.abs(xCenter-W/2)<W*0.15,
-      isBold:_ls.bold, isItalic:_ls.italic   // ANTES: /Bold/ no id interno do pdf.js (nunca casava)
+      isBold:_ls.bold, isItalic:_ls.italic,   // ANTES: /Bold/ no id interno do pdf.js (nunca casava)
+      textIt: textIt ? textIt.trim().normalize('NFC') : null   // mesma linha com *itálico* no meio da frase
     };
     if (lineObj.text) out.push(lineObj);
     });
@@ -5816,6 +5850,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (l.isBold && l.isItalic) return '***' + l.text + '***';
     if (l.isBold) return '**' + l.text + '**';
     if (l.isItalic) return '*' + l.text + '*';
+    // itálico no meio da linha, só se o texto não mudou depois de montada a linha (senão a versão marcada é velha)
+    if (l.textIt && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;
     return l.text;
   }
   blocks.forEach(function(block) {
@@ -5849,7 +5885,11 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
 function moveFootnoteBlocks(text) {
   var body = [], notes = [];
   String(text || '').split('\n\n').forEach(function(pp) {
-    if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0) notes.push(pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
+    // ANTES: subentradas do sumário impresso em fonte menor ("3.1. Avaliação…….. 1016", cardio-oncologia p.9)
+    // iam para as notas, e chamadas <sup>4</sup> do texto viravam link para elas. AGORA: bloco com pontilhado
+    // de sumário seguido de número fica no corpo como linha de sumário.
+    if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0 && /(?:\.\s?){6,}\s*\d{1,4}\b/.test(pp)) body.push('\xA7TOCLINE\xA7' + pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
+    else if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0) notes.push(pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
     else body.push(pp);
   });
   return { text: body.join('\n\n').trim(), footnotes: notes.length ? notes.join('\n') : undefined };
@@ -5890,7 +5930,14 @@ function blocksToText(blocks) {
       // intertítulo e entrada no sumário. AGORA: legenda "Tabela/Quadro/Figura N –" é parágrafo em negrito.
       // ANTES: célula de tabela em negrito virava intertítulo e entrada no sumário (hipertensão: "A I", "B I",
       // "NE GR", genes "WNK4"/"KCNJ5", listas "Edema, anemia, anorexia, fadiga, …"). AGORA: _notAHeading → parágrafo.
-      case 'section':  out.push(/^\**\s*(?:tabela|quadro|table|figura|figure|gr[aá]fico)\s+\d+(?:\.\d+)*\s*[–—:.-]\s*\S/i.test(t) ? '**' + t.replace(/^\*+|\*+$/g, '') + '**' : (_notAHeading(t) ? t : '\xA7SECTION\xA7'+t)); break;
+      // ANTES: título cuja inicial o PDF guarda num item à parte saía "i ntrodução" (CSC saúde coletiva p.2).
+      // AGORA: letra solta no início que não é palavra se junta ao resto ("a casa", "o fim" ficam) e a
+      // inicial minúscula do intertítulo vira maiúscula.
+      case 'section':  t = t.replace(/^(\**)([b-df-hj-np-xzç])\s([a-zà-öø-ÿ]{2,})/, function(m0, st, a, b) { return st + a.toUpperCase() + b; })
+                            .replace(/^(\**)i\s([a-zà-öø-ÿ]{3,})/, function(m0, st, b) { return st + 'I' + b; })
+                            // intertítulo começando em minúscula ("introdução") vira maiúscula; "eBook", "iPhone" ficam
+                            .replace(/^(\**)([a-zà-öø-ÿ])(?=[a-zà-öø-ÿ]{2})/, function(m0, st, a) { return st + a.toUpperCase(); });
+                       out.push(/^\**\s*(?:tabela|quadro|table|figura|figure|gr[aá]fico)\s+\d+(?:\.\d+)*\s*[–—:.-]\s*\S/i.test(t) ? '**' + t.replace(/^\*+|\*+$/g, '') + '**' : (_notAHeading(t) ? t : '\xA7SECTION\xA7'+t)); break;
       case 'toc':      out.push('\xA7TOCLINE\xA7'+t); break;   // entrada de sumário impresso: nunca vira título
       case 'footnote': out.push('\xA7FOOTNOTE\xA7'+t); break;
       case 'quote':    out.push('\xA7QUOTE\xA7'+t); break;
@@ -7085,7 +7132,10 @@ function fixStickyWords(pages, cleanText, hyphVocab) {
       if (a.length <= 3 && FRAGMENT_STOPWORDS.has(a.toLowerCase())) return a + ' ' + b;
       return a + ' ' + b;
     });
-    return Object.assign({}, p, { text: fixed });
+    // ANTES: só o corpo tinha os hífens de fim de linha juntados; nas notas ficava "açu- careira",
+    // "financia- mento" (Varia Historia). AGORA: mesmo conserto nas notas da página.
+    var fixedFn = (cleanText && p.footnotes) ? fixHyphensStr(p.footnotes, hyphVocab) : p.footnotes;
+    return Object.assign({}, p, { text: fixed, footnotes: fixedFn });
   });
 }
 
@@ -7839,6 +7889,17 @@ function mergeWrappedSections(pages) {
         if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 &&
             (/[:,]$/.test(a) || (isMostlyUppercaseLine(a) && isMostlyUppercaseLine(b)))) { out[out.length - 1] = SEC + a + ' ' + b; return; }
       }
+      // ANTES: intertítulo numerado em 2 linhas cuja 2ª linha virava parágrafo ("5.4. Desafios na Avaliação do
+      // Risco Cardiovascular na" + [p] "Hipertensão Arterial", hipertensão) saía cortado no sumário.
+      // AGORA: parágrafo curto (≤ 6 palavras), sem pontuação final e com inicial maiúscula logo depois de um
+      // intertítulo numerado "N.N." volta para o título.
+      if (prev && prev.indexOf(SEC) === 0 && x.indexOf('\u00A7') !== 0) {
+        var ha = prev.slice(SEC.length).trim(), hb = x.replace(/^\*+|\*+$/g, '').trim();
+        if (/^\**\d+(?:\.\d+)+\.?\s/.test(ha) && hb && hb.length <= 60 && hb.split(/\s+/).length <= 6 &&
+            /^[A-ZÀ-Ý]/.test(hb) && !/[.;:!?)\]]$/.test(hb) && hb.indexOf('\n') < 0 && ha.length + hb.length < 160) {
+          out[out.length - 1] = SEC + ha.replace(/\*+$/, '') + ' ' + hb + (/\*+$/.test(ha) ? ha.match(/\*+$/)[0] : ''); return;
+        }
+      }
       out.push(x);
     });
     return Object.assign({}, p, { text: out.join('\n\n') });
@@ -8378,6 +8439,10 @@ function scanPageBoundaries(txt, pageNum, kind, repeatedIndex, loneRoman) {
       return (r.splitAt || 0) >= minMidOffset
         && /^(?:Cap[ií]tulo|Chapter|Parte|Part|Livro|Book)\b/i.test(r.title);
     });
+    // ANTES: só o melhor por página. AGORA: todos os títulos explícitos "Capítulo N" da página (romance de
+    // capítulos curtos, Dom Casmurro: VI e VII na mesma página); o filtro mantém os dois se houver texto entre eles.
+    var explicitAll = found.filter(function(r) { return EXPLICIT_CHAPTER_RE.test(r.title || ''); });
+    if (explicitAll.length >= 2) return explicitAll;
     if (midChapter.length) {
       midChapter.sort(function(a, b) { return b.score - a.score; });
       return [midChapter[0]];
@@ -8444,7 +8509,10 @@ function attachSplitAtFromLocal(row, localScored, pageText) {
 function isTocPageText(txt) {
   var lines = String(txt || '').split('\n').map(function(l) { return stripEmphasisWrap(l.trim().replace(/^\xA7[A-Z-]+\xA7\s*/, '')); });
   if (lines.some(function(l) { return /^(sum[aá]rio|[íi]ndice|contents|table of contents|table des mati[eè]res)$/i.test(l); })) return true;
-  if (lines.filter(function(l) { return /^(cap[íi]tulo|chapter|cap\.)\s+([0-9]+|[ivxlc]+)\b/i.test(l); }).length >= 3) return true;
+  // ANTES: 3 linhas "Capítulo N" bastavam; página de romance com 3 capítulos curtos (Dom Casmurro p.8: X, XI,
+  // XII) virava "sumário" e os 3 sumiam do índice. AGORA: só se não houver prosa (linha longa de texto corrido) na página.
+  var _prose = lines.filter(function(l) { return l.length > 150 && !/(?:[.·…_]\s?){5,}/.test(l); }).reduce(function(n, l) { return n + l.length; }, 0);
+  if (_prose < 400 && lines.filter(function(l) { return /^(cap[íi]tulo|chapter|cap\.)\s+([0-9]+|[ivxlc]+)\b/i.test(l); }).length >= 3) return true;
   // AGORA também: 3+ entradas numeradas em sequência ("1. CRISE", "2. CONSTITUIÇÃO", "3. REVOLUÇÃO")
   return tocEntriesFromLines(lines).filter(function(e) { return e.num != null; }).length >= 3;
 }
@@ -8479,8 +8547,8 @@ function _tocKey(s) {
 function _tocKeyNoNum(s) {
   return _tocKey(s).replace(/^(CAPITULO|CHAPTER|PARTE|PART)\s+/, '').replace(/^([0-9]{1,2}|[IVXLC]{1,6})\s+/, '').trim();
 }
-function tocEntriesFromLines(lines) {
-  var out = [], expect = 1;
+function tocEntriesFromLines(lines, start) {
+  var out = [], expect = start || 1;
   lines.forEach(function(raw) {
     var l = _tocClean(raw);
     if (!l || l.length > 90 || /[.;]$/.test(l)) return;   // "I. Título. II. Série." e "1. Filosofia francesa." terminam em ponto
@@ -8501,10 +8569,14 @@ function chaptersFromPrintedToc(pages) {
   }
   if (tocIdx < 0) return null;
   // sumário que continua na página seguinte
-  if (tocIdx + 1 < pages.length) {
+  // ANTES: só 1 página a mais, e ela tinha de começar pelo capítulo seguinte. Na diretriz de hipertensão o
+  // sumário ocupa 3 páginas e a 2ª começa por subseções ("9.4.3. …"): os caps. 10–18 sumiam e o 9 engolia
+  // todo o resto. AGORA: segue página a página enquanto houver o capítulo seguinte (a numeração continua de onde parou).
+  while (tocIdx + 1 < pages.length) {
     var lastNum = entries.reduce(function(m, e) { return e.num != null ? e.num : m; }, 0);
-    var more = tocEntriesFromLines(String(pages[tocIdx + 1].text || '').split('\n'));
-    if (more.length && more[0].num === lastNum + 1) { entries = entries.concat(more); tocIdx++; }
+    var more = tocEntriesFromLines(String(pages[tocIdx + 1].text || '').split('\n'), lastNum + 1);
+    if (!more.some(function(e) { return e.num === lastNum + 1; })) break;
+    entries = entries.concat(more); tocIdx++;
   }
   // "Bibliografia" antes do capítulo 1 costuma ser outra coisa (ficha catalográfica): só vale depois
   var firstNum = entries.findIndex(function(e) { return e.num != null; });
@@ -8528,7 +8600,10 @@ function chaptersFromPrintedToc(pages) {
         if (p === pi && pos < off) continue;
         var k = _tocKey(ls[li]);
         if (!k) continue;
-        if (k === key || (key2.length >= 4 && (k === key2 || _tocKeyNoNum(ls[li]) === key2) && ls[li].trim().length <= e.text.length + 12)) {
+        // ANTES: palavra partida por espaço no corpo ou no sumário ("Preven ção", "Refratá ria") impedia achar o
+        // capítulo. AGORA: compara também sem espaços.
+        var _sq = function(x) { return x.replace(/ /g, ''); };
+        if (k === key || _sq(k) === _sq(key) || (key2.length >= 4 && (k === key2 || _sq(_tocKeyNoNum(ls[li])) === _sq(key2)) && ls[li].trim().length <= e.text.length + 12)) {
           var secIdx = ls[li].indexOf('\xA7');
           found.push({ page: p + 1, splitAt: pos + (secIdx > 0 ? secIdx : 0), title: e.text, kind: 'chapter' });
           pi = p; off = pos + ls[li].length + 1;
@@ -8570,6 +8645,7 @@ function scanLocalChapterBoundaries(pages, kind, repeatedIndex) {
   return scored;
 }
 
+var EXPLICIT_CHAPTER_RE = /^\**\s*(?:CAP[IÍ]TULO|Cap[ií]tulo|CHAPTER|Chapter)\s+(?:[IVXLCDM]+\b|\d{1,3}\b|[A-ZÀ-Ýa-zà-ý]+(?:EIRO|ndo|NDO|eiro|ÚLTIMO|último)\b)/;
 function filterChapterBoundaries(scored, totalPages, kind, repeatedIndex) {
   if (!scored.length) return [{ page: 1, title: '', splitAt: 0 }];
 
@@ -8604,6 +8680,11 @@ function filterChapterBoundaries(scored, totalPages, kind, repeatedIndex) {
       var splitGap = samePage ? (row.splitAt - prev.splitAt) : 0;
       var pageGap = row.page - prev.page;
 
+      // ANTES: em livro, só cabia um capítulo por página e dois em páginas seguidas se fundiam; no Dom Casmurro
+      // (capítulos curtos) VII, IX–XII, XV… viravam subtítulos do anterior no sumário. AGORA: dois títulos
+      // explícitos "Capítulo N" ficam ambos, se houver texto entre eles.
+      var bothExplicit = EXPLICIT_CHAPTER_RE.test(row.title || '') && EXPLICIT_CHAPTER_RE.test(prev.title || '');
+      if (bothExplicit && (!samePage || splitGap >= 150)) { filtered.push({ page: row.page, title: row.title, splitAt: row.splitAt || 0, score: row.score }); continue; }
       if (samePage) {
         if (kind !== 'article' || splitGap < 120) {
           if (row.score > prev.score) {
@@ -9056,10 +9137,10 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
     while (_bi < _bPs.length - 1 && isFigSkipPara(_bPs[_bi])) _bi++;
     if (_ai < _aPs.length - 1 || _bi > 0) {
       var _pa = _aPs[_ai].replace(/\s+$/, ''), _pb = _bPs[_bi].trim(), _paLast = _pa.split('\n').pop().trim();
-      var _paLw = (_paLast.match(/([A-Za-z\u00C0-\u00FF]+)$/) || [])[1];
+      var _paLw = (_paLast.replace(/\*+$/, '').match(/([A-Za-z\u00C0-\u00FF]+)$/) || [])[1];
       var _paStop = !!_paLw && _paLw.length <= 4 && FRAGMENT_STOPWORDS.has(_paLw.toLowerCase());
       if (_pa.trim() && _pb && !/^[\xA7<\[]/.test(_pa.trim()) && !/^[\xA7<\[]/.test(_pb) &&
-          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB]*$/.test(_paLast) && (/^[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) || _paStop) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_pb)) {
+          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB]*$/.test(_paLast) && (/^\**[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) || _paStop) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_pb)) {
         _aPs[_ai] = /[A-Za-z\u00C0-\u00FF]-$/.test(_paLast) ? fixHyphensStr(_pa + '\n' + _pb, hyphVocab) : _pa + ' ' + _pb;
         a.text = _aPs.join('\n\n');
         _bPs.splice(_bi, 1);
@@ -9073,9 +9154,11 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       isFigSkipPara(bFirst) || isFigSkipPara(aLast);   // legenda nunca \u00E9 emendada a texto corrido
     var merge = false;
     if (!skip) {
-      var bLower  = /^[a-zà-öø-ÿ]/.test(bFirst) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(bFirst);
+      var bLower  = /^\**[a-zà-öø-ÿ]/.test(bFirst) &&   // "*hacker* e as…": o itálico no começo não muda a minúscula
+                    !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(bFirst);
       var endsSentence = /[.!?…]["”’')\]»]*$/.test(aLast) || /:$/.test(aLast);
-      var lw = (aLast.match(/([A-Za-zÀ-ÿ]+)$/) || [])[1];
+      // o itálico no meio da frase pode deixar "…Organizations and*" no fim: a última palavra ignora o asterisco
+      var lw = (aLast.replace(/\*+$/, '').match(/([A-Za-zÀ-ÿ]+)$/) || [])[1];
       var endsStop = !!lw && lw.length <= 4 && FRAGMENT_STOPWORDS.has(lw.toLowerCase());
       merge = (!endsSentence && bLower) || /,$/.test(aLast) || (endsStop && !endsSentence);
       // Quadro lateral no fim da página (splitSidebarBoxChunks põe o "Box N" depois do texto corrido): a
@@ -9531,24 +9614,60 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
 // Liga a chamada <sup>N</sup> à nota id="nota-K-N" do rodapé: a ÚLTIMA chamada N antes da nota e depois do
 // rodapé anterior. É feito no capítulo inteiro (não por página) porque o parágrafo da chamada pode ter sido
 // emendado na página anterior (mergeCrossPageParagraphs) enquanto a nota ficou na página de origem.
+// ANTES: só procurava a chamada no trecho da MESMA página da nota. Quando o parágrafo que atravessa a
+// virada de página foi emendado na página anterior, as chamadas iam junto e a nota ficava sem link
+// (Varia Historia: notas 5–11 sem link). AGORA: sem chamada na própria página, procura na página anterior.
 function linkFootnoteRefs(html) {
-  var re = /<div class="page-footnotes">([\s\S]*?)<\/div>/g, m, out = '', last = 0;
-  while ((m = re.exec(html))) {
-    var body = html.slice(last, m.index), ids = [], mi, idRe = /id="(nota-\d+-(\d+))"/g;
-    while ((mi = idRe.exec(m[1]))) ids.push([mi[1], mi[2]]);
-    ids.forEach(function(it) {
-      var pos = -1, sr = new RegExp('<sup>' + it[1] + '<\\/sup>', 'g'), sm;
-      while ((sm = sr.exec(body))) {
-        if (!/<a epub:type="noteref"[^>]*>$/.test(body.slice(Math.max(0, sm.index - 120), sm.index))) pos = sm.index;
-      }
-      if (pos < 0) return;
-      var tag = '<sup>' + it[1] + '</sup>';
-      body = body.slice(0, pos) + '<a epub:type="noteref" class="noteref" href="#' + it[0] + '">' + tag + '</a>' + body.slice(pos + tag.length);
-    });
-    out += body + m[0];
-    last = m.index + m[0].length;
+  var re = /<div class="page-footnotes">([\s\S]*?)<\/div>/g, m, segs = [], last = 0;
+  while ((m = re.exec(html))) { segs.push({ body: html.slice(last, m.index), div: m[0], inner: m[1] }); last = m.index + m[0].length; }
+  var tail = html.slice(last);
+  function linkIn(seg, it) {
+    var body = seg.body, pos = -1, sr = new RegExp('<sup>' + it[1] + '<\\/sup>', 'g'), sm;
+    while ((sm = sr.exec(body))) {
+      if (!/<a epub:type="noteref"[^>]*>$/.test(body.slice(Math.max(0, sm.index - 120), sm.index))) pos = sm.index;
+    }
+    if (pos < 0) return false;
+    var tag = '<sup>' + it[1] + '</sup>';
+    seg.body = body.slice(0, pos) + '<a epub:type="noteref" class="noteref" href="#' + it[0] + '">' + tag + '</a>' + body.slice(pos + tag.length);
+    return true;
   }
-  return out + html.slice(last);
+  segs.forEach(function(seg, k) {
+    var ids = [], mi, idRe = /id="(nota-\d+-(\d+))"/g;
+    while ((mi = idRe.exec(seg.inner))) ids.push([mi[1], mi[2]]);
+    ids.forEach(function(it) { if (!linkIn(seg, it) && k > 0) linkIn(segs[k - 1], it); });
+  });
+  return linkEndnotes(segs.map(function(s) { return s.body + s.div; }).join('') + tail);
+}
+
+// Notas de fim: seção "Notas" (artigo de revista) com parágrafos "1 Texto…", "2 Texto…". ANTES: nenhuma
+// chamada virava link (Estudos Históricos: 0 notas ligadas). AGORA: cada nota ganha id e a primeira chamada
+// <sup>N</sup> ainda sem link ANTES da seção, em ordem, aponta para ela. Só dentro do mesmo arquivo.
+var _endnoteSeq = 0;
+function linkEndnotes(html) {
+  var hm = /<h2 class="section-head"[^>]*>\s*(?:Notas(?: de fim)?|Notes|Endnotes|NOTAS)\s*<\/h2>/.exec(html);
+  if (!hm) return html;
+  var start = hm.index + hm[0].length, end = html.indexOf('<h2', start);
+  if (end < 0) end = html.length;
+  var notesPart = html.slice(start, end), head = html.slice(0, hm.index), seq = ++_endnoteSeq;
+  var ids = {};
+  notesPart = notesPart.replace(/<p>(\d{1,3})(\s)/g, function(m0, n, sp) {
+    if (ids[n]) return m0;
+    ids[n] = 'fim-' + seq + '-' + n;
+    return '<p class="footnote" id="' + ids[n] + '">' + n + sp;
+  });
+  var from = 0;
+  Object.keys(ids).sort(function(a, b) { return a - b; }).forEach(function(n) {
+    var sr = new RegExp('<sup>' + n + '<\\/sup>', 'g'), sm;
+    sr.lastIndex = from;
+    while ((sm = sr.exec(head))) {
+      if (/<a epub:type="noteref"[^>]*>$/.test(head.slice(Math.max(0, sm.index - 120), sm.index))) continue;
+      var a = '<a epub:type="noteref" class="noteref" href="#' + ids[n] + '">' + sm[0] + '</a>';
+      head = head.slice(0, sm.index) + a + head.slice(sm.index + sm[0].length);
+      from = sm.index + a.length;
+      return;
+    }
+  });
+  return head + hm[0] + notesPart + html.slice(end);
 }
 
 async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
@@ -9671,7 +9790,8 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     var leadRe = /^((?:\s*<span epub:type="pagebreak"[^>]*><\/span>)*)\s*<(p|h2)(?: class="section-head")?>([\s\S]*?)<\/\2>\s*/;
     for (var g = 0; g < 2; g++) {
       var m = leadRe.exec(c.html);
-      if (!m || _tocKey(_plainHtml(m[3])) !== key) break;
+      // compara sem espaços: "Preven ção" no corpo é o mesmo título que "Prevenção" (hipertensão, cap. 1)
+      if (!m || _tocKey(_plainHtml(m[3])).replace(/ /g, '') !== key.replace(/ /g, '')) break;
       c.html = m[1] + '\n' + c.html.slice(m[0].length);
     }
   });
@@ -9688,12 +9808,22 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       if (k) _sectionKeyCounts[k] = (_sectionKeyCounts[k] || 0) + 1;
     }
   });
+  // ANTES: em documento de seções numeradas ("2.1. Introdução"), células de tabela em negrito ("MAPA",
+  // "Comprimento da bolsa", "ITB < 0,9 GR (GR: IIa, NE: B)", diretriz de hipertensão) entravam no sumário.
+  // AGORA: num capítulo em que a maioria dos intertítulos é numerada, o não numerado fica no texto mas sai do
+  // sumário — exceto os nomes de seção de sempre (Introdução, Conclusão, Referências…).
+  var _NUM_SEC_RE = /^\d+(?:\.\d+)+\.?\s/;
   chapters.forEach(function(c) {
     c.sections = [];
+    var _all = [], _mm, _re2 = /<h2 class="section-head">([\s\S]*?)<\/h2>/g;
+    while ((_mm = _re2.exec(c.html))) _all.push(_mm[1].replace(/<[^>]+>/g, '').trim());
+    var _numbered = _all.filter(function(t) { return _NUM_SEC_RE.test(t); }).length;
+    var _numDoc = _numbered >= 3 && _numbered * 2 > _all.length;
     c.html = c.html.replace(/<h2 class="section-head">([\s\S]*?)<\/h2>/g, function(full, inner) {
       var plain = inner.replace(/<[^>]+>/g, '').replace(/§[^§]*§/g, '').trim();
       var k = normalizeLineForRepeatKey(plain);
       if (!plain || (k && _sectionKeyCounts[k] >= 4)) return full;
+      if (_numDoc && !_NUM_SEC_RE.test(plain) && !_TOC_NAMED_RE.test(plain)) return full;
       _secCounter++;
       var sid = 'sec-' + _secCounter;
       // chamada de nota (<sup>) não entra no rótulo do sumário (NCX não aceita marcação)
