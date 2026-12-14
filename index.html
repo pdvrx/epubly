@@ -1141,6 +1141,7 @@ var I18N = {
     alertNotPdf: 'Esse arquivo não é PDF. Escolha um arquivo .pdf.',
     alertPassword: 'Este PDF tem senha. Tire a proteção e tente de novo.',
     alertCorrupt: 'Não deu para abrir este PDF. O arquivo pode estar corrompido.',
+    alertPdfjs: 'Não deu para carregar o leitor de PDF do site. Recarregue a página e tente de novo.',
     alertBadRange: 'Intervalo de páginas inválido: ',
   },
     stripeMinErr: 'Amount between US$ 3 and US$ 100, whole dollars only.',
@@ -1239,6 +1240,7 @@ var I18N = {
     alertNotPdf: 'That file is not a PDF. Choose a .pdf file.',
     alertPassword: 'This PDF is password-protected. Remove the protection and try again.',
     alertCorrupt: 'This PDF could not be opened. The file may be corrupted.',
+    alertPdfjs: 'The site could not load its PDF reader. Reload the page and try again.',
     alertBadRange: 'Invalid page range: ',
   },
     stripeMinErr: 'Monto entre US$ 3 y US$ 100, sin centavos.',
@@ -1337,6 +1339,7 @@ var I18N = {
     alertNotPdf: 'Ese archivo no es un PDF. Elige un archivo .pdf.',
     alertPassword: 'Este PDF tiene contraseña. Quita la protección e inténtalo de nuevo.',
     alertCorrupt: 'No se pudo abrir este PDF. El archivo puede estar dañado.',
+    alertPdfjs: 'No se pudo cargar el lector de PDF del sitio. Recarga la página e inténtalo de nuevo.',
     alertBadRange: 'Rango de páginas inválido: ',
   }
 };
@@ -1474,7 +1477,25 @@ async function uploadEpubToOpds(blob, title, author, pages) {
 (function () {
 'use strict';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';   // ANTES: unpkg.com (auditoria S9)
+// ANTES: chamada solta no topo. Em 13/12/2026 o GitHub Pages publicou vendor/pdf.min.js vazio,
+// pdfjsLib não existia, esta linha lançava erro e o resto do script nem rodava: modais,
+// arrastar e idioma pararam juntos. AGORA: o site sobe sem o pdf.js; ensurePdfjs() tenta
+// baixá-lo de novo (sem cache, do próprio site, por causa da CSP) quando um PDF é aberto.
+function _setPdfWorker() { pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; }   // ANTES: unpkg.com (auditoria S9)
+if (typeof pdfjsLib !== 'undefined') _setPdfWorker();
+var _pdfjsLoading = null;
+function ensurePdfjs() {
+  if (typeof pdfjsLib !== 'undefined') return Promise.resolve(true);
+  if (_pdfjsLoading) return _pdfjsLoading;
+  _pdfjsLoading = new Promise(function (resolve) {
+    var s = document.createElement('script');
+    s.src = 'vendor/pdf.min.js?r=' + Date.now();
+    s.onload = function () { var ok = typeof pdfjsLib !== 'undefined'; if (ok) _setPdfWorker(); resolve(ok); };
+    s.onerror = function () { resolve(false); };
+    document.head.appendChild(s);
+  }).then(function (ok) { if (!ok) _pdfjsLoading = null; return ok; });
+  return _pdfjsLoading;
+}
 
 // ── File input ──────���───���─────────────────────────────────────────────────────
 $('fileInput').addEventListener('change', function () {
@@ -1581,6 +1602,7 @@ async function handleFile(file) {
   var buf = await file.arrayBuffer();
   var _hash = await sha256Hex(buf);   // chave do cache de OCR (antes do pdf.js, que pode transferir o buffer)
   var _doc;
+  if (!(await ensurePdfjs())) { alert(T.alertPdfjs); return; }
   try {
     _doc = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;   // ANTES: { data: buf } — CVE-2024-4367: PDF malicioso executava JS via FontMatrix (pdf.js < 4.2.67). AGORA: sem eval.
   } catch (openErr) {
