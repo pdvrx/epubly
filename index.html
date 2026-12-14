@@ -4498,16 +4498,26 @@ function makeParagraphBreaker(lines) {
 // parágrafo ("Movimentos sociais", "Social Accountability"). AGORA: linha na fonte do corpo que
 // encosta na margem esquerda OU direita do corpo não é centralizada. Só a fonte do corpo: o
 // endereço/e-mail centralizado do cabeçalho de artigo (Banco Mundial) continua centralizado.
-function fixJustifiedCentered(lines) {
+// ANTES: a fonte do corpo era só a mais frequente DA PÁGINA. Em página dominada por tabela/diagrama
+// em fonte menor ("O calcanhar metodológico" p.7: 30 linhas de 7 pt, 13 de corpo em 10 pt) só as de
+// 7 pt eram corrigidas; o corpo seguia "centralizado", a margem do corpo caía para 0 e o parágrafo
+// depois da tabela virava §QUOTE§ por "recuo forte". AGORA: com a fonte do corpo do documento
+// (sharedStats) e 4+ linhas nela, ela é corrigida TAMBÉM (a dominante da página segue sendo corrigida:
+// trocar uma pela outra estragava as linhas de quadro em 7,5 pt da Diretriz de hipertensão).
+function fixJustifiedCentered(lines, docBodyFs) {
   var fh = {}, bf = null, bc = 0;
   lines.forEach(function(l) { var k = Math.round(l.fontSize * 2) / 2; fh[k] = (fh[k] || 0) + 1; if (fh[k] > bc) { bc = fh[k]; bf = k; } });
-  var ml = lines.filter(function(l) { return Math.abs(l.fontSize - bf) < 0.6; });
-  if (ml.length < 4) return;
-  function mode(fn) { var h = {}, b = null, c = 0; ml.forEach(function(l) { var k = Math.round(fn(l) / 4) * 4; h[k] = (h[k] || 0) + 1; if (h[k] > c) { c = h[k]; b = k; } }); return b; }
-  var L = mode(function(l) { return l.xMin; }), R = mode(function(l) { return l.xMax; });
-  ml.forEach(function(l) {
-    if (l.isCentered && (Math.abs(l.xMin - L) <= 4 || Math.abs(l.xMax - R) <= 4)) l.isCentered = false;
-  });
+  function fixFont(f) {
+    var ml = lines.filter(function(l) { return Math.abs(l.fontSize - f) < 0.6; });
+    if (ml.length < 4) return;
+    function mode(fn) { var h = {}, b = null, c = 0; ml.forEach(function(l) { var k = Math.round(fn(l) / 4) * 4; h[k] = (h[k] || 0) + 1; if (h[k] > c) { c = h[k]; b = k; } }); return b; }
+    var L = mode(function(l) { return l.xMin; }), R = mode(function(l) { return l.xMax; });
+    ml.forEach(function(l) {
+      if (l.isCentered && (Math.abs(l.xMin - L) <= 4 || Math.abs(l.xMax - R) <= 4)) l.isCentered = false;
+    });
+  }
+  if (bf != null) fixFont(bf);
+  if (docBodyFs != null && Math.abs(docBodyFs - bf) >= 0.6) fixFont(docBodyFs);
 }
 
 function linesToParagraphs(lines) {
@@ -4881,7 +4891,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
   })();
 
-  fixJustifiedCentered(lines);
+  fixJustifiedCentered(lines, sharedStats && sharedStats.bodyFs);
   var _paraBreak = makeParagraphBreaker(lines);
 
   // Estatisticas de fonte para a pagina
@@ -6865,18 +6875,27 @@ function fixHyphensStr(str, vocab) {
   if (!str) return '';
   var L = 'A-Za-zÀ-ÖØ-öø-ÿ';
   // palavra-<quebra de linha ou espaço>fragmento em minúscula
-  var re = new RegExp('([' + L + ']+)-(?:[ \\t]*\\n[ \\t]*|[ \\t]+)([a-zà-öø-ÿ][' + L + ']*)', 'g');
-  return String(str).replace(re, function(m, left, right) {
+  // ANTES: linha em itálico terminada em hífen vinha como "*…usar dados se-*" + "cundários?" e o "*" entre
+  // o hífen e a quebra impedia a junção ("se-* cundários", "O calcanhar metodológico" p.6). AGORA: aceita o
+  // fecho de ênfase (* / ** / ***) depois do hífen e um reabre igual no começo da linha seguinte; o fecho
+  // vai para depois da palavra inteira, e fecho+reabre iguais somem ("se-*\n*cundários" → "secundários").
+  var re = new RegExp('([' + L + ']+)-(\\*{1,3})?(?:[ \\t]*\\n[ \\t]*|[ \\t]+)(\\*{1,3})?([a-zà-öø-ÿ][' + L + ']*)', 'g');
+  return String(str).replace(re, function(m, left, close, open, right) {
+    var mid = '', tail = '';
+    if (close && open) { if (close !== open) return m; }      // ênfases diferentes: não mexe
+    else if (close) tail = close;                             // itálico acabava no meio da palavra: fecha no fim dela
+    else if (open) return m;                                  // só reabre: ênfase começa na 2ª metade (raro), não mexe
     // "pré- e pós-graduação": o 'e' não é continuação da palavra
-    if (HYPHEN_CONJ.has(right.toLowerCase())) return left + '- ' + right;
+    if (HYPHEN_CONJ.has(right.toLowerCase())) return left + '-' + (close || '') + ' ' + right;
+    var joinH = false;
     if (vocab) {
       var cj = vocab[(left + right).toLowerCase()] || 0;
       var ch = vocab[(left + '-' + right).toLowerCase()] || 0;
-      if (ch > cj) return left + '-' + right;
-      if (cj > ch) return left + right;
-    }
-    if (HYPHEN_KEEP_LEFT.has(left.toLowerCase())) return left + '-' + right;
-    return left + right;
+      if (ch > cj) joinH = true;
+      else if (cj > ch) return left + mid + right + tail;
+      else joinH = HYPHEN_KEEP_LEFT.has(left.toLowerCase());
+    } else joinH = HYPHEN_KEEP_LEFT.has(left.toLowerCase());
+    return left + (joinH ? '-' : '') + mid + right + tail;
   });
 }
 
@@ -8986,6 +9005,13 @@ function parseInlineMarkup(text) {
 // Une o parágrafo que atravessa a virada de página (a última linha de uma página
 // continua na primeira da seguinte). Só age dentro de um mesmo capítulo e depois
 // do fatiamento por splitAt, para não invalidar os offsets do mapa de capítulos.
+// Parágrafo que a junção de parágrafos pula: marcador de figura ou legenda curta "Figura/Quadro/Tabela N …"
+// (com ou sem negrito). Legenda longa (> 160) fica de fora: pode ser frase do corpo que começa com "Tabela 2".
+var FIG_CAPTION_RE = /^\**\s*(?:Figura|Fig\.|Quadro|Tabela|Gr[aá]fico|Mapa|Figure|Table|Chart)\s+\d+[A-Za-z]?\b/;
+function isFigSkipPara(s) {
+  var t = String(s == null ? '' : s).trim();
+  return /^\xA7FIGSLOT\xA7\S+$/.test(t) || (t.length <= 160 && t.indexOf('\n') === -1 && FIG_CAPTION_RE.test(t));
+}
 function mergeCrossPageParagraphs(pages, hyphVocab) {
   var out = pages.map(function(p) { return Object.assign({}, p); });
   var prev = -1;
@@ -9021,12 +9047,19 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
     // AGORA: as figuras s\u00E3o puladas; a continua\u00E7\u00E3o emenda no \u00FAltimo par\u00E1grafo de texto de a, e as figuras
     // ficam onde estavam (as de b continuam em b: o marcador aponta para as figuras da pr\u00F3pria p\u00E1gina).
     var _aPs = at.split('\n\n'), _ai = _aPs.length - 1, _bPs = bt.split(/\n\s*\n/), _bi = 0;
-    while (_ai > 0 && /^\xA7FIGSLOT\xA7\S+$/.test(_aPs[_ai].trim())) _ai--;
-    while (_bi < _bPs.length - 1 && /^\xA7FIGSLOT\xA7\S+$/.test(_bPs[_bi].trim())) _bi++;
+    // ANTES: a legenda solta ("Figura 3 O processamento de artigos pela APSR, 2002-2003", sem ponto final)
+    // no topo da p\u00E1gina era o "1\u00BA par\u00E1grafo" de b e recebia a frase cortada da p\u00E1gina anterior, ou a
+    // engolia ("apresentados \u00E0 Figura 1 Unidade e diferencia\u00E7\u00E3o\u2026", "O calcanhar metodol\u00F3gico" p.4\u21925).
+    // AGORA: legenda \u00E9 pulada como a figura; a frase emenda no par\u00E1grafo de texto depois dela. Com a
+    // legenda no meio, a palavra-ferramenta no fim de a ("\u00E0", "de") tamb\u00E9m emenda em mai\u00FAscula.
+    while (_ai > 0 && isFigSkipPara(_aPs[_ai])) _ai--;
+    while (_bi < _bPs.length - 1 && isFigSkipPara(_bPs[_bi])) _bi++;
     if (_ai < _aPs.length - 1 || _bi > 0) {
       var _pa = _aPs[_ai].replace(/\s+$/, ''), _pb = _bPs[_bi].trim(), _paLast = _pa.split('\n').pop().trim();
+      var _paLw = (_paLast.match(/([A-Za-z\u00C0-\u00FF]+)$/) || [])[1];
+      var _paStop = !!_paLw && _paLw.length <= 4 && FRAGMENT_STOPWORDS.has(_paLw.toLowerCase());
       if (_pa.trim() && _pb && !/^[\xA7<\[]/.test(_pa.trim()) && !/^[\xA7<\[]/.test(_pb) &&
-          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB]*$/.test(_paLast) && /^[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_pb)) {
+          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB]*$/.test(_paLast) && (/^[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) || _paStop) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_pb)) {
         _aPs[_ai] = /[A-Za-z\u00C0-\u00FF]-$/.test(_paLast) ? fixHyphensStr(_pa + '\n' + _pb, hyphVocab) : _pa + ' ' + _pb;
         a.text = _aPs.join('\n\n');
         _bPs.splice(_bi, 1);
@@ -9036,7 +9069,8 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       }
     }
     var skip = !aLast || !bFirst ||
-      /^[\u00A7<\[]/.test(aLast) || /^[\u00A7<\[]/.test(bFirst) || />$/.test(aLast);
+      /^[\u00A7<\[]/.test(aLast) || /^[\u00A7<\[]/.test(bFirst) || />$/.test(aLast) ||
+      isFigSkipPara(bFirst) || isFigSkipPara(aLast);   // legenda nunca \u00E9 emendada a texto corrido
     var merge = false;
     if (!skip) {
       var bLower  = /^[a-zà-öø-ÿ]/.test(bFirst) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(bFirst);
@@ -9106,7 +9140,9 @@ function mergeSplitParagraphs(pages, vocab) {
       // a junção: o parágrafo saía partido pela imagem da tabela (CSC saúde coletiva p.4). AGORA: pula as
       // figuras no fim de out; a continuação emenda no parágrafo de antes e as figuras vão para depois dele.
       var pi = out.length - 1;
-      while (pi >= 0 && /^\xA7FIGSLOT\xA7\S+$/.test(String(out[pi]).trim())) pi--;
+      // ANTES: a legenda sem ponto final ("Figura 3 O processamento… 2002-2003") recebia a frase seguinte
+      // em minúscula. AGORA: legenda também é pulada (isFigSkipPara).
+      while (pi >= 0 && isFigSkipPara(out[pi])) pi--;
       var cur = x.trim(), prev = pi >= 0 ? out[pi] : null;
       if (prev && cur && prev.charAt(0) !== '\xA7' && cur.charAt(0) !== '\xA7' &&
           !/[.!?…:;"”»)\]]\**$/.test(prev) && /^\**[a-zà-ÿ]/.test(cur) && !/^[-–—•]/.test(cur)) {
