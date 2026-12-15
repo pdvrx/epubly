@@ -453,6 +453,92 @@ main:not(.has-file) .book-head { display: none; }
   .book-head { grid-template-columns: 72px minmax(0, 1fr); }
 }
 
+/* ── Resultados: antes e depois ──────────────────────────────────────────
+   14/12/2026 (pedido do Pedro: "incluir no site essa sensação de resultados"): exemplos reais de
+   PDF convertido, um caso por aba, com o PDF e o EPUB em dois e-readers pequenos iguais ao da
+   ferramenta. As imagens (assets/resultados/*.webp) saem do mesmo gerador das peças de divulgação
+   (divulgacao/imagens/fonte/montar.py, modo EPUBLY_SITE=1). Só a aba aberta baixa as imagens:
+   painel escondido não carrega <img loading="lazy">. */
+/* ANTES: título e abas soltos no alto, legenda colada à esquerda e o par de aparelhos (300px cada)
+   empurrado para a direita, com um vão vazio no meio. AGORA (14/12/2026, "elementos mal distribuídos"):
+   mesma composição do topo do site. À esquerda, título, a lista de casos na vertical (como o sumário
+   de um e-reader) e a legenda do caso aberto; à direita, os dois aparelhos, maiores, na coluna do
+   aparelho principal. No celular tudo empilha e a lista volta a ser uma fileira que rola. */
+.results { padding: 96px 0 64px; }
+.results .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 680px); gap: 64px; align-items: center; }
+/* 14/12/2026, 2ª rodada ("o balanço ainda não tá legal"): a coluna da esquerda passava da altura dos aparelhos
+   (legenda em 4 linhas, lista alta) e começava abaixo deles. AGORA: lista e legenda mais compactas, na largura
+   da coluna, e as duas colunas centradas uma na outra. */
+.r-intro { display: flex; flex-direction: column; min-width: 0; }
+.r-head h2 { font: 600 clamp(2rem, 1.3rem + 2vw, 3rem)/1.05 var(--f-read); letter-spacing: -.02em; text-wrap: balance; }
+.r-head p { margin-top: 14px; color: var(--desk-ink-2); font-size: 1.0625rem; max-width: 36ch; text-wrap: pretty; }
+.r-tabs { display: flex; flex-direction: column; margin-top: 28px; border-top: 1px solid rgba(0,0,0,.14); }
+.r-tab { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px solid rgba(0,0,0,.14); border-radius: 0; padding: 10px 12px; color: var(--desk-ink-2); font-size: 1rem; white-space: nowrap;
+  transition: background-color .15s, color .15s; }
+.r-tab::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: 0; flex: none; }
+.r-tab:hover { color: var(--desk-ink); background: rgba(0,0,0,.05); }
+.r-tab[aria-selected="true"] { background: var(--desk-ink); color: var(--paper-hi); font-weight: 700; border-radius: 4px; border-bottom-color: var(--desk-ink); }
+.r-tab[aria-selected="true"]::after { opacity: 1; }
+.r-tab:focus-visible { outline: 2px solid var(--desk-ink); outline-offset: 2px; position: relative; z-index: 1; }
+.r-tab[aria-selected="true"]:focus-visible { outline-offset: 3px; }
+.r-caps { margin-top: 24px; }
+.r-text[hidden] { display: none; }
+.r-text p { font: 400 1.125rem/1.5 var(--f-read); letter-spacing: -.005em; max-width: 34ch; text-wrap: pretty; }
+.r-text small { display: block; margin-top: 10px; color: var(--desk-ink-2); max-width: 44ch; text-wrap: pretty; font: 400 .8125rem/1.5 var(--f-read); /* Literata: a Atkinson corta o zero (2Ø17) */ }
+.r-stage { min-width: 0; }
+.r-panel[hidden] { display: none; }
+.r-mcap, .r-dots { display: none; }
+.r-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.r-side figcaption { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px 4px; white-space: nowrap; }
+.r-side figcaption span { font-weight: 400; letter-spacing: .01em; text-transform: none; color: var(--desk-ink-2); margin-left: .5em; font-size: 1.1em; }
+.r-dev { position: relative; padding: 14px 14px 36px; border-radius: 24px; background: linear-gradient(160deg, #2B2C2E, #141516 60%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.09), 0 28px 40px -24px rgba(0,0,0,.5), 0 8px 14px -8px rgba(0,0,0,.3); }
+.r-dev img { display: block; width: 100%; height: auto; aspect-ratio: 360 / 504; background: #fff; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+.r-dev::after { content: ""; position: absolute; left: 50%; bottom: 13px; width: 50px; height: 9px; transform: translateX(-50%); opacity: .55;
+  background: url("assets/marca/epubly-assinatura-aparelho.svg") center / contain no-repeat; }
+.r-arrow { position: absolute; left: 50%; top: calc(50% + 14px); transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--desk-ink); color: var(--paper-hi); box-shadow: 0 0 0 6px var(--desk); z-index: 1; }
+.r-arrow svg { width: 20px; height: 20px; }
+@media (max-width: 1100px) {
+  .results .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 48px; }
+  .r-pair { gap: 24px; }
+}
+@media (max-width: 900px) {
+  .results { padding: 72px 0 80px; }
+  .results .wrap { grid-template-columns: 1fr; gap: 32px; }
+  .r-intro { padding-top: 0; }
+  /* ANTES (1ª): fileira de abas que rolava para o lado e escondia "Imagens"; (2ª) abas quebrando linha.
+     AGORA (14/12/2026, pedido do Pedro: "arraste pro lado pra ver os próximos"): no celular não há abas.
+     Os cinco casos viram cartões lado a lado, cada um com nome, legenda e os dois aparelhos; arrasta-se
+     para o lado (scroll-snap) e o próximo aparece na beirada, avisando que tem mais. Pontinhos embaixo. */
+  .r-tabs, .r-caps { display: none; }
+  .r-stage { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    scrollbar-width: none; margin: 0 -32px; padding: 0 32px 4px; scroll-padding: 0 32px; }
+  .r-stage::-webkit-scrollbar { display: none; }
+  .r-panel, .r-panel[hidden] { display: block; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  .r-mcap { display: block; margin-bottom: 20px; }
+  .r-mcap h3 { font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
+  .r-mcap p { margin-top: 8px; font: 400 1.125rem/1.45 var(--f-read); text-wrap: pretty; }
+  .r-mcap small { display: block; margin-top: 8px; color: var(--desk-ink-2); font: 400 .8125rem/1.5 var(--f-read); text-wrap: pretty; }
+  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -8px; }
+  .r-dots span { width: 7px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.22); transition: width .2s, background-color .2s; }
+  .r-dots span.on { width: 20px; background: var(--desk-ink); }
+}
+@media (max-width: 640px) {
+  .results { padding: 56px 0 64px; }
+  .results .wrap { gap: 24px; }
+  .r-stage { margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; gap: 12px; }
+  .r-text p { font-size: 1.125rem; }
+  .r-pair { gap: 14px; }
+  .r-dev { padding: 7px 7px 20px; border-radius: 14px; }
+  .r-dev::after { bottom: 7px; width: 32px; height: 6px; }
+  .r-side figcaption { font-size: .6875rem; letter-spacing: .08em; margin-bottom: 8px; }
+  .r-side figcaption span { display: block; margin: 2px 0 0; }
+  .r-arrow { width: 32px; height: 32px; box-shadow: 0 0 0 4px var(--desk); top: calc(50% + 18px); }
+  .r-arrow svg { width: 16px; height: 16px; }
+}
+
 /* ── Manual: tudo que é explicação, num lugar só ─────────────────────────── */
 .manual { background: var(--paper-hi); color: var(--ink); padding: 80px 0 88px; }
 /* ANTES: a folha do Manual começava e terminava num corte seco entre a pedra (#E4E2DD) e o papel
@@ -707,6 +793,7 @@ main:not(.has-file) .book-head { display: none; }
       <img class="brand-logo" src="assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32">
     </a>
     <ul class="nav">
+      <li><a href="#resultados" data-i18n="navResults">Exemplos</a></li>
       <li><a href="#manual" data-i18n="navManual">Manual</a></li>
       <li><button id="sendSettingsBtn" type="button" data-i18n="navReader">No e-reader</button></li>
       <li><button id="donateBtn" class="nav-support" type="button" data-i18n="navSupport">Apoiar</button></li>
@@ -856,6 +943,55 @@ main:not(.has-file) .book-head { display: none; }
       </div>
       <span class="device-brand" aria-hidden="true"><img src="assets/marca/epubly-assinatura-aparelho.svg" alt="" width="75" height="22"></span>
     </div>
+  </div>
+</section>
+
+<!-- 14/12/2026 (pedido do Pedro): antes e depois com páginas reais convertidas. Ver o CSS ".results". -->
+<section class="results" id="resultados" aria-labelledby="resTitleH">
+  <div class="wrap">
+    <div class="r-intro">
+    <header class="r-head">
+      <h2 id="resTitleH" data-i18n="resTitle">Antes e depois</h2>
+      <p data-i18n="resSub"></p>
+    </header>
+    <div class="r-tabs" role="tablist" aria-labelledby="resTitleH">
+      <button type="button" class="r-tab" role="tab" id="rTab1" aria-controls="rPanel1" aria-selected="true" data-i18n="resTab1"></button>
+      <button type="button" class="r-tab" role="tab" id="rTab2" aria-controls="rPanel2" aria-selected="false" tabindex="-1" data-i18n="resTab2"></button>
+      <button type="button" class="r-tab" role="tab" id="rTab3" aria-controls="rPanel3" aria-selected="false" tabindex="-1" data-i18n="resTab3"></button>
+      <button type="button" class="r-tab" role="tab" id="rTab4" aria-controls="rPanel4" aria-selected="false" tabindex="-1" data-i18n="resTab4"></button>
+      <button type="button" class="r-tab" role="tab" id="rTab5" aria-controls="rPanel5" aria-selected="false" tabindex="-1" data-i18n="resTab5"></button>
+    </div>
+      <div class="r-caps">
+        <div class="r-text" id="rCap1"><p data-i18n="resCap1"></p><small data-i18n="resSrc1"></small></div>
+        <div class="r-text" id="rCap2" hidden><p data-i18n="resCap2"></p><small data-i18n="resSrc2"></small></div>
+        <div class="r-text" id="rCap3" hidden><p data-i18n="resCap3"></p><small data-i18n="resSrc3"></small></div>
+        <div class="r-text" id="rCap4" hidden><p data-i18n="resCap4"></p><small data-i18n="resSrc4"></small></div>
+        <div class="r-text" id="rCap5" hidden><p data-i18n="resCap5"></p><small data-i18n="resSrc5"></small></div>
+      </div>
+    </div>
+    <div class="r-stage">
+    <div class="r-panel" role="tabpanel" id="rPanel1" aria-labelledby="rTab1" aria-describedby="rCap1">
+      <div class="r-mcap"><h3 data-i18n="resTab1"></h3><p data-i18n="resCap1"></p><small data-i18n="resSrc1"></small></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1b"></div></figure></div>
+    </div>
+    <div class="r-panel" role="tabpanel" id="rPanel2" aria-labelledby="rTab2" aria-describedby="rCap2" hidden>
+      <div class="r-mcap"><h3 data-i18n="resTab2"></h3><p data-i18n="resCap2"></p><small data-i18n="resSrc2"></small></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2b"></div></figure></div>
+    </div>
+    <div class="r-panel" role="tabpanel" id="rPanel3" aria-labelledby="rTab3" aria-describedby="rCap3" hidden>
+      <div class="r-mcap"><h3 data-i18n="resTab3"></h3><p data-i18n="resCap3"></p><small data-i18n="resSrc3"></small></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3b"></div></figure></div>
+    </div>
+    <div class="r-panel" role="tabpanel" id="rPanel4" aria-labelledby="rTab4" aria-describedby="rCap4" hidden>
+      <div class="r-mcap"><h3 data-i18n="resTab4"></h3><p data-i18n="resCap4"></p><small data-i18n="resSrc4"></small></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resNoteA">No texto</b><span data-i18n="resNoteAd">toque no 15</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resNoteB">A nota</b><span data-i18n="resNoteBd">logo após o parágrafo</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4b"></div></figure></div>
+    </div>
+    <div class="r-panel" role="tabpanel" id="rPanel5" aria-labelledby="rTab5" aria-describedby="rCap5" hidden>
+      <div class="r-mcap"><h3 data-i18n="resTab5"></h3><p data-i18n="resCap5"></p><small data-i18n="resSrc5"></small></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5b"></div></figure></div>
+    </div>
+    </div>
+    <div class="r-dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
   </div>
 </section>
 
@@ -1056,6 +1192,25 @@ var I18N = {
     navHow: 'Como funciona', navReader: 'No e-reader', navAbout: 'Sobre', navSupport: 'Apoiar',
     heroTitle: 'Converta PDF em EPUB para ler no e-reader.',
     heroSub: 'Funciona com PDF digital e escaneado. O texto se ajusta à tela e os capítulos viram sumário.',
+    // 14/12/2026: seção "Antes e depois" (#resultados).
+    navResults: 'Exemplos', resTitle: 'Antes e depois',
+    resSub: 'Páginas reais convertidas pelo Epubly, sem retoque.', resTab1: 'Livro escaneado',
+    resTab2: 'Duas colunas', resTab3: 'Página A4',
+    resTab4: 'Notas e estilos', resTab5: 'Imagens',
+    resBefore: 'Antes', resPdf: 'PDF original',
+    resAfter: 'Depois', resEpub: 'EPUB do Epubly',
+    resNoteA: 'No texto', resNoteAd: 'toque no 15',
+    resNoteB: 'A nota', resNoteBd: 'logo após o parágrafo',
+    resCap1: 'A foto da página de 1893 vira texto que se ajusta à tela, aceita busca e grifo.', resCap2: 'O artigo em duas colunas vira texto corrido, sem zoom e sem arrastar a página.',
+    resCap3: 'No e-reader, a página A4 vira letra miúda. No EPUB, o texto se ajusta à tela e os capítulos viram sumário.', resCap4: 'Citação recuada, recuo de parágrafo, itálico e nota de rodapé que abre com um toque.',
+    resCap5: 'O fluxograma vira imagem nítida, com a legenda logo abaixo, no ponto do texto em que estava.', resSrc1: 'Exemplo: José de Alencar, <i>Como e porque sou romancista</i> (1893), domínio público.',
+    resSrc2: 'Exemplo: Vieira-da-Silva et al., <i>Ciência &amp; Saúde Coletiva</i>, 2020 (CC BY 4.0).', resSrc3: 'Exemplo: Machado de Assis, <i>Dom Casmurro</i> (1899), domínio público.',
+    resSrc4: 'Exemplo: Albuquerque Júnior, <i>Varia Historia</i>, 2017 (CC BY 4.0).', resSrc5: 'Exemplo: Diretrizes Brasileiras de Hipertensão Arterial 2020, <i>Arq Bras Cardiol</i> (CC BY 4.0).',
+    resAlt1a: 'Página escaneada de um livro de 1893, em letra pequena.', resAlt1b: 'O mesmo trecho no EPUB, em texto ajustado à tela.',
+    resAlt2a: 'Página de artigo em duas colunas, com letra miúda.', resAlt2b: 'O mesmo artigo no EPUB, em uma coluna legível.',
+    resAlt3a: 'Página A4 de Dom Casmurro reduzida à tela do e-reader.', resAlt3b: 'O primeiro capítulo de Dom Casmurro no EPUB, com título e texto legível.',
+    resAlt4a: 'Trecho no EPUB com citação recuada, parágrafo com recuo, itálico e a chamada da nota 15.', resAlt4b: 'A nota 15 no EPUB, depois do parágrafo, separada por uma linha pontilhada.',
+    resAlt5a: 'Página do PDF com um fluxograma pequeno.', resAlt5b: 'O fluxograma no EPUB, como imagem nítida com a legenda embaixo.',
     dropTitle: 'Solte o PDF aqui', dropTitleTouch: 'Escolha o PDF',
     dropSub: 'Digital ou escaneado.',
     selectFile: 'Escolher PDF',
@@ -1156,6 +1311,25 @@ var I18N = {
     navHow: 'How it works', navReader: 'On your e-reader', navAbout: 'About', navSupport: 'Support',
     heroTitle: 'Convert PDF to EPUB for your e-reader.',
     heroSub: 'Works with digital and scanned PDFs. Text reflows to fit the screen and chapters become a table of contents.',
+    // 14/12/2026: seção "Antes e depois" (#resultados).
+    navResults: 'Examples', resTitle: 'Before and after',
+    resSub: 'Real pages converted by Epubly, untouched.', resTab1: 'Scanned book',
+    resTab2: 'Two columns', resTab3: 'A4 page',
+    resTab4: 'Notes and styles', resTab5: 'Images',
+    resBefore: 'Before', resPdf: 'original PDF',
+    resAfter: 'After', resEpub: 'Epubly EPUB',
+    resNoteA: 'In the text', resNoteAd: 'tap the 15',
+    resNoteB: 'The note', resNoteBd: 'right after the paragraph',
+    resCap1: 'A photo of an 1893 page becomes text that fits the screen and can be searched and highlighted.', resCap2: 'A two-column paper becomes flowing text, with no zooming and no panning.',
+    resCap3: 'On an e-reader, an A4 page turns into tiny print. In the EPUB, text fits the screen and chapters become a table of contents.', resCap4: 'Block quotes, paragraph indents, italics and footnotes that open with a tap.',
+    resCap5: 'The flowchart becomes a sharp image, with its caption below, right where it was in the text.', resSrc1: 'Example: José de Alencar, <i>Como e porque sou romancista</i> (1893), public domain.',
+    resSrc2: 'Example: Vieira-da-Silva et al., <i>Ciência &amp; Saúde Coletiva</i>, 2020 (CC BY 4.0).', resSrc3: 'Example: Machado de Assis, <i>Dom Casmurro</i> (1899), public domain.',
+    resSrc4: 'Example: Albuquerque Júnior, <i>Varia Historia</i>, 2017 (CC BY 4.0).', resSrc5: 'Example: Brazilian Guidelines of Hypertension 2020, <i>Arq Bras Cardiol</i> (CC BY 4.0).',
+    resAlt1a: 'Scanned page of an 1893 book, in small print.', resAlt1b: 'The same passage in the EPUB, as text that fits the screen.',
+    resAlt2a: 'Two-column article page with tiny print.', resAlt2b: 'The same article in the EPUB, in one readable column.',
+    resAlt3a: 'A4 page of Dom Casmurro shrunk to the e-reader screen.', resAlt3b: 'The first chapter of Dom Casmurro in the EPUB, with a heading and readable text.',
+    resAlt4a: 'EPUB passage with a block quote, an indented paragraph, italics and the note 15 marker.', resAlt4b: 'Note 15 in the EPUB, after the paragraph, below a dotted line.',
+    resAlt5a: 'PDF page with a small flowchart.', resAlt5b: 'The flowchart in the EPUB, as a sharp image with its caption below.',
     dropTitle: 'Drop the PDF here', dropTitleTouch: 'Choose the PDF',
     dropSub: 'Digital or scanned.',
     selectFile: 'Choose PDF',
@@ -1255,6 +1429,25 @@ var I18N = {
     navHow: 'Cómo funciona', navReader: 'En el e-reader', navAbout: 'Acerca de', navSupport: 'Apoyar',
     heroTitle: 'Convierte PDF en EPUB para leer en el e-reader.',
     heroSub: 'Funciona con PDF digital y escaneado. El texto se ajusta a la pantalla y los capítulos forman el índice.',
+    // 14/12/2026: seção "Antes e depois" (#resultados).
+    navResults: 'Ejemplos', resTitle: 'Antes y después',
+    resSub: 'Páginas reales convertidas por Epubly, sin retoques.', resTab1: 'Libro escaneado',
+    resTab2: 'Dos columnas', resTab3: 'Página A4',
+    resTab4: 'Notas y estilos', resTab5: 'Imágenes',
+    resBefore: 'Antes', resPdf: 'PDF original',
+    resAfter: 'Después', resEpub: 'EPUB de Epubly',
+    resNoteA: 'En el texto', resNoteAd: 'toca el 15',
+    resNoteB: 'La nota', resNoteBd: 'justo después del párrafo',
+    resCap1: 'La foto de una página de 1893 se vuelve texto que se ajusta a la pantalla y admite búsqueda y subrayado.', resCap2: 'El artículo a dos columnas se vuelve texto corrido, sin zoom y sin arrastrar la página.',
+    resCap3: 'En el e-reader, la página A4 se vuelve letra diminuta. En el EPUB, el texto se ajusta a la pantalla y los capítulos forman el índice.', resCap4: 'Citas sangradas, sangría de párrafo, cursiva y notas al pie que se abren con un toque.',
+    resCap5: 'El diagrama de flujo se vuelve una imagen nítida, con la leyenda debajo, en el punto del texto donde estaba.', resSrc1: 'Ejemplo: José de Alencar, <i>Como e porque sou romancista</i> (1893), dominio público.',
+    resSrc2: 'Ejemplo: Vieira-da-Silva et al., <i>Ciência &amp; Saúde Coletiva</i>, 2020 (CC BY 4.0).', resSrc3: 'Ejemplo: Machado de Assis, <i>Dom Casmurro</i> (1899), dominio público.',
+    resSrc4: 'Ejemplo: Albuquerque Júnior, <i>Varia Historia</i>, 2017 (CC BY 4.0).', resSrc5: 'Ejemplo: Directrices Brasileñas de Hipertensión Arterial 2020, <i>Arq Bras Cardiol</i> (CC BY 4.0).',
+    resAlt1a: 'Página escaneada de un libro de 1893, en letra pequeña.', resAlt1b: 'El mismo pasaje en el EPUB, como texto ajustado a la pantalla.',
+    resAlt2a: 'Página de artículo a dos columnas, con letra diminuta.', resAlt2b: 'El mismo artículo en el EPUB, en una columna legible.',
+    resAlt3a: 'Página A4 de Dom Casmurro reducida a la pantalla del e-reader.', resAlt3b: 'El primer capítulo de Dom Casmurro en el EPUB, con título y texto legible.',
+    resAlt4a: 'Pasaje del EPUB con cita sangrada, párrafo con sangría, cursiva y la llamada de la nota 15.', resAlt4b: 'La nota 15 en el EPUB, después del párrafo, bajo una línea punteada.',
+    resAlt5a: 'Página del PDF con un diagrama de flujo pequeño.', resAlt5b: 'El diagrama de flujo en el EPUB, como imagen nítida con la leyenda debajo.',
     dropTitle: 'Suelta el PDF aquí', dropTitleTouch: 'Elige el PDF',
     dropSub: 'Digital o escaneado.',
     selectFile: 'Elegir PDF',
@@ -1356,6 +1549,54 @@ try { siteLang = localStorage.getItem('epubly_lang'); } catch (e) {}
 if (!siteLang || !I18N[siteLang]) siteLang = _browserLang();
 var T = I18N[siteLang];
 
+// 14/12/2026: abas da seção "Antes e depois" (#resultados). Clique, setas (as quatro: a lista é vertical
+// no PC e horizontal no celular), Home e End. A legenda do caso (#rCapN, na coluna da esquerda) acompanha a aba.
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.r-tab'));
+  if (!tabs.length) return;
+  function abrir(i, foco) {
+    tabs.forEach(function (t, k) {
+      var on = k === i;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      document.getElementById('rCap' + (k + 1)).hidden = !on;
+    });
+    if (foco) tabs[i].focus();
+  }
+  var lista = tabs[0].parentNode, mq = window.matchMedia('(max-width: 900px)');
+  function orient() { lista.setAttribute('aria-orientation', mq.matches ? 'horizontal' : 'vertical'); }
+  orient(); if (mq.addEventListener) mq.addEventListener('change', orient);
+  // Celular: os cinco casos ficam lado a lado no palco; o cartão mais visível marca a aba e o pontinho.
+  var palco = document.querySelector('.r-stage'), pontos = document.querySelectorAll('.r-dots span'), quadro = 0;
+  palco.addEventListener('scroll', function () {
+    if (!mq.matches || quadro) return;
+    quadro = requestAnimationFrame(function () {
+      quadro = 0;
+      var paineis = palco.querySelectorAll('.r-panel'), passo = paineis[1].offsetLeft - paineis[0].offsetLeft;
+      var i = Math.max(0, Math.min(paineis.length - 1, Math.round(palco.scrollLeft / passo)));
+      if (palco.scrollLeft + palco.clientWidth >= palco.scrollWidth - 2) i = paineis.length - 1;
+      Array.prototype.forEach.call(pontos, function (p, k) { p.classList.toggle('on', k === i); });
+      tabs.forEach(function (t, k) {
+        t.setAttribute('aria-selected', k === i ? 'true' : 'false'); t.tabIndex = k === i ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = k !== i;
+        document.getElementById('rCap' + (k + 1)).hidden = k !== i;
+      });
+    });
+  }, { passive: true });
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { abrir(i, false); });
+    t.addEventListener('keydown', function (e) {
+      var n = tabs.length, j = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = n - 1;
+      if (j !== null) { e.preventDefault(); abrir(j, true); }
+    });
+  });
+})();
+
 function applyI18n() {
   document.documentElement.lang = siteLang === 'pt' ? 'pt-BR' : siteLang;
   document.querySelectorAll('[data-i18n]').forEach(function(el) {
@@ -1366,6 +1607,11 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-aria]').forEach(function(el) {
     var key = el.getAttribute('data-i18n-aria');
     if (T[key] !== undefined) el.setAttribute('aria-label', T[key]);
+  });
+  // 14/12/2026: texto alternativo das imagens de "Antes e depois" também muda com o idioma.
+  document.querySelectorAll('[data-i18n-alt]').forEach(function(el) {
+    var key = el.getAttribute('data-i18n-alt');
+    if (T[key] !== undefined) el.alt = T[key];
   });
   document.querySelectorAll('[data-i18n-title]').forEach(function(el) {
     var key = el.getAttribute('data-i18n-title');
