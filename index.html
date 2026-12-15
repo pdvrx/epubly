@@ -500,6 +500,7 @@ main:not(.has-file) .book-head { display: none; }
 .r-arrow { position: absolute; left: 50%; top: calc(50% + 14px); transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center; background: var(--desk-ink); color: var(--paper-hi); box-shadow: 0 0 0 6px var(--desk); z-index: 1; }
 .r-arrow svg { width: 20px; height: 20px; }
+.r-arrow .ico-alca { display: none; }
 @media (max-width: 1100px) {
   .results .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 48px; }
   .r-pair { gap: 24px; }
@@ -517,30 +518,48 @@ main:not(.has-file) .book-head { display: none; }
     scrollbar-width: none; margin: 0 -32px; padding: 0 32px 4px; scroll-padding: 0 32px; }
   .r-stage::-webkit-scrollbar { display: none; }
   .r-panel, .r-panel[hidden] { display: block; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  /* 14/12/2026, balanço no celular: o título da seção ficava a 24px do cartão, a mesma distância de
+     dentro do cartão, e tudo se misturava; o texto pesava mais que os aparelhos. AGORA: mais ar entre a
+     abertura e os cartões, texto do cartão um degrau menor e mais junto, aparelhos maiores (espiada menor). */
   /* ANTES: o último cartão não conseguia encostar na margem (sobrava só a beirada do palco) e parava 28px
      para dentro, desalinhado do título. AGORA: um respiro no fim do trilho do tamanho da "espiada", para
      todo cartão, inclusive o último, parar alinhado à margem do texto. */
   .r-panel:last-child { margin-right: calc(100% - min(560px, calc(100% - 28px))); }
-  .r-mcap { display: block; margin-bottom: 20px; }
+  .r-mcap { display: block; margin-bottom: 18px; }
   .r-mcap h3 { font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
-  .r-mcap p { margin-top: 8px; font: 400 1.125rem/1.45 var(--f-read); text-wrap: pretty; }
-  .r-mcap small { display: block; margin-top: 8px; color: var(--desk-ink-2); font: 400 .8125rem/1.5 var(--f-read); text-wrap: pretty; }
-  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -8px; }
+  .r-mcap p { margin-top: 8px; font: 400 1.0625rem/1.45 var(--f-read); text-wrap: pretty; }
+  .r-mcap small { display: block; margin-top: 6px; color: var(--desk-ink-2); font: 400 .75rem/1.5 var(--f-read); text-wrap: pretty; }
+  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -12px; }
   .r-dots span { width: 7px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.22); transition: width .2s, background-color .2s; }
   .r-dots span.on { width: 20px; background: var(--desk-ink); }
 }
 @media (max-width: 640px) {
-  .results { padding: 56px 0 64px; }
-  .results .wrap { gap: 24px; }
+  .results { padding: 56px 0 40px; }
+  .results .wrap { gap: 32px; }
   .r-stage { margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; gap: 12px; }
+  .r-panel, .r-panel[hidden] { flex-basis: calc(100% - 22px); }
+  .r-panel:last-child { margin-right: 22px; }
   .r-text p { font-size: 1.125rem; }
-  .r-pair { gap: 14px; }
-  .r-dev { padding: 7px 7px 20px; border-radius: 14px; }
-  .r-dev::after { bottom: 7px; width: 32px; height: 6px; }
-  .r-side figcaption { font-size: .6875rem; letter-spacing: .08em; margin-bottom: 8px; }
-  .r-side figcaption span { display: block; margin: 2px 0 0; }
-  .r-arrow { width: 32px; height: 32px; box-shadow: 0 0 0 4px var(--desk); top: calc(50% + 18px); }
-  .r-arrow svg { width: 16px; height: 16px; }
+  /* ANTES: dois aparelhos lado a lado em cada cartão, pequenos demais (155px) para ler alguma coisa.
+     AGORA (14/12/2026, pedido do Pedro): um aparelho só, na largura do cartão, com o "antes" e o
+     "depois" empilhados; o "depois" é recortado (clip-path) a partir da alça, e arrastar a alça
+     revela o EPUB por cima do PDF. A alça mora em --x. touch-action: pan-y deixa a rolagem vertical
+     com a página e o gesto horizontal sobre o aparelho com a alça; trocar de caso é arrastar pelo texto. */
+  .r-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; --x: 78%; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: ew-resize; }
+  .r-side { grid-area: 1 / 1; position: relative; z-index: 0; margin: 0; } /* z-index 0: cada lado é uma camada; o "depois" cobre o rótulo "antes" */
+  .r-side:last-of-type { clip-path: inset(0 0 0 var(--x)); }
+  .r-dev { padding: 8px 8px 26px; border-radius: 20px; }
+  .r-dev::after { bottom: 9px; width: 40px; height: 8px; }
+  .r-side figcaption { position: absolute; z-index: 1; top: 18px; left: 18px; margin: 0; padding: 5px 8px 4px; border-radius: 4px;
+    background: var(--desk-ink); color: var(--paper-hi); font-size: .625rem; letter-spacing: .1em; line-height: 1; }
+  .r-side figcaption span { display: none; }
+  .r-side:last-of-type figcaption { left: auto; right: 18px; }
+  .r-pair::before { content: ""; position: absolute; z-index: 1; top: 8px; bottom: 26px; left: var(--x); width: 2px; margin-left: -1px;
+    background: var(--desk-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.7); pointer-events: none; }
+  .r-arrow { left: var(--x); top: calc(50% - 9px); width: 40px; height: 40px; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.3); }
+  .r-arrow svg { width: 18px; height: 18px; }
+  .r-arrow .ico-seta { display: none; }
+  .r-arrow .ico-alca { display: block; }
 }
 
 /* ── Manual: tudo que é explicação, num lugar só ─────────────────────────── */
@@ -976,23 +995,23 @@ main:not(.has-file) .book-head { display: none; }
     <div class="r-stage">
     <div class="r-panel" role="tabpanel" id="rPanel1" aria-labelledby="rTab1" aria-describedby="rCap1">
       <div class="r-mcap"><h3 data-i18n="resTab1"></h3><p data-i18n="resCap1"></p><small data-i18n="resSrc1"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1a"></div></figure><span class="r-arrow" aria-hidden="true"><svg class="ico-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="ico-alca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel2" aria-labelledby="rTab2" aria-describedby="rCap2" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab2"></h3><p data-i18n="resCap2"></p><small data-i18n="resSrc2"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2a"></div></figure><span class="r-arrow" aria-hidden="true"><svg class="ico-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="ico-alca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel3" aria-labelledby="rTab3" aria-describedby="rCap3" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab3"></h3><p data-i18n="resCap3"></p><small data-i18n="resSrc3"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3a"></div></figure><span class="r-arrow" aria-hidden="true"><svg class="ico-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="ico-alca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel4" aria-labelledby="rTab4" aria-describedby="rCap4" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab4"></h3><p data-i18n="resCap4"></p><small data-i18n="resSrc4"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resNoteA">No texto</b><span data-i18n="resNoteAd">toque no 15</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resNoteB">A nota</b><span data-i18n="resNoteBd">logo após o parágrafo</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resNoteA">No texto</b><span data-i18n="resNoteAd">toque no 15</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4a"></div></figure><span class="r-arrow" aria-hidden="true"><svg class="ico-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="ico-alca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resNoteB">A nota</b><span data-i18n="resNoteBd">logo após o parágrafo</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel5" aria-labelledby="rTab5" aria-describedby="rCap5" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab5"></h3><p data-i18n="resCap5"></p><small data-i18n="resSrc5"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5a"></div></figure><span class="r-arrow" aria-hidden="true"><svg class="ico-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="ico-alca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5b"></div></figure></div>
     </div>
     </div>
     <div class="r-dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
@@ -1571,6 +1590,23 @@ var T = I18N[siteLang];
   var lista = tabs[0].parentNode, mq = window.matchMedia('(max-width: 900px)');
   function orient() { lista.setAttribute('aria-orientation', mq.matches ? 'horizontal' : 'vertical'); }
   orient(); if (mq.addEventListener) mq.addEventListener('change', orient);
+  // Celular (até 640px): cada cartão tem um aparelho só; arrastar ou tocar sobre ele move a alça entre
+  // o PDF (esquerda) e o EPUB (direita).
+  var mqAlca = window.matchMedia('(max-width: 640px)');
+  Array.prototype.forEach.call(document.querySelectorAll('.r-pair'), function (par) {
+    var preso = false;
+    function mover(e) {
+      var r = par.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      par.style.setProperty('--x', (Math.max(0, Math.min(1, x)) * 100).toFixed(1) + '%');
+    }
+    par.addEventListener('pointerdown', function (e) {
+      if (!mqAlca.matches) return;
+      preso = true; mover(e);
+      try { par.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    par.addEventListener('pointermove', function (e) { if (preso) mover(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { par.addEventListener(ev, function () { preso = false; }); });
+  });
   // Celular: os cinco casos ficam lado a lado no palco; o cartão mais visível marca a aba e o pontinho.
   var palco = document.querySelector('.r-stage'), pontos = document.querySelectorAll('.r-dots span'), quadro = 0;
   palco.addEventListener('scroll', function () {
