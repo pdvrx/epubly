@@ -515,7 +515,10 @@ main:not(.has-file) .book-head { display: none; }
      para o lado (scroll-snap) e o próximo aparece na beirada, avisando que tem mais. Pontinhos embaixo. */
   .r-tabs, .r-caps { display: none; }
   .r-stage { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-    scrollbar-width: none; margin: 0 -32px; padding: 0 32px 4px; scroll-padding: 0 32px; }
+    scrollbar-width: none; margin: 0 -32px; padding: 0 32px 44px; scroll-padding: 0 32px; }
+  /* ANTES: padding-bottom de 4px; o trilho rola na horizontal e por isso corta tudo que sai dele, e a
+     sombra do aparelho terminava numa linha reta. AGORA: 44px de folga embaixo (a sombra desce ~40px),
+     e os pontinhos sobem o mesmo tanto. */
   .r-stage::-webkit-scrollbar { display: none; }
   .r-panel, .r-panel[hidden] { display: block; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
   /* 14/12/2026, balanço no celular: o título da seção ficava a 24px do cartão, a mesma distância de
@@ -529,14 +532,15 @@ main:not(.has-file) .book-head { display: none; }
   .r-mcap h3 { font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
   .r-mcap p { margin-top: 8px; font: 400 1.0625rem/1.45 var(--f-read); text-wrap: pretty; }
   .r-mcap small { display: block; margin-top: 6px; color: var(--desk-ink-2); font: 400 .75rem/1.5 var(--f-read); text-wrap: pretty; }
-  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -12px; }
+  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -52px; position: relative; align-self: start; }
   .r-dots span { width: 7px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.22); transition: width .2s, background-color .2s; }
   .r-dots span.on { width: 20px; background: var(--desk-ink); }
 }
 @media (max-width: 640px) {
   .results { padding: 56px 0 40px; }
   .results .wrap { gap: 32px; }
-  .r-stage { margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; gap: 12px; }
+  .r-stage { margin: 0 -16px; padding: 0 16px 44px; scroll-padding: 0 16px; gap: 12px; }
+  .r-dots { margin-top: -74px; }
   .r-panel, .r-panel[hidden] { flex-basis: calc(100% - 22px); }
   .r-panel:last-child { margin-right: 22px; }
   .r-text p { font-size: 1.125rem; }
