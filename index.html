@@ -517,6 +517,10 @@ main:not(.has-file) .book-head { display: none; }
     scrollbar-width: none; margin: 0 -32px; padding: 0 32px 4px; scroll-padding: 0 32px; }
   .r-stage::-webkit-scrollbar { display: none; }
   .r-panel, .r-panel[hidden] { display: block; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  /* ANTES: o último cartão não conseguia encostar na margem (sobrava só a beirada do palco) e parava 28px
+     para dentro, desalinhado do título. AGORA: um respiro no fim do trilho do tamanho da "espiada", para
+     todo cartão, inclusive o último, parar alinhado à margem do texto. */
+  .r-panel:last-child { margin-right: calc(100% - min(560px, calc(100% - 28px))); }
   .r-mcap { display: block; margin-bottom: 20px; }
   .r-mcap h3 { font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
   .r-mcap p { margin-top: 8px; font: 400 1.125rem/1.45 var(--f-read); text-wrap: pretty; }
