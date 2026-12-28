@@ -4199,7 +4199,8 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
         text+=(!_supIdx[i] && needsSpaceBetweenPdfItems(prev, it, text)?' ':'')+(_supIdx[i] ? it.str.trim() : it.str);
       }
       if (_supIdx[i]) _supRanges.push([_ns0, _nsLen(text)]);
-      else if (it._italic && /[A-Za-zÀ-ÿ]{2}/.test(it.str)) {
+      // letra solta entre palavras em itálico ("Movimentos sociais e instituições", um item por palavra) continua o trecho
+      else if (it._italic && (/[A-Za-zÀ-ÿ]{2}/.test(it.str) || (/^\s*[A-Za-zÀ-ÿ&]\s*$/.test(it.str) && _itRanges.length && _itRanges[_itRanges.length - 1][1] === _ns0))) {
         var _iz = _nsLen(text), _last = _itRanges[_itRanges.length - 1];
         if (_last && _last[1] === _ns0) _last[1] = _iz; else _itRanges.push([_ns0, _iz]);
       }
@@ -4234,7 +4235,10 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     // As faixas contam caracteres não-espaço, como os sobrescritos; entram por último para não atrapalhar
     // a reconstrução por glifos. O asterisco cola no texto (sem espaço dentro), como pede parseInlineMarkup.
     var _lsIt = _lineStyle(its), textIt = null;
-    if (_itRanges.length && !_lsIt.italic && !/\*/.test(text)) {
+    // ANTES: linha com 60%+ em itálico saía TODA em itálico: "*CARLOS, Euzeneia. Movimentos sociais…*", "*…Malden:
+    // Wiley, 2013, p. 1-6.*" (referências, Civitas 2017). AGORA: as faixas valem também nela, se há trecho reto.
+    var _itCov = _itRanges.reduce(function(n, r) { return n + r[1] - r[0]; }, 0), _itPartial = _itCov < text.replace(/\s/g, '').length - 2;
+    if (_itRanges.length && (!_lsIt.italic || _itPartial) && !/\*/.test(text)) {
       var _k2 = 0, _ri = 0, _o2 = '', _open = false, _chars = Array.from(text);
       _chars.forEach(function(ch, ci) {
         if (/\s/.test(ch)) { _o2 += ch; return; }
@@ -5292,7 +5296,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   }
   function _isSectionStart(t, noAllCaps) {
     if (!t) return false;
-    var tc = String(t).replace(/([A-Za-z\u00C0-\u024F])\d{1,3}$/, '$1').trim();
+    // ANTES: só a chamada em algarismo comum saía do fim ("Introdução1"). Desde que os sobrescritos viraram "¹",
+    // "Introdução¹" não era reconhecido: sumia do sumário e as palavras-chave engoliam a introdução inteira, em
+    // negrito (Civitas 2017). AGORA: a chamada sobrescrita (ou asterisco) também é ignorada na comparação.
+    var tc = String(t).replace(/([A-Za-z\u00C0-\u024F])(?:\d{1,3}|\s?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,3}|\*{1,3})$/, '$1').trim();
     var _sm = tc.match(sectionRe);
     if (_sm && _noteListPage && _numItemRe.test(tc)) _sm = null;
     if (_sm) {
@@ -5635,6 +5642,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
   })();
 
+  // nome próprio sozinho na linha, com chamada de nota opcional ("Maria do Carmo Albuquerque***")
+  var _authorNameRe = /^[A-ZÀ-Ý][a-zà-ÿ'’\-]+(?:\s+(?:[A-ZÀ-Ý][a-zà-ÿ'’\-]+|[A-Z]\.|d[aeo]s?|e))+(?:\d{0,2}|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2})\*{0,4}$/;
   var inAbstract = false;
   var inKeywords = false;
   var titleFound = false;
@@ -5687,6 +5696,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (abstractRe.test(t)) {
       inAbstract = true;
       inKeywords = false;
+      authorZone = false;   // depois do resumo não há mais autoria: as notas dos autores no pé viravam afiliação linha a linha
       pushBlock('abstract', line);
       return;
     }
@@ -5695,6 +5705,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (abstractInlineRe.test(t) && !keywordsRe.test(t)) {
       inAbstract = true;
       inKeywords = false;
+      authorZone = false;   // depois do resumo não há mais autoria: as notas dos autores no pé viravam afiliação linha a linha
       pushBlock('abstract', line);
       return;
     }
@@ -5703,6 +5714,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (keywordsRe.test(t)) {
       inAbstract = false;
       inKeywords = true;
+      authorZone = false;
       pushBlock('keywords', line);
       return;
     }
@@ -5714,6 +5726,17 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
         inKeywords = false;
       }
       return;
+    }
+
+    // ANTES: o resumo só fechava em título de seção e as palavras-chave só em título ou linha de 80+ caracteres
+    // (página estreita não tem): as notas dos autores e a licença entravam no "Abstract", e o corpo, nas
+    // palavras-chave (Civitas 2017). AGORA: a mudança de letra também fecha: resumo → linha menor, depois de um
+    // vão ou com marcador de nota; palavras-chave → linha em letra maior.
+    if ((inAbstract || inKeywords) && t && current && current.lines && current.lines.length) {
+      var _al = current.lines[current.lines.length - 1], _dfs = fs - (_al.fontSize || fs);
+      if (inAbstract && current.lines.length > 1 && _dfs <= -0.6 && (_al.y - line.y > fs * 2 || /^\s*[*\u2020\u2021]/.test(t))) inAbstract = false;
+      // rótulo sozinho na linha ("Palavras-chave" e, embaixo, os termos em letra maior): os termos ainda são dele
+      if (inKeywords && _dfs >= 0.8 && (current.lines.length > 1 || String(_al.text || '').replace(keywordsRe, '').trim())) inKeywords = false;
     }
 
     // 4. Dentro do abstract — fecha ao encontrar secao numerada
@@ -5772,6 +5795,27 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (authorZone) {
       if (emailRe.test(t) || affilRe.test(t)) {
         pushBlock('affil', line);
+        return;
+      }
+      // ANTES: subtítulo e título em inglês, centralizados sob o título, viravam uma "autoria" só. AGORA: linha em
+      // letra maior que o texto, com 2+ palavras comuns em minúscula (nome de pessoa não tem), é subtítulo; cada
+      // mudança de letra (tamanho, negrito, itálico) abre outro.
+      var _stl = current && current.type === 'subtitle' && current.lines[current.lines.length - 1];
+      if (_stl && line.isCentered && Math.abs(_stl.fontSize - fs) < 0.6 &&
+          ((!!_stl.isBold === !!line.isBold && !!_stl.isItalic === !!line.isItalic) || /^[–—a-zà-ÿ]/.test(t)) &&   // "– Contributions from…" (CSC): continua mesmo mudando o itálico
+          _stl.y - line.y < fs * 1.8 && !_authorNameRe.test(t)) {
+        appendLine(line);   // 2ª linha do mesmo subtítulo
+        return;
+      }
+      if (line.isCentered && fs >= medianFs * 1.15 && current && (current.type === 'title' || current.type === 'subtitle') &&
+          (t.match(/(?:^|\s)[a-zà-ÿ]{4,}/g) || []).length >= 2) {
+        pushBlock('subtitle', line);
+        return;
+      }
+      // ANTES: em autoria alinhada à direita, um nome por linha, só o 1º autor era reconhecido; os outros viravam
+      // citação ("Monika Dowbor** Maria do Carmo Albuquerque***"). AGORA: cada nome encostado na margem direita é um autor.
+      if (!line.isCentered && line.xMin > W * 0.4 && (bodyRight - line.xMax) < W * 0.05 && _authorNameRe.test(t) && t.split(/\s+/).length <= 7) {
+        pushBlock('authors', line);
         return;
       }
       if (line.isCentered && fs >= medianFs * 0.85) {
@@ -5863,11 +5907,21 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // Continuação de nota de rodapé (linhas pequenas seguidas, alinhadas à esquerda)
     // ANTES: "5 O MQ se orienta…" e "6 Agradeço a Neuma Aguiar…" (linhas seguidas) viravam UMA nota.
     // AGORA: linha que começa pelo número SEGUINTE ao da nota atual abre nota nova.
-    var _fnCurN = current && current.type === 'footnote' && /^\s*(\d{1,3})\s/.exec(String(current.lines[0].text || ''));
-    var _fnNextN = /^\s*(\d{1,3})\s+\S/.exec(t);
-    var _fnIsNext = !!(_fnCurN && _fnNextN && +_fnNextN[1] === +_fnCurN[1] + 1);
+    // ANTES: só com algarismo comum: "² Abers…" e "³ Os efeitos…" saíam numa nota só e a chamada ³ ficava sem link.
+    // AGORA: vale também o número sobrescrito, e nota de autor com asterisco ("*** Doutorado…") abre a sua.
+    var _supNum = function(x) { return String(x || '').replace(/^\s*[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,3}(?=\s)/, function(m) { return m.replace(/\S/g, function(c) { return String(SUP_DIGITS.indexOf(c)); }); }); };
+    var _fnCurN = current && current.type === 'footnote' && /^\s*(\d{1,3})\s/.exec(_supNum(current.lines[0].text));
+    var _fnNextN = /^\s*(\d{1,3})\s+\S/.exec(_supNum(t));
+    var _fnIsNext = !!(_fnCurN && _fnNextN && +_fnNextN[1] === +_fnCurN[1] + 1) ||
+                    !!(current && current.type === 'footnote' && /^\s*\*{1,4}\s+\S/.test(t) && /^\s*\*/.test(current.lines[0].text || ''));
     if (current && current.type === 'footnote' && _isSmall && !_isIndented && !_fnIsNext) {
       appendLine(line);
+      return;
+    }
+    // Pé da 1ª página do artigo (nome da revista, licença), centralizado abaixo das notas dos autores.
+    // ANTES: virava parágrafo e cortava o resumo que continua na página seguinte. AGORA: fica com as notas.
+    if (isFirstPage && current && current.type === 'footnote' && _isSmall && _isIndented && _yRel > 0.88 && _li > _lastBodyLi) {
+      if (Math.abs(fs - current.lines[current.lines.length - 1].fontSize) < 0.3) appendLine(line); else pushBlock('footnote', line);
       return;
     }
     // a nota seguinte abre bloco próprio mesmo sem maiúscula depois do número ("16 “Facebook lança…”", Democracia p.62)
@@ -5930,7 +5984,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // ANTES: nome de autor alinhado à direita ("Cintia Rosana Steffen¹", Sociologia) tem recuo forte e
     // virava citação. AGORA: linha só com um nome próprio (2–6 palavras, + chamada de nota) encostada
     // na margem direita é linha de autoria.
-    if (/^[A-ZÀ-Ý][a-zà-ÿ'’\-]+(?:\s+(?:[A-ZÀ-Ý][a-zà-ÿ'’\-]+|[A-Z]\.|d[aeo]s?|e))+(?:\d{0,2}|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2})\*?$/.test(t) && t.split(/\s+/).length <= 6 &&
+    if (_authorNameRe.test(t) && t.split(/\s+/).length <= 6 &&
         line.xMin > W * 0.45 && (bodyRight - line.xMax) < W * 0.05 && !(current && current.type === 'quote') && !_isFootnoteLine &&
         (1 - line.y / H) < 0.35 &&   // autoria fica no alto da página; "São Paulo" no fim do prefácio é local/data
         // alinhado só à direita: nenhuma outra linha começa no mesmo x (senão é o início de uma coluna)
@@ -6074,6 +6128,14 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
 
+    // 9d. Intertítulo em negrito e letra MAIOR que o corpo, terminado em "?" ou em negrito-itálico ("Sob quais condições
+    // os movimentos importam para a política?", Civitas 2017). ANTES: parágrafo em negrito, fora do sumário.
+    if (!_inReferences && !authorZone && !isFirstPage && line.isBold && fs > bodyFs + 1 && t.length >= 8 && t.length <= 90 &&
+        /^[A-Z\u00C0-\u00DD]/.test(t) && (/[a-zà-ÿ]\?$/.test(t) || (line.isItalic && !/[.;:,!]$/.test(t))) && (!current || current.type !== 'quote')) {
+      pushBlock('section', line);
+      return;
+    }
+
     // 10. Corpo padrao
     // ANTES: toda linha de corpo seguida era anexada ao MESMO bloco, então a página inteira
     // virava um parágrafo só (visto no artigo do Banco Mundial, p.3). AGORA: mesma regra de
@@ -6139,7 +6201,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   function _markLine(l) {
     if (l.isBold && l.isItalic) return '***' + l.text + '***';
     if (l.isBold) return '**' + l.text + '**';
-    if (l.isItalic) return '*' + l.text + '*';
+    if (l.isItalic && !(l.textIt && l.textIt.replace(/\*/g, '') === l.text)) return '*' + l.text + '*';
     // itálico no meio da linha, só se o texto não mudou depois de montada a linha (senão a versão marcada é velha)
     if (l.textIt && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;
     return l.text;
@@ -7436,6 +7498,9 @@ function normalizeTextSpacing(pages) {
       .replace(/ +([,.;:!?…])/g, '$1')
       .replace(/([(\[]) +/g, '$1')
       .replace(/ +([)\]])/g, '$1')
+      // DOI entre <> e "e/ou" quebrados na virada da linha: "<10.5007/2175-7984.2017v16n 35p321>", "e/ ou"
+      .replace(/<10\.\d{4,9}\/[^<>\n]{1,80}>/g, function(m) { return m.replace(/ /g, ''); })
+      .replace(/\be\/ ou\b/g, 'e/ou')
       .replace(/ *\n */g, '\n');
     return Object.assign({}, p, { text: text });
   });
@@ -8093,7 +8158,8 @@ function titleFromFrontMatter(pages, title) {
   var fm = (typeof _fileMeta !== 'undefined' && _fileMeta) || {};
   var t = String(title || '').trim(), raw = String(fm.raw || '');
   if (!t || fm.author || t !== fm.title) return null;
-  if (!(/_/.test(raw) || (/-/.test(raw) && !/\s/.test(raw)) || t === t.toLowerCase())) return null;
+  // "25925-Texto do artigo-115050-…-20170817.pdf": nome padrão de download das revistas em OJS, não é título
+  if (!(/_/.test(raw) || /^\d+[- ](?:texto do artigo|article text|texto del art[ií]culo)\b/i.test(raw) || (/-/.test(raw) && !/\s/.test(raw)) || t === t.toLowerCase())) return null;
   var norm = function(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   var fileWords = {};
   norm(t).split(/[^a-z0-9]+/).forEach(function(w) { if (w) fileWords[w] = 1; });
@@ -8212,12 +8278,16 @@ function fixFrontMatter(pages) {
       var tx = ps[j].replace(/^\u00A7[A-Z0-9-]+\u00A7/, '').replace(/\s+/g, ' ').trim();
       if (!tx) continue;
       var words = tx.split(' ').length;
+      if (/^\u00A7SUBTITLE\u00A7/.test(ps[j])) { alts.push(tx); continue; }   // já classificado pela letra (tamanho + minúsculas)
       if (isMostlyUppercaseLine(tx) && words <= 8) authors.push(tx);
       else if (alts.length && /^[a-zà-ÿ]/.test(tx)) alts[alts.length - 1] += ' ' + tx;
       else if (words > 8 || /:/.test(tx)) alts.push(tx);
       else authors.push(tx);
     }
     var mid = alts.map(function(a) { return '\u00A7SUBTITLE\u00A7' + a; });
+    // ANTES: "Autor*", "Autora**", "Autora***" juntos eram lidos como negrito e sobrava "****" no fim. AGORA: havendo
+    // chamada de 2+ asteriscos, as chamadas saem de todos os nomes.
+    if (authors.some(function(a) { return /[A-Za-zà-ÿ]\*{2,4}$/.test(a); })) authors = authors.map(function(a) { return a.replace(/([A-Za-zà-ÿ])\*{1,4}$/, '$1'); });
     if (authors.length) mid.push('\u00A7AUTHORS\u00A7' + authors.join(' \u00B7 '));
     return Object.assign({}, p, { text: ps.slice(0, ti + 1).concat(mid, keep, ps.slice(ai)).join('\n\n') });
   });
@@ -8300,7 +8370,8 @@ async function assignPrintedPages(pages, doc) {
         if (_tail) s = _tail[1];
         if (!/^\d{1,4}$/.test(s) || x < xa || x >= xb) return;
         var edge = Math.min(top, 1 - top);
-        if (edge > 0.09) return;   // só a faixa de cabeçalho/rodapé
+        // ANTES: 9%. O fólio da Civitas (página pequena, 425×624) fica a 9,4% do topo e o EPUB saía com páginas 1–19 em vez de 360–378.
+        if (edge > 0.10) return;   // só a faixa de cabeçalho/rodapé
         if (!best || edge < best.edge) best = { v: +s, edge: edge };
       });
       if (best && best.v > 0) { nObs++; var k = best.v - i; votes[k] = (votes[k] || 0) + 1; }
@@ -9439,6 +9510,14 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
         continue;
       }
     }
+    // ANTES: resumo cortado pela virada de página ficava partido em resumo + parágrafo solto ("…causal propositions" /
+    // "and have privileged…", Civitas 2017). AGORA: a continuação em minúscula volta para o resumo.
+    if (/^\xA7ABSTRACT-BODY\xA7/.test(aLast) && /^[a-zà-öø-ÿ]/.test(bFirst) && !/[.!?…:]["”’')\]»]*$/.test(aLast)) {
+      a.text = /[A-Za-zÀ-ÿ]-$/.test(aLast) ? fixHyphensStr(at + '\n' + bFirst, hyphVocab) : at + ' ' + bFirst;
+      b.text = bRest;
+      if (bRest) prev = j;
+      continue;
+    }
     var skip = !aLast || !bFirst ||
       /^[\u00A7<\[]/.test(aLast) || /^[\u00A7<\[]/.test(bFirst) || />$/.test(aLast) ||
       isFigSkipPara(bFirst) || isFigSkipPara(aLast);   // legenda nunca \u00E9 emendada a texto corrido
@@ -10117,7 +10196,9 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       _secCounter++;
       var sid = 'sec-' + _secCounter;
       // chamada de nota (<sup>) não entra no rótulo do sumário (NCX não aceita marcação)
-      c.sections.push({ id: sid, label: inner.replace(/<sup>[^<]*<\/sup>/g, '').replace(/§[^§]*§/g, '').trim() });
+      // ANTES: só o <sup> saía; com a chamada já ligada à nota ("Introdução<a epub:type="noteref"…>") o <a> vazio ficava
+      // no rótulo e o toc.ncx virava XML inválido (prefixo epub não declarado). AGORA: sai toda marcação.
+      c.sections.push({ id: sid, label: inner.replace(/<sup>[^<]*<\/sup>/g, '').replace(/<[^>]+>/g, '').replace(/§[^§]*§/g, '').trim() });
       return '<h2 class="section-head" id="' + sid + '">' + inner + '</h2>';
     });
   });
@@ -10138,6 +10219,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
 
   // roadmap M8: ANTES 'epubly-<horário>' e idioma genérico ('pt'). AGORA: ISBN quando o livro
   // traz um válido; senão UUID estável (mesmo texto → mesmo id); idioma com variante regional.
+  title = String(title || '').replace(/\s+/g, ' ').trim();   // título colado do PDF pode trazer espaço duplo
   var bookUid = bookIdentifier(valid);
   // v2 item 6: editora, ano e tradutor (ficha catalográfica; nome do arquivo como reserva)
   var _bm = extractBookMeta(valid), _fm = (typeof _fileMeta !== 'undefined' && _fileMeta) || {};
@@ -10619,7 +10701,8 @@ function findDoi(pages) {
   var m = /\b(10\.\d{4,9}\/[^\s"<>§]+)/.exec(txt);
   // ANTES: no PLoS o 1º DOI do texto era o de uma tabela ("….0020124.t002"). AGORA: tira o sufixo
   // de componente (.t002 tabela, .g001 figura, .s001/.sd001 material suplementar) e fica com o do artigo.
-  return m ? m[1].replace(/[.,;:)\]]+$/, '').replace(/\.(?:t|g|s|sd)\d{3}$/i, '') : null;
+  // ANTES: DOI em negrito levava os asteriscos da marcação para o dc:source ("…25925**").
+  return m ? m[1].replace(/[.,;:)\]*]+$/, '').replace(/\.(?:t|g|s|sd)\d{3}$/i, '') : null;
 }
 // "Euclides da Cunha" → "CUNHA, Euclides da"; "José Silva Filho" → "SILVA FILHO, José"
 function abntName(name) {
