@@ -24,25 +24,71 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 
 .top .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
 /* Marca: ANTES "epubly" em Literata 600. AGORA a assinatura aprovada em 13/12/2026 (ver design/logo/kit/GUIA.md). */
-.brand { display: block; margin-right: auto; line-height: 0; }
+.brand { display: flex; align-items: center; min-height: 44px; margin-right: auto; line-height: 0; }
 .brand img { display: block; height: 32px; width: auto; }
+.top nav { display: block; }
 .nav { display: flex; gap: 2px; list-style: none; padding: 0; margin: 0; }
-.nav a { padding: 8px 12px; border-radius: 4px; color: var(--desk-ink-2); text-decoration: none; font-size: .9375rem; white-space: nowrap; }
+/* ANTES: links de 39px. AGORA: 44px de altura de toque no menu, nas migalhas e no rodapé. */
+.nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 4px; color: var(--desk-ink-2); text-decoration: none; font-size: .9375rem; white-space: nowrap; }
 .nav a:hover { color: var(--desk-ink); background: rgba(0,0,0,.06); }
 .nav a[aria-current="page"] { color: var(--desk-ink); font-weight: 700; }
+.top .top-cta { height: 44px; padding: 0 16px; }
+@media (max-width: 640px) {
+  .top .wrap { height: auto; flex-wrap: wrap; row-gap: 2px; padding-top: 10px; padding-bottom: 4px; }
+  .top nav { order: 3; width: calc(100% + 20px); margin: 0 -10px; }
+  .nav a { padding: 0 10px; }
+}
 
-.head { padding: 48px 0 56px; }
+.head { padding: 36px 0 56px; }
 .crumbs { font-size: .875rem; color: var(--desk-ink-2); }
-.crumbs a { color: var(--desk-ink-2); }
-.head h1 { margin-top: 14px; max-width: 18ch; font: 600 clamp(2rem, 1.2rem + 2.2vw, 3.25rem)/1.06 var(--f-read); letter-spacing: -.02em; text-wrap: balance; }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--desk-ink-2); }
+.head h1 { margin-top: 8px; max-width: 18ch; font: 600 clamp(2rem, 1.2rem + 2.2vw, 3.25rem)/1.06 var(--f-read); letter-spacing: -.02em; text-wrap: balance; }
 .head .lede { margin-top: 18px; max-width: 58ch; color: var(--desk-ink-2); font: 400 1.1875rem/1.55 var(--f-read); }
 .cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 6px; background: var(--ink); color: var(--paper-hi); text-decoration: none; font-weight: 700; font-size: .9375rem; border: 2px solid var(--ink); }
 .btn:hover { background: #000; }
+.btn:active { transform: translateY(1px); }
+.btn.linha { background: transparent; color: var(--ink); cursor: pointer; font-family: var(--f-ui); }
+.btn.linha:hover, .btn.linha[aria-pressed="true"] { background: var(--ink); color: var(--paper-hi); }
 .cta small { color: var(--desk-ink-2); font-size: .875rem; }
+
+.data { margin-top: 20px; color: var(--desk-ink-2); font: 400 .9375rem/1.5 var(--f-read); } /* Literata: a Atkinson corta o zero (2Ø26) */
+@media (max-width: 640px) { .crumbs .aqui { display: none; } } /* o título vem logo abaixo */
+.perdida { padding: 88px 0 140px; }
+
+/* Antes e depois (28/12/2026): as mesmas telas da seção "Exemplos" da página inicial, na metade
+   direita que ficava vazia. No celular as duas se empilham, cortadas embaixo para o texto do guia não
+   ficar longe. */
+.com-exemplo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 56px; align-items: center; }
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.par figure { margin: 0; }
+.par figcaption { margin: 0 0 10px 4px; font-weight: 700; font-size: .875rem; }
+.tela { padding: 12px 12px 30px; border-radius: 22px; background: linear-gradient(160deg, #2B2C2E, #141516 60%); box-shadow: 0 24px 36px -22px rgba(0,0,0,.5), 0 8px 14px -8px rgba(0,0,0,.35); }
+.tela img { display: block; width: 100%; height: auto; aspect-ratio: 360 / 504; background: #fff; border-radius: 3px; }
+.exemplo > p { text-wrap: pretty; margin: 18px 4px 0; font: 400 .9375rem/1.5 var(--f-read); color: var(--desk-ink); }
+.exemplo small { display: block; margin-top: 4px; font-size: .8125rem; color: var(--desk-ink-2); }
+@media (max-width: 1000px) {
+  .com-exemplo { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .exemplo { max-width: 540px; }
+}
+@media (max-width: 560px) {
+  .par { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .exemplo:not(.inteira) .tela { padding-bottom: 12px; }
+  .exemplo:not(.inteira) .tela img { aspect-ratio: 360 / 270; object-fit: cover; object-position: top; }
+}
 
 .sheet { background: var(--paper-hi); color: var(--ink); padding: 64px 0 80px; }
 .doc { max-width: 680px; }
+.com-lateral { display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 300px); justify-content: space-between; gap: 56px; align-items: start; }
+.lateral { position: sticky; top: 32px; }
+.lateral h2 { font: 600 1.1875rem/1.25 var(--f-read); }
+.lateral ul { margin-top: 8px; padding: 0; list-style: none; }
+.lateral li a { display: flex; align-items: center; min-height: 44px; padding: 8px 0; font: 400 1rem/1.4 var(--f-read); color: var(--ink-2); }
+.lateral li a:hover { color: var(--ink); }
+@media (max-width: 1000px) {
+  .com-lateral { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: static; }
+}
 .doc h2 { margin-top: 48px; font: 600 1.625rem/1.15 var(--f-read); letter-spacing: -.015em; }
 .doc h2:first-child { margin-top: 0; }
 .doc h3 { margin-top: 28px; font: 600 1.1875rem/1.25 var(--f-read); }
@@ -65,17 +111,37 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .faq dt { margin-top: 24px; font: 600 1.0625rem/1.35 var(--f-read); color: var(--ink); }
 .faq dd { margin-top: 6px; font: 400 1.0625rem/1.6 var(--f-read); color: var(--ink-2); }
 
+/* Privacidade e termos: caso à esquerda, explicação à direita. */
+.larga { max-width: 960px; }
+.larga > p, .larga > ul, .escolha { max-width: 680px; }
+.casos { margin-top: 14px; }
+.casos > div { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 4px 40px; padding: 10px 0; }
+.casos dt { font: 700 .9375rem/1.7 var(--f-ui); color: var(--ink); }
+.casos dd p { margin-top: 0; }
+.casos dd p + p { margin-top: 10px; }
+@media (max-width: 640px) { .casos > div { grid-template-columns: minmax(0, 1fr); } }
+.escolha { margin-top: 16px; padding: 16px; border: 2px solid var(--ink); border-radius: 4px; }
+.escolha p { margin: 0; font: 400 1rem/1.5 var(--f-ui); color: var(--ink); }
+.escolha-botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.escolha-botoes[hidden] { display: none; }
+
 .end { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .end p { margin-top: 0; }
 .end .btn { margin-top: 16px; }
 
-.list { margin-top: 24px; list-style: none; padding: 0; }
+/* ANTES: ".doc ul" vencia e recuava a lista ~22px em relação ao título. AGORA: alinhada. */
+.doc .list { margin-top: 0; list-style: none; padding: 0; }
 .list li { padding: 18px 0; border-top: 1px solid var(--rule); }
-.list li + li { margin-top: 0; }
+.list li:first-child { padding-top: 0; border-top: 0; }
+.doc .list li + li { margin-top: 0; }
 .list a { font: 600 1.25rem/1.25 var(--f-read); color: var(--ink); text-decoration: none; }
 .list a:hover { text-decoration: underline; }
 .list p { margin-top: 6px; }
 
-.foot { padding: 28px 0 40px; font-size: .875rem; color: var(--desk-ink-2); }
-.foot .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.foot a { color: var(--desk-ink-2); }
+.foot { padding: 20px 0 32px; font-size: .875rem; color: var(--desk-ink-2); }
+.foot .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.foot p { margin-right: auto; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--desk-ink-2); }
+.foot a:hover { color: var(--desk-ink); }
+.foot a[aria-current="page"] { color: var(--desk-ink); font-weight: 700; }
+@media (max-width: 640px) { .foot p { flex: 1 1 100%; } }

@@ -1,6 +1,6 @@
 // Gera as páginas de guia do Epubly (SEO) a partir do conteúdo abaixo.
 // Uso: node paginas-guia/gerar.js  (na pasta do projeto). Saída: <slug>/index.html, guias/index.html,
-// sitemap.xml. Depois copie essas pastas, assets/ e sitemap.xml para o clone do site e dê push.
+// privacidade/index.html, termos/index.html, 404.html e sitemap.xml. Depois copie essas pastas, 404.html, assets/ e sitemap.xml para o clone do site e dê push.
 //
 // Por quê (12/12/2026): o conversor é uma página só, e o Google só a encontra por "PDF para EPUB".
 // Cada guia responde a uma busca concreta de quem já tem o problema ("como ler PDF no Kindle",
@@ -12,42 +12,90 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://epubly.app';
-const HOJE = '2026-12-13';
+const HOJE = '2026-12-28';
+const HOJE_POR_EXTENSO = '28 de dezembro de 2026';
+const REPO = 'https://github.com/pdvrx/epubly';
+const CONTATO = REPO + '/issues';   // trocar aqui quando houver um e-mail de contato
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// ── Imagens de antes e depois ───────────────────────────────────────────────
+// Mesmos arquivos, textos alternativos e fontes da seção "Exemplos" da página inicial
+// (chaves resAlt* e resSrc* do index.html). Se mudar lá, mude aqui.
+const PARES = {
+  'escaneado': {
+    altA: 'Página escaneada de um livro de 1893, em letra pequena.',
+    altB: 'O mesmo trecho no EPUB, em texto ajustado à tela.',
+    fonte: 'Exemplo: José de Alencar, <i>Como e porque sou romancista</i> (1893), domínio público.',
+  },
+  'livro-a4': {
+    altA: 'Página A4 de Dom Casmurro reduzida à tela do e-reader.',
+    altB: 'O primeiro capítulo de Dom Casmurro no EPUB, com título e texto legível.',
+    fonte: 'Exemplo: Machado de Assis, <i>Dom Casmurro</i> (1899), domínio público.',
+  },
+  'duas-colunas': {
+    altA: 'Página de artigo em duas colunas, com letra miúda.',
+    altB: 'O mesmo artigo no EPUB, em uma coluna legível.',
+    fonte: 'Exemplo: Vieira-da-Silva et al., <i>Ciência &amp; Saúde Coletiva</i>, 2020 (CC BY 4.0).',
+  },
+  'fluxograma': {
+    altA: 'Página do PDF com um fluxograma pequeno.',
+    altB: 'O fluxograma no EPUB, como imagem nítida com a legenda embaixo.',
+    fonte: 'Exemplo: Diretrizes Brasileiras de Hipertensão Arterial 2020, <i>Arq Bras Cardiol</i> (CC BY 4.0).',
+    inteira: true,   // no celular as outras são cortadas embaixo; esta perderia o desenho
+  },
+};
+
+function par(nome, legenda) {
+  const p = PARES[nome];
+  const lado = (letra, rotulo, alt) => `
+        <figure><figcaption>${rotulo}</figcaption><div class="tela"><img src="/assets/resultados/${nome}-${letra}.webp" width="360" height="504" alt="${esc(alt)}"></div></figure>`;
+  return `<div class="exemplo${p.inteira ? ' inteira' : ''}">
+      <div class="par">${lado('a', 'Antes, no PDF', p.altA)}${lado('b', 'Depois, no EPUB', p.altB)}
+      </div>
+      <p>${esc(legenda)} <small>${p.fonte}</small></p>
+    </div>`;
+}
+
 // ── Conteúdo ────────────────────────────────────────────────────────────────
+// Revisão de 28/12/2026 (relatorios/critica-ux-2026-12-28.md, partes B a E).
+// ANTES: os guias prometiam citação ABNT (função desligada), "OCR no navegador" e um serviço de OCR
+// que não guarda imagens, e chamavam de "digital" o PDF com texto. AGORA: só o que o código faz, e
+// "PDF de texto", explicado na primeira vez em cada página. Guia não cita outros conversores.
 const GUIAS = [
   {
     slug: 'pdf-escaneado-para-epub',
     titulo: 'Converter PDF escaneado para EPUB',
-    seoTitle: 'Converter PDF escaneado para EPUB, com OCR, grátis · Epubly',
-    descricao: 'Transforme PDF escaneado, xerox ou foto de livro em EPUB com texto que se ajusta à tela do Kindle, Kobo ou celular. OCR no navegador, sem cadastro.',
-    resumo: 'Xerox, scan e foto de livro viram EPUB com texto de verdade.',
-    lede: 'PDF escaneado é uma pilha de fotos de páginas: não dá para aumentar a letra, grifar nem buscar. O Epubly lê essas páginas com OCR e monta um EPUB com texto que se ajusta à tela.',
+    seoTitle: 'Converter PDF escaneado para EPUB com OCR · Epubly',
+    descricao: 'Transforme PDF escaneado, xerox ou foto de livro em EPUB com texto que se ajusta à tela do Kindle, Kobo ou celular. 150 páginas grátis por mês, sem cadastro.',
+    resumo: 'Xerox, scan e foto de livro viram EPUB com texto que dá para aumentar, grifar e buscar.',
+    imagem: par('escaneado', 'A foto da página vira texto: dá para aumentar a letra, buscar e grifar.'),
+    lede: 'PDF escaneado é uma pilha de fotos de páginas: não dá para aumentar a letra, grifar nem buscar. O Epubly lê o texto dessas fotos, processo chamado de OCR, e monta um EPUB que se ajusta à tela.',
+    fecho: 'Tem uma xerox parada no computador? Teste com um capítulo: informe as páginas dele no campo “Páginas”.',
     corpo: `
 <h2>Como saber se o seu PDF é escaneado</h2>
-<p>Abra o PDF e tente selecionar uma frase com o mouse ou o dedo. Se a seleção pega a página inteira como um bloco, ou não pega nada, o PDF é escaneado. Se você consegue marcar palavra por palavra, o texto já está no arquivo.</p>
-<p>Na dúvida, pode mandar o arquivo assim mesmo. O Epubly confere cada página e só usa OCR onde não há texto.</p>
+<p>Abra o PDF e tente selecionar uma frase com o mouse ou o dedo. Se a seleção pega a página inteira como um bloco, ou não pega nada, o PDF é escaneado. Se você consegue marcar palavra por palavra, é um PDF de texto, e o Epubly não precisa de OCR.</p>
+<p>Na dúvida, pode abrir o arquivo assim mesmo. O Epubly examina até 8 páginas espalhadas pelo documento e decide por ele inteiro. Se não encontrar texto suficiente, avisa e pergunta antes de usar o OCR.</p>
 
 <h2>Passo a passo</h2>
 <ol>
-  <li>Abra o <a href="/">Epubly</a> e solte o PDF na tela do aparelho (ou toque para escolher o arquivo).</li>
-  <li>Confira título, autor e idioma, que vêm preenchidos a partir do arquivo. Se quiser só um capítulo, informe as páginas.</li>
-  <li>Toque em converter. Um livro inteiro leva alguns minutos; a barra mostra o tempo estimado.</li>
-  <li>Baixe o EPUB ou mande direto ao e-reader.</li>
+  <li>Abra o <a href="/">Epubly</a> e escolha o PDF, ou solte o arquivo na tela do aparelho.</li>
+  <li>Confira título e autor, que o Epubly preenche quando o arquivo traz esses dados, e escolha o idioma do texto.</li>
+  <li>Se quiser só um capítulo, informe as páginas. Se cada imagem mostra o livro aberto, ligue “Duas páginas por folha”.</li>
+  <li>Converta e deixe a aba aberta até o fim. A leitura leva cerca de 12 minutos a cada 150 páginas.</li>
+  <li>Baixe o EPUB e mande ao e-reader.</li>
 </ol>
 
 <h2>Além do texto</h2>
 <dl class="facts">
   <div><dt>Sumário</dt><dd>Títulos de capítulo viram um sumário navegável no e-reader.</dd></div>
-  <div><dt>Notas de rodapé</dt><dd>São separadas do meio do texto em vez de aparecerem coladas aos parágrafos.</dd></div>
+  <div><dt>Notas de rodapé</dt><dd>São separadas do texto em vez de aparecerem coladas aos parágrafos.</dd></div>
   <div><dt>Duas colunas</dt><dd>Artigos em duas colunas são lidos na ordem certa.</dd></div>
-  <div><dt>Páginas duplas</dt><dd>Livro fotografado aberto, com duas páginas por imagem, é separado em páginas.</dd></div>
+  <div><dt>Livro aberto</dt><dd>Com “Duas páginas por folha” ligado, cada metade da imagem vira uma página.</dd></div>
 </dl>
 
 <h2>Quanto custa</h2>
-<p>O OCR usa um modelo de IA pago pelo projeto. PDF escaneado tem <strong>150 páginas grátis por mês</strong>; acima disso, as páginas vêm de doações. PDF com texto selecionável é sempre gratuito, porque é lido no próprio navegador.</p>
+<p>PDF escaneado tem <strong>150 páginas grátis por mês</strong>. Para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras, que não vencem: R$ 10 dão 570 páginas. PDF de texto é sempre gratuito.</p>
 
 <h2>O que ainda não sai bem</h2>
 <ul>
@@ -58,29 +106,33 @@ const GUIAS = [
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
+  <dt>Para onde vão as páginas escaneadas?</dt>
+  <dd>As imagens das páginas são enviadas a um serviço de IA, a OpenRouter, que lê o texto e devolve. O Epubly não guarda as imagens. Os detalhes estão na página de <a href="/privacidade/">privacidade</a>.</dd>
   <dt>Meu PDF fica guardado em algum lugar?</dt>
-  <dd>Não. O arquivo é aberto no seu navegador e não é enviado. As imagens das páginas escaneadas vão para o serviço de OCR, que não as guarda.</dd>
+  <dd>O arquivo não. O texto lido por OCR fica salvo no seu próprio navegador, dos últimos 20 PDFs, para você não gastar a cota de novo se reconverter. Limpar os dados do site apaga esses textos.</dd>
   <dt>Preciso instalar algum programa?</dt>
-  <dd>Não. Funciona no navegador do computador ou do celular, sem cadastro.</dd>
+  <dd>Não. O site funciona no computador e no celular, sem cadastro.</dd>
   <dt>Dá para converter só um trecho?</dt>
-  <dd>Sim. Informe as páginas no campo “Páginas” antes de converter. Isso também economiza a cota de OCR.</dd>
+  <dd>Sim. Informe as páginas no campo “Páginas” antes de converter. Só elas contam na cota.</dd>
 </dl>`,
   },
   {
     slug: 'pdf-no-kindle',
     titulo: 'Como ler PDF no Kindle sem letra miúda',
     seoTitle: 'Como ler PDF no Kindle sem letra miúda · Epubly',
-    descricao: 'PDF no Kindle fica com letra pequena e não se ajusta à tela. Converta para EPUB e envie pelo Send to Kindle ou por e-mail. Funciona com PDF digital e escaneado.',
+    descricao: 'PDF no Kindle fica com letra pequena e não se ajusta à tela. Converta para EPUB e envie pelo Send to Kindle ou por e-mail. Funciona também com PDF escaneado.',
     resumo: 'Converter para EPUB e enviar pelo Send to Kindle ou por e-mail.',
     lede: 'O Kindle mostra o PDF como uma folha impressa encolhida: a letra fica miúda e aumentar o zoom obriga a arrastar a página. Convertido em EPUB, o texto se ajusta à tela e você escolhe o tamanho da letra.',
+    imagem: par('livro-a4', 'A mesma abertura de capítulo na tela do e-reader.'),
+    fecho: 'Escolha o PDF que você está adiando por causa da letra e mande ao Kindle hoje.',
     corpo: `
 <h2>Por que o PDF fica ruim no Kindle</h2>
-<p>PDF guarda a posição exata de cada letra numa página de tamanho fixo, pensada para papel A4. A tela do Kindle tem cerca de 6 a 7 polegadas, então a página inteira é reduzida para caber. EPUB guarda o texto sem página fixa: o aparelho refaz as linhas no tamanho de letra que você escolher, e grifos e anotações funcionam como num livro comprado.</p>
+<p>PDF guarda a posição exata de cada letra numa página de tamanho fixo, quase sempre A4. A tela do Kindle tem cerca de 6 a 7 polegadas, então a página inteira é reduzida para caber. EPUB guarda o texto sem página fixa: o aparelho refaz as linhas no tamanho de letra que você escolher, e dá para grifar e anotar.</p>
 
 <h2>Passo a passo</h2>
 <ol>
-  <li>Abra o <a href="/">Epubly</a> e solte o PDF. Funciona com PDF digital e com PDF escaneado.</li>
-  <li>Confira título e autor. É o nome que aparece na biblioteca do Kindle.</li>
+  <li>Abra o <a href="/">Epubly</a> e escolha o PDF. Serve PDF de texto, em que dá para selecionar as palavras, e PDF escaneado.</li>
+  <li>Confira título e autor: é assim que o livro aparece na biblioteca do Kindle.</li>
   <li>Converta e baixe o EPUB.</li>
   <li>Envie ao Kindle por um dos dois caminhos abaixo.</li>
 </ol>
@@ -90,49 +142,49 @@ const GUIAS = [
 
 <h3>Por e-mail</h3>
 <p>Mande o EPUB como anexo para o seu endereço @kindle.com. O e-mail de onde você envia precisa estar autorizado em <strong>Amazon → Conteúdo e dispositivos → Preferências → Documentos pessoais</strong>. É lá também que aparece o seu endereço @kindle.com.</p>
-<p>No Epubly, ao terminar a conversão, há um atalho que baixa o EPUB e abre o e-mail já endereçado.</p>
+<p>No Epubly, ao terminar a conversão, um atalho baixa o EPUB e abre o e-mail já endereçado. Falta só anexar o arquivo.</p>
 
 <div class="note"><p>Copiar o EPUB pelo cabo USB não funciona no Kindle: ele não abre EPUB direto da memória. Use o Send to Kindle ou o e-mail, que convertem o arquivo para o formato do aparelho.</p></div>
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
   <dt>E se o PDF for escaneado?</dt>
-  <dd>O Epubly passa as páginas por OCR e monta o EPUB com texto de verdade. Veja <a href="/pdf-escaneado-para-epub/">como converter PDF escaneado</a>.</dd>
-  <dt>Por que não mandar o PDF direto pelo Send to Kindle?</dt>
-  <dd>A Amazon pode converter PDF digital, mas o resultado costuma perder sumário, notas e a ordem das colunas, e o PDF escaneado continua sendo imagem. O Epubly entende a estrutura do livro antes de montar o EPUB.</dd>
+  <dd>O Epubly lê o texto das imagens, processo chamado de OCR, e monta o EPUB do mesmo jeito. Veja <a href="/pdf-escaneado-para-epub/">como converter PDF escaneado</a>.</dd>
   <dt>Custa alguma coisa?</dt>
-  <dd>PDF digital é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês.</dd>
+  <dd>PDF de texto é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
 </dl>`,
   },
   {
     slug: 'pdf-no-kobo',
     titulo: 'Como ler PDF no Kobo com o texto ajustado à tela',
     seoTitle: 'Como ler PDF no Kobo com o texto ajustado à tela · Epubly',
-    descricao: 'Converta PDF em EPUB para ler no Kobo com letra no tamanho certo, sumário e grifos. Copie pelo cabo USB. Funciona com PDF digital e escaneado.',
+    descricao: 'Converta PDF em EPUB para ler no Kobo com letra no tamanho certo, sumário e grifos. Copie pelo cabo USB. Funciona também com PDF escaneado.',
     resumo: 'Converter para EPUB e copiar pelo cabo USB.',
-    lede: 'O Kobo abre PDF, mas como página fixa: letra pequena, zoom e rolagem de lado. Em EPUB o texto reflui na tela, e você ajusta letra, margem e espaçamento como num livro da loja.',
+    lede: 'O Kobo abre PDF, mas como página fixa: letra pequena, zoom e rolagem de lado. Em EPUB o texto se ajusta à tela, e você muda letra, margem e espaçamento como num livro da loja.',
+    imagem: par('duas-colunas', 'Um artigo em duas colunas na tela do e-reader.'),
+    fecho: 'Deixe o cabo do Kobo à mão e converta o primeiro PDF.',
     corpo: `
 <h2>Passo a passo</h2>
 <ol>
-  <li>Abra o <a href="/">Epubly</a> e solte o PDF, digital ou escaneado.</li>
-  <li>Confira título, autor e idioma, e converta.</li>
+  <li>Abra o <a href="/">Epubly</a> e escolha o PDF. Serve PDF de texto, em que dá para selecionar as palavras, e PDF escaneado.</li>
+  <li>Confira título e autor, escolha o idioma do texto e converta.</li>
   <li>Baixe o EPUB.</li>
   <li>Ligue o Kobo ao computador pelo cabo USB e toque em <strong>Conectar</strong> no aparelho.</li>
   <li>Copie o EPUB para a unidade do Kobo que aparece no computador. Ejete e desconecte: o livro aparece na biblioteca.</li>
 </ol>
 
 <h2>EPUB ou KEPUB?</h2>
-<p>O Kobo lê EPUB normalmente. Para ter os recursos nativos do Kobo, como estatísticas de leitura e tempo restante no capítulo, converta o EPUB para KEPUB com o <a href="https://pgaskin.net/kepubify/" rel="noopener">kepubify</a> antes de copiar.</p>
+<p>O Kobo lê EPUB normalmente. KEPUB é a versão do formato feita para o Kobo. Se você quer os recursos nativos do aparelho, como estatísticas de leitura e tempo restante no capítulo, passe o EPUB pelo <a href="https://pgaskin.net/kepubify/" rel="noopener">kepubify</a> antes de copiar.</p>
 
 <h2>Usa KOReader no Kobo?</h2>
-<p>Dá para receber os livros sem cabo, pelo catálogo OPDS do Epubly. Veja <a href="/koreader-opds/">como configurar o KOReader</a>.</p>
+<p>O KOReader é um aplicativo de leitura que se instala no Kobo, no Kindle e em outros aparelhos. Com ele dá para receber os livros sem cabo: veja <a href="/koreader-opds/">como configurar</a>.</p>
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
   <dt>Funciona com PDF escaneado?</dt>
-  <dd>Sim. As páginas passam por OCR; veja <a href="/pdf-escaneado-para-epub/">como funciona com PDF escaneado</a>.</dd>
-  <dt>Preciso instalar o Calibre?</dt>
-  <dd>Não. O Epubly roda no navegador e entrega o EPUB pronto para copiar.</dd>
+  <dd>Sim. O Epubly lê o texto das imagens, processo chamado de OCR. Veja <a href="/pdf-escaneado-para-epub/">como funciona com PDF escaneado</a>.</dd>
+  <dt>Custa alguma coisa?</dt>
+  <dd>PDF de texto é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
 </dl>`,
   },
   {
@@ -141,24 +193,26 @@ const GUIAS = [
     seoTitle: 'KOReader: receber livros sem cabo pelo catálogo OPDS · Epubly',
     descricao: 'Configure uma vez o catálogo OPDS do Epubly no KOReader e baixe no aparelho os EPUBs que você converteu, sem cabo e sem conta.',
     resumo: 'Configure uma vez e baixe os EPUBs convertidos direto no aparelho.',
-    lede: 'O KOReader sabe baixar livros de catálogos OPDS. O Epubly dá a você um catálogo pessoal: os EPUBs que você converte aparecem lá, e o aparelho baixa pelo Wi-Fi.',
+    lede: 'O KOReader é um aplicativo de leitura que se instala no Kobo, no Kindle e em outros aparelhos. Ele baixa livros de catálogos OPDS, que são listas de livros num endereço da internet. O Epubly dá a você um catálogo pessoal, e o aparelho baixa de lá pelo Wi-Fi.',
+    imagem: par('fluxograma', 'Figuras do PDF também vão no EPUB, com a legenda embaixo.'),
+    fecho: 'Com o endereço salvo no KOReader, converta um PDF curto e veja se ele aparece no catálogo.',
     corpo: `
 <h2>Configurar uma vez</h2>
 <ol>
-  <li>No <a href="/">Epubly</a>, toque em <strong>No e-reader</strong> no topo da página e copie a sua URL pessoal.</li>
+  <li>No <a href="/">Epubly</a>, toque em <strong>Enviar ao e-reader</strong> no topo da página e copie o seu endereço pessoal.</li>
   <li>No KOReader, abra <strong>Pesquisar → Catálogo OPDS</strong> e toque em <strong>+</strong>.</li>
-  <li>Em nome, escreva <code>Epubly</code>. Em endereço, cole a URL e salve.</li>
+  <li>Em nome, escreva <code>Epubly</code>. No campo de URL, ponha o endereço e salve.</li>
 </ol>
-<p>A URL é curta de propósito, para dar para digitar no próprio aparelho.</p>
+<p>O endereço é curto de propósito, para dar para digitar no próprio aparelho.</p>
 
 <h2>Mandar um livro</h2>
 <ol>
-  <li>No Epubly, antes de converter, marque <strong>Guardar no meu catálogo do KOReader (24 h)</strong>.</li>
+  <li>No Epubly, antes de converter, ligue <strong>Guardar no meu catálogo do KOReader (24 h)</strong>.</li>
   <li>Converta normalmente.</li>
   <li>No KOReader, abra o catálogo Epubly e toque no livro para baixar.</li>
 </ol>
 
-<div class="note"><p>A URL funciona como senha: quem tiver o endereço vê os seus livros. Os EPUBs ficam 24 horas no catálogo e depois são apagados. Sem marcar a opção, o EPUB não sai do seu navegador.</p></div>
+<div class="note"><p>O endereço funciona como senha: quem tiver ele vê os seus livros. O EPUB fica 24 horas no catálogo e depois é apagado. Se você não usar o catálogo, o EPUB não vai para o servidor.</p></div>
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
@@ -167,78 +221,160 @@ const GUIAS = [
   <dt>Funciona em qual aparelho?</dt>
   <dd>Em qualquer aparelho com KOReader: Kobo, Kindle desbloqueado, PocketBook, Boox ou Android.</dd>
   <dt>E se eu usar outro navegador?</dt>
-  <dd>Cada navegador tem o seu endereço. Use o mesmo navegador para converter e para copiar a URL.</dd>
+  <dd>Cada navegador tem o seu endereço. Use o mesmo navegador para converter e para copiar o endereço.</dd>
 </dl>`,
   },
   {
     slug: 'texto-academico-no-kindle',
     titulo: 'Ler xerox, artigo e capítulo da faculdade no Kindle',
     seoTitle: 'Xerox, artigo e texto da faculdade no Kindle ou Kobo · Epubly',
-    descricao: 'Transforme a xerox escaneada, o capítulo avulso ou o artigo em duas colunas em EPUB para ler no Kindle ou Kobo, com notas separadas e citação ABNT pronta.',
+    descricao: 'Transforme a xerox escaneada, o capítulo avulso ou o artigo em duas colunas em EPUB para ler no Kindle ou Kobo, com as notas separadas do texto.',
     resumo: 'Xerox escaneada, capítulo avulso e artigo em duas colunas.',
-    lede: 'Texto de faculdade costuma chegar do pior jeito para ler numa tela: xerox escaneada torta, capítulo avulso mandado por mensagem, artigo em duas colunas. O Epubly começou justamente por causa desse material.',
+    lede: 'Texto de faculdade costuma chegar do pior jeito para ler numa tela: xerox escaneada torta, capítulo avulso mandado por mensagem, artigo em duas colunas. O Epubly começou por causa desse material.',
+    imagem: par('duas-colunas', 'O artigo em duas colunas vira texto corrido, sem zoom.'),
+    fecho: 'Comece pelo texto da próxima aula.',
     corpo: `
 <h2>O que muda nesse tipo de texto</h2>
 <dl class="facts">
-  <div><dt>Xerox escaneada</dt><dd>As páginas passam por OCR e viram texto que se ajusta à tela.</dd></div>
+  <div><dt>Xerox escaneada</dt><dd>O Epubly lê o texto das imagens, processo chamado de OCR, e ele passa a se ajustar à tela.</dd></div>
   <div><dt>Duas colunas</dt><dd>O artigo é lido na ordem certa, coluna por coluna.</dd></div>
-  <div><dt>Notas de rodapé</dt><dd>Saem do meio do texto em vez de interromper o parágrafo.</dd></div>
+  <div><dt>Notas de rodapé</dt><dd>São separadas do texto em vez de interromper o parágrafo.</dd></div>
   <div><dt>Citações longas</dt><dd>Ficam recuadas, como no original.</dd></div>
 </dl>
 
-<h2>Citação ABNT pronta</h2>
-<p>Ao terminar a conversão, o Epubly monta a referência ABNT a partir do próprio texto. Dá para copiar ou baixar um arquivo .ris para importar no Zotero.</p>
-
 <h2>Passo a passo</h2>
 <ol>
-  <li>Abra o <a href="/">Epubly</a> no computador ou no celular e solte o PDF.</li>
+  <li>Abra o <a href="/">Epubly</a> no computador ou no celular e escolha o PDF.</li>
   <li>Se a xerox junta vários textos, informe só as páginas do que você vai ler.</li>
   <li>Converta e baixe o EPUB.</li>
-  <li>Mande ao e-reader: veja os guias do <a href="/pdf-no-kindle/">Kindle</a>, do <a href="/pdf-no-kobo/">Kobo</a> e do <a href="/koreader-opds/">KOReader</a>.</li>
+  <li>Mande ao e-reader: veja os guias do <a href="/pdf-no-kindle/">Kindle</a>, do <a href="/pdf-no-kobo/">Kobo</a> e do <a href="/koreader-opds/">KOReader</a>, um aplicativo de leitura que se instala nesses e em outros aparelhos.</li>
 </ol>
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
   <dt>Grifos e anotações funcionam?</dt>
-  <dd>Sim. Em EPUB o texto é texto de verdade, então dá para grifar, anotar e buscar palavras no e-reader.</dd>
+  <dd>Sim. No EPUB dá para grifar, anotar e buscar palavras no e-reader.</dd>
   <dt>Quanto custa?</dt>
-  <dd>PDF com texto selecionável é sempre gratuito. Xerox escaneada tem 150 páginas grátis por mês, o que dá para vários textos.</dd>
+  <dd>PDF de texto, em que dá para selecionar as palavras, é sempre gratuito. Xerox escaneada tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
   <dt>E tabela, gráfico e fórmula?</dt>
   <dd>Entram como imagem no EPUB.</dd>
 </dl>`,
   },
 ];
 
+// ── Privacidade e termos (28/12/2026) ───────────────────────────────────────
+// Cada frase foi conferida no worker.js e no index.html. Mudou a cota, o prazo de um registro, o
+// serviço de OCR ou o meio de pagamento? Mude aqui também.
+const LEGAIS = [
+  {
+    slug: 'privacidade',
+    titulo: 'Privacidade',
+    seoTitle: 'Privacidade · Epubly',
+    descricao: 'O que acontece com o seu PDF no Epubly: o que fica no navegador, o que é enviado, para quem e por quanto tempo.',
+    lede: 'O que fica no seu navegador, o que é enviado, para quem e por quanto tempo. Depende do tipo de PDF e das opções que você liga.',
+    corpo: `
+<h2>O seu PDF</h2>
+<dl class="casos">
+  <div><dt>PDF de texto</dt><dd><p>É o PDF em que dá para selecionar as palavras. Ele é lido no seu navegador, e o arquivo não é enviado.</p></dd></div>
+  <div><dt>PDF escaneado</dt><dd><p>As imagens das páginas passam pelo servidor do Epubly, na Cloudflare, e seguem para a OpenRouter, que as entrega à empresa que roda o modelo de leitura. A primeira opção é a DeepInfra; se ela falhar, outra empresa ligada à OpenRouter atende.</p><p>O Epubly não guarda as imagens nem envia junto o nome do arquivo ou o seu endereço IP. O que esses serviços guardam depende das regras deles (<a href="https://openrouter.ai/privacy" rel="noopener">política da OpenRouter</a>). Se o documento é sigiloso, leve isso em conta.</p></dd></div>
+  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, pelo mesmo caminho, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
+  <div><dt>Catálogo do KOReader</dt><dd><p>Só se você mandar guardar no catálogo, o EPUB vai para o servidor do Epubly com título, autor e número de páginas. O arquivo é apagado depois de 24 horas. Quem tiver o seu endereço pessoal vê os livros.</p></dd></div>
+</dl>
+
+<h2>O que fica no seu navegador</h2>
+<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não gastar a sua cota de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
+
+<h2>O que o servidor registra</h2>
+<dl class="casos">
+  <div><dt>Cota de páginas</dt><dd><p>Para contar as páginas grátis do mês, o servidor guarda um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), cada um com o número de páginas lidas. Os dois são apagados 40 dias depois do último uso.</p></dd></div>
+  <div><dt>Limites diários</dt><dd><p>Para evitar abuso, o IP também entra em contadores de conversões, envios ao catálogo e tentativas de doação, apagados em 24 horas.</p></dd></div>
+  <div><dt>Doações</dt><dd><p>O pagamento é feito no site do Mercado Pago, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, páginas e código do saldo: por 30 dias se o pagamento não for concluído, por 400 dias se for. O saldo de páginas fica guardado sem prazo, ligado só ao código.</p></dd></div>
+</dl>
+
+<h2>Outros serviços que o site usa</h2>
+<dl class="casos">
+  <div><dt>Hospedagem e fontes</dt><dd><p>As páginas ficam no GitHub Pages e as letras vêm do Google Fonts. Como em qualquer site, esses serviços recebem o seu endereço IP quando a página abre.</p></dd></div>
+  <div><dt>Google Analytics</dt><dd><p>Só é carregado se você aceitar. Recebe as páginas visitadas, dados do navegador e o que acontece na conversão: número de páginas e de palavras, tamanho do arquivo, duração, tipo de erro e cliques em botões como baixar e doar, com o valor escolhido. Nunca recebe o conteúdo nem o nome do arquivo.</p></dd></div>
+</dl>
+
+<h2 id="estatisticas">Sua escolha sobre estatísticas</h2>
+<div class="escolha" id="escolha">
+  <p id="escolhaEstado" role="status">Para ver e mudar a escolha, ative o JavaScript. Sem ele, o Google Analytics não é carregado.</p>
+  <div class="escolha-botoes" id="escolhaBotoes" hidden>
+    <button type="button" class="btn linha" data-escolha="yes">Permitir</button>
+    <button type="button" class="btn linha" data-escolha="no">Não permitir</button>
+  </div>
+</div>
+
+<h2>Como apagar os seus dados</h2>
+<p>Nas configurações do navegador, procure os dados de sites e apague os de <strong>epubly.app</strong>. Isso remove os textos salvos, o endereço do catálogo e as suas escolhas. No servidor, os contadores e os livros do catálogo são apagados nos prazos acima.</p>
+<p>Se você tem páginas extras, anote antes o código que aparece em “Apoiar”. Sem ele, não dá para recuperar o saldo.</p>
+
+<h2>Contato</h2>
+<p>Dúvidas e pedidos sobre os seus dados: <a href="${CONTATO}" rel="noopener">github.com/pdvrx/epubly/issues</a>. As mensagens ali são públicas, então não inclua dados pessoais.</p>`,
+  },
+  {
+    slug: 'termos',
+    titulo: 'Termos de uso',
+    seoTitle: 'Termos de uso · Epubly',
+    descricao: 'As regras do Epubly em poucas linhas: o que o serviço oferece, os limites e como funcionam as doações.',
+    lede: 'O que você pode esperar do Epubly e o que ele espera de você.',
+    corpo: `
+<h2>O serviço</h2>
+<p>O Epubly converte PDF em EPUB. É gratuito, não pede cadastro e é oferecido como está, sem garantia de que vai funcionar sempre ou acertar tudo. Pode mudar, falhar ou ficar fora do ar.</p>
+<p>A conversão erra, principalmente em páginas escaneadas. Confira o EPUB antes de citar, estudar ou repassar, e guarde o PDF original.</p>
+
+<h2>O que você converte</h2>
+<p>Converta só o que você tem direito de usar: obras suas, em domínio público, com licença que permita ou cópias que a lei autorize. A responsabilidade pelo arquivo e pelo uso do EPUB é sua.</p>
+
+<h2>Limites</h2>
+<dl class="casos">
+  <div><dt>PDF de texto</dt><dd><p>Sem cota. É o PDF em que dá para selecionar as palavras.</p></dd></div>
+  <div><dt>PDF escaneado</dt><dd><p>150 páginas grátis por mês em cada navegador. Quem divide a mesma internet também divide um teto de 600 páginas grátis por mês. Em dias de muito uso, a leitura gratuita pode parar até o dia seguinte.</p></dd></div>
+  <div><dt>Tabelas e fórmulas</dt><dd><p>Entram no EPUB como imagem.</p></dd></div>
+  <div><dt>O que não funciona</dt><dd><p>PDF com senha não abre. Manuscritos e páginas muito borradas saem com erros.</p></dd></div>
+</dl>
+
+<h2>Doações e páginas extras</h2>
+<ul>
+  <li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago. Elas pagam a leitura dos PDFs escaneados e a manutenção do site.</li>
+  <li>A partir de R$ 10, a doação libera páginas extras para PDF escaneado: R$ 10 dão 570. O número aparece antes de você pagar.</li>
+  <li>As páginas extras não vencem e só são usadas depois que as grátis do mês acabam. Página que falha na leitura não é descontada.</li>
+  <li>O saldo fica ligado a um código, sem nome nem conta. Guarde o código: quem tem ele usa o saldo, e sem ele não dá para recuperar.</li>
+</ul>
+
+<h2>Código e contato</h2>
+<p>O <a href="${REPO}" rel="noopener">código do Epubly</a> é aberto, sob a licença MIT. Problemas e dúvidas: <a href="${CONTATO}" rel="noopener">github.com/pdvrx/epubly/issues</a>, uma página pública. O que acontece com os seus arquivos está em <a href="/privacidade/">privacidade</a>.</p>`,
+  },
+];
+
 // ── Moldura comum ───────────────────────────────────────────────────────────
 const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 // ANTES: ICON era o favicon antigo (aparelho) em data URI. AGORA: marca aprovada em 13/12/2026, servida de /assets/marca/.
+const OG_IMAGEM = SITE + '/assets/og.png';
 
-function pagina({ url, seoTitle, descricao, h1, lede, corpo, crumbs, ldExtra, navAtual }) {
-  const ld = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'WebPage', '@id': url, url, name: seoTitle, description: descricao, inLanguage: 'pt-BR', dateModified: HOJE,
-        isPartOf: { '@type': 'WebSite', name: 'Epubly', url: SITE + '/' } },
-      { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: c[1] })) },
-    ].concat(ldExtra || []),
-  };
-  const migalhas = crumbs.slice(0, -1).map(c => `<a href="${c[1].replace(SITE, '')}">${esc(c[0])}</a> / `).join('') + esc(crumbs[crumbs.length - 1][0]);
-  return `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
+// ANTES: a própria página pedia o gtag.js ao Google, com ou sem consentimento. AGORA: só o guia.js, que
+// carrega o Analytics depois do "Aceitar" (ver assets/guia.js).
+function cabeca({ url, seoTitle, descricao, ld, indexar }) {
+  return `<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(seoTitle)}</title>
-<meta name="description" content="${esc(descricao)}">
+<meta name="description" content="${esc(descricao)}">${indexar ? `
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(seoTitle)}">
 <meta property="og:description" content="${esc(descricao)}">
+<meta property="og:image" content="${OG_IMAGEM}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Epubly: converta PDF em EPUB para ler no e-reader">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Epubly">
-<meta name="twitter:card" content="summary">
-<meta name="robots" content="index, follow">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${OG_IMAGEM}">
+<meta name="robots" content="index, follow">` : `
+<meta name="robots" content="noindex">`}
 <meta name="theme-color" content="#E4E2DD">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -247,39 +383,45 @@ function pagina({ url, seoTitle, descricao, h1, lede, corpo, crumbs, ldExtra, na
 <link rel="apple-touch-icon" href="/assets/marca/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,400..650&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:ital,opsz,wght@0,7..72,400..650;1,7..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/guia.css">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-D4R83PBQC6"></script>
-<script src="/assets/guia.js"></script>
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<script defer src="/assets/guia.js"></script>${ld ? `
+<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}`;
+}
+
+// Menu e rodapé iguais aos da página inicial.
+function documento(cabecaHtml, principal, atual) {
+  const link = (href, texto) => `<a href="${href}"${href === atual ? ' aria-current="page"' : ''}>${texto}</a>`;
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+${cabecaHtml}
 </head>
 <body>
 <a class="sr-only" href="#conteudo">Ir para o conteúdo</a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Epubly, página inicial"><img src="/assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32"></a>
-    <ul class="nav">
-      <li><a href="/">Converter</a></li>
-      <li><a href="/guias/"${navAtual ? ' aria-current="page"' : ''}>Guias</a></li>
-    </ul>
+    <nav aria-label="Principal">
+      <ul class="nav">
+        <li><a href="/#resultados">Exemplos</a></li>
+        <li><a href="/#como-funciona">Como funciona</a></li>
+        <li>${link('/guias/', 'Guias')}</li>
+      </ul>
+    </nav>
+    <a class="btn top-cta" href="/">Converter PDF</a>
   </div>
 </header>
 <main id="conteudo">
-  <div class="head"><div class="wrap">
-    <p class="crumbs">${migalhas}</p>
-    <h1>${esc(h1)}</h1>
-    <p class="lede">${esc(lede)}</p>
-    <div class="cta"><a class="btn" href="/">Converter meu PDF</a><small>Grátis, sem cadastro, no navegador.</small></div>
-  </div></div>
-  <div class="sheet"><div class="wrap"><article class="doc">
-${corpo.trim()}
-  </article></div></div>
+${principal}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <a href="/">Epubly</a>
-    <a href="/guias/">Todos os guias</a>
-    <a href="https://github.com/pdvrx/epubly" rel="noopener">Código-fonte</a>
+    <p>Feito e mantido por uma pessoa, no Brasil.</p>
+    ${link('/privacidade/', 'Privacidade')}
+    ${link('/termos/', 'Termos')}
+    <a href="${REPO}" rel="noopener">Código-fonte</a>
+    <a href="${CONTATO}" rel="noopener">Contato</a>
   </div>
 </footer>
 </body>
@@ -287,25 +429,59 @@ ${corpo.trim()}
 `;
 }
 
-function fimDoGuia(atual) {
-  const outros = GUIAS.filter(g => g.slug !== atual).map(g => `<li><a href="/${g.slug}/">${esc(g.titulo)}</a></li>`).join('\n  ');
+function pagina({ url, seoTitle, descricao, h1, lede, corpo, crumbs, imagem, lateral, cta, larga }) {
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': url, url, name: seoTitle, description: descricao, inLanguage: 'pt-BR', dateModified: HOJE,
+        isPartOf: { '@type': 'WebSite', name: 'Epubly', url: SITE + '/' } },
+      { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: c[1] })) },
+    ],
+  };
+  const migalhas = crumbs.slice(0, -1).map(c => `<a href="${c[1].replace(SITE, '')}">${esc(c[0])}</a>`).join(' / ') + `<span class="aqui"> / ${esc(crumbs[crumbs.length - 1][0])}</span>`;
+  const principal = `  <div class="head"><div class="wrap${imagem ? ' com-exemplo' : ''}">
+    <div class="abre">
+    <p class="crumbs">${migalhas}</p>
+    <h1>${esc(h1)}</h1>
+    <p class="lede">${esc(lede)}</p>${cta === false ? '' : `
+    <div class="cta"><a class="btn" href="/">Converter meu PDF</a><small>Sem cadastro e sem instalar nada.</small></div>`}
+    <p class="data">Atualizado em <time datetime="${HOJE}">${HOJE_POR_EXTENSO}</time></p>
+    </div>${imagem ? `
+    ${imagem}` : ''}
+  </div></div>
+  <div class="sheet"><div class="wrap${lateral ? ' com-lateral' : ''}"><article class="doc${larga ? ' larga' : ''}">
+${corpo.trim()}
+  </article>${lateral || ''}</div></div>`;
+  return documento(cabeca({ url, seoTitle, descricao, ld, indexar: true }), principal, url.replace(SITE, ''));
+}
+
+// ANTES: todo guia fechava com "O conversor roda no navegador e não pede cadastro." AGORA: um convite
+// ligado ao assunto do guia (campo "fecho").
+function fimDoGuia(g) {
   return `
 <div class="end">
-<p>O conversor roda no navegador e não pede cadastro.</p>
-<a class="btn" href="/">Abrir o conversor</a>
-</div>
-
-<h2>Outros guias</h2>
-<ul>
-  ${outros}
-</ul>`;
+<p>${esc(g.fecho)}</p>
+<a class="btn" href="/">Escolher um PDF</a>
+</div>`;
+}
+// Os outros guias ficam na coluna da direita no computador e no fim da página no celular.
+function outrosGuias(atual) {
+  const outros = GUIAS.filter(g => g.slug !== atual).map(g => `<li><a href="/${g.slug}/">${esc(g.titulo)}</a></li>`).join('\n    ');
+  return `
+  <aside class="lateral" aria-labelledby="outros">
+    <h2 id="outros">Outros guias</h2>
+    <ul>
+    ${outros}
+    </ul>
+  </aside>`;
 }
 
 // ── Escrita ─────────────────────────────────────────────────────────────────
 function escrever(rel, html) {
   const alvo = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(alvo), { recursive: true });
-  fs.writeFileSync(alvo, html);
+  // Espaço que não quebra: "R$ 10" e "24 h" nunca se partem no fim da linha.
+  fs.writeFileSync(alvo, html.replace(/R\$ (?=\d)/g, 'R$\u00a0').replace(/24 h\)/g, '24\u00a0h)'));
   console.log('ok', rel);
 }
 
@@ -316,8 +492,16 @@ for (const g of GUIAS) {
   const url = `${SITE}/${g.slug}/`;
   escrever(`${g.slug}/index.html`, pagina({
     url, seoTitle: g.seoTitle, descricao: g.descricao, h1: g.titulo, lede: g.lede,
-    corpo: g.corpo + fimDoGuia(g.slug),
+    corpo: g.corpo + fimDoGuia(g), imagem: g.imagem, lateral: outrosGuias(g.slug),
     crumbs: [inicio, guiasCrumb, [g.titulo, url]],
+  }));
+}
+
+for (const p of LEGAIS) {
+  const url = `${SITE}/${p.slug}/`;
+  escrever(`${p.slug}/index.html`, pagina({
+    url, seoTitle: p.seoTitle, descricao: p.descricao, h1: p.titulo, lede: p.lede, corpo: p.corpo,
+    crumbs: [inicio, [p.titulo, url]], cta: false, larga: true,
   }));
 }
 
@@ -327,13 +511,22 @@ escrever('guias/index.html', pagina({
   seoTitle: 'Guias: PDF no Kindle, Kobo e KOReader · Epubly',
   descricao: 'Guias curtos para ler PDF num e-reader: Kindle, Kobo, KOReader, PDF escaneado e textos acadêmicos.',
   h1: 'Guias para ler PDF num e-reader',
-  lede: 'Respostas curtas para levar o PDF ao Kindle, ao Kobo ou ao KOReader, inclusive quando ele é escaneado.',
+  lede: 'Respostas curtas para levar o PDF ao Kindle, ao Kobo ou ao KOReader (aplicativo de leitura que se instala nesses e em outros aparelhos), inclusive quando ele é escaneado.',
   corpo: `<ul class="list">\n  ${lista}\n</ul>`,
   crumbs: [inicio, guiasCrumb],
-  navAtual: true,
 }));
 
-const urls = [SITE + '/', SITE + '/guias/'].concat(GUIAS.map(g => `${SITE}/${g.slug}/`));
+// O GitHub Pages serve este arquivo em qualquer endereço inexistente, em qualquer profundidade: por
+// isso todos os caminhos são absolutos. ANTES: a 404 padrão do GitHub, em inglês.
+escrever('404.html', documento(
+  cabeca({ seoTitle: 'Página não encontrada · Epubly', descricao: 'Esta página não existe no Epubly.', indexar: false }),
+  `  <div class="head perdida"><div class="wrap">
+    <h1>Esta página não existe</h1>
+    <p class="lede">O endereço pode ter mudado ou estar incompleto.</p>
+    <div class="cta"><a class="btn" href="/">Converter um PDF</a><a class="btn linha" href="/guias/">Ver os guias</a></div>
+  </div></div>`));
+
+const urls = [SITE + '/', SITE + '/guias/'].concat(GUIAS.concat(LEGAIS).map(g => `${SITE}/${g.slug}/`));
 escrever('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${HOJE}</lastmod>\n  </url>`).join('\n')}
