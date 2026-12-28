@@ -3876,6 +3876,36 @@ function needsSpaceBetweenPdfItems(prev, item, lineSoFar) {
 // para não pegar "…-Lit" ou "Wit").
 var _BOLD_RE = /bold|black|heavy|semibold|demi/i, _ITALIC_RE = /italic|oblique|\bital\b|kursiv/i,
     _ITALIC_IT_RE = /[-,](?:Bold|Semibold|SemiBold|Medium|Light|Book|Demi|Black|Regular)?It\b/;
+// O pdf.js junta num item só o trecho inclinado e o reto que vem depois ("policy analysis (análise de política"), com a matriz
+// do primeiro. Aqui o item é partido onde a inclinação das letras muda; sem glifos que batam com o texto, fica inteiro.
+function splitSkewItems(items, glyphs) {
+  if (!items || !glyphs || !glyphs.some(function(g) { return g.sk; })) return items;
+  var out = [];
+  items.forEach(function(it) {
+    var str = String(it.str || ''), x = it.transform && it.transform[4], y = it.transform && it.transform[5];
+    var gs = !it.transform || !str.trim() ? [] : glyphs.filter(function(g) { return Math.abs(g.y - y) < 0.5 && g.x0 >= x - 1 && g.x0 < x + (it.width || 0) - 0.2; })
+      .sort(function(a, b) { return a.x0 - b.x0; });
+    var plain = str.replace(/\s/g, '');
+    if (!gs.length || gs.map(function(g) { return g.ch; }).join('').replace(/\s/g, '') !== plain) { out.push(it); return; }
+    var flags = [];   // glifo de cada caractere não-espaço (ligadura = 1 glifo, 2 caracteres)
+    gs.forEach(function(g) { for (var k = String(g.ch).replace(/\s/g, '').length; k > 0; k--) flags.push(g); });
+    var parts = [], n = 0;
+    str.split('').forEach(function(ch) {
+      var last = parts[parts.length - 1];
+      if (/\s/.test(ch)) { if (last) last.str += ch; return; }
+      var g = flags[n++], sk = !!g.sk;
+      // pontuação não abre trecho: "makers)" / "tanks."
+      if (last && (last.sk === sk || !/[A-Za-zÀ-ÿ0-9(\[“"]/.test(ch))) { last.str += ch; last.x1 = g.x1; }
+      else parts.push({ sk: sk, str: ch, x0: g.x0, x1: g.x1 });
+    });
+    var fs = Math.abs(it.transform[0]) || 10;
+    parts.forEach(function(p) {
+      var tf = it.transform.slice(); tf[4] = p.x0; tf[2] = p.sk ? fs * 0.21 : 0;
+      out.push(Object.assign({}, it, { str: p.str, transform: tf, width: p.x1 - p.x0 }));
+    });
+  });
+  return out;
+}
 function annotateRealFonts(page, items) {
   var cache = {};
   (items || []).forEach(function(it) {
@@ -3886,7 +3916,10 @@ function annotateRealFonts(page, items) {
       var nm = (f && (f.name || f.fallbackName)) || '';
       cache[id] = { bold: !!(f && (f.bold || f.black)) || _BOLD_RE.test(nm), italic: !!(f && f.italic) || _ITALIC_RE.test(nm) || _ITALIC_IT_RE.test(nm) };
     }
-    it._bold = cache[id].bold; it._italic = cache[id].italic;
+    // ANTES: só o nome da fonte dizia "itálico". PDF do PageMaker inclina a própria fonte reta pela matriz ([10 0 2,1 10])
+    // e "think tanks", "policy analysis" saíam retos (Sociologias 2006). AGORA: texto na horizontal com inclinação também é itálico.
+    var tf = it.transform || [1, 0, 0, 1, 0, 0], _skew = Math.abs(tf[1]) < 0.01 && tf[0] > 0 && tf[2] / tf[0] > 0.12 && tf[2] / tf[0] < 0.5;
+    it._bold = cache[id].bold; it._italic = cache[id].italic || _skew;
   });
 }
 // Estilo de uma linha = estilo da MAIORIA dos caracteres (≥ 60%). Uma palavra em
@@ -3926,7 +3959,9 @@ async function buildGlyphLines(page) {
     }
     function show(glyphArr) {
       if (!Array.isArray(glyphArr)) return;
-      var rotated = (Math.abs(tm[1]) > 0.01 || Math.abs(tm[2]) > 0.01);
+      // letra só inclinada (itálico feito pela matriz) está na horizontal: vale como posição e leva a marca sk
+      var skewed = Math.abs(tm[1]) <= 0.01 && tm[0] > 0 && tm[2] / tm[0] > 0.12 && tm[2] / tm[0] < 0.5;
+      var rotated = !skewed && (Math.abs(tm[1]) > 0.01 || Math.abs(tm[2]) > 0.01);
       for (var gi = 0; gi < glyphArr.length; gi++) {
         var g = glyphArr[gi];
         if (typeof g === 'number') {
@@ -3946,7 +3981,9 @@ async function buildGlyphLines(page) {
         var effFs = fontSize * scaleX;                  // tamanho efetivo (Tf × escala)
         var ch = g.unicode;
         if (ch && ch !== ' ' && !rotated) {
-          glyphs.push({ x0: tm[4], x1: tm[4] + visDev, y: tm[5], fs: effFs, ch: ch });
+          var _g = { x0: tm[4], x1: tm[4] + visDev, y: tm[5], fs: effFs, ch: ch };
+          if (skewed) _g.sk = true;
+          glyphs.push(_g);
         }
         tm = mul([1,0,0,1,advText,0], tm);
       }
@@ -4069,6 +4106,7 @@ function rebuildLineFromGlyphs(y, glyphs, origText, span) {
     if (outToks[t2].length === 1) single++;
   }
   if (single > outToks.length * 0.35) return null;
+  if (/(?:^|\s)(?:[A-Za-zÀ-ÿ] ){3,}[A-Za-zÀ-ÿ](?=\s|$)/.test(out) && !/(?:^|\s)(?:[A-Za-zÀ-ÿ] ){3,}/.test(origText)) return null;   // palavra espaçada ("Teoria" → "T e o r i a")
   return out;
 }
 
@@ -4089,6 +4127,9 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       var o = list[k], b1 = o.transform[4], b2 = b1 + (o.width || 0);
       if (!(b2 > b1)) continue;
       var ov = Math.min(a2, b2) - Math.max(a1, b1);
+      // ANTES: o ponto puxado para baixo do "P" pelo kerning ("OLSEN Johan P" + ".") contava como sobreposição e partia a
+      // linha em duas (Sociologias 2006). AGORA: pontuação na mesma base, no fim do item anterior, é da mesma linha.
+      if (Math.abs(o.transform[5] - it.transform[5]) < 0.3 && /^\s*[.,;:]\s*$/.test(it.str) && b2 - a1 < (Math.abs(it.transform[0]) || 10) * 0.6 && a1 > b1) continue;
       if (ov > 2 && ov > 0.3 * Math.min(a2 - a1, b2 - b1)) return true;
     }
     return false;
@@ -4181,7 +4222,7 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     var _lineMaxFs = 0;
     var _baseY = y;   // base da linha = base do item de maior fonte (o cluster pode ter ficado na base do sobrescrito)
     its.forEach(function(it) { if (/[A-Za-zÀ-ÿ]{2}/.test(it.str) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
-    var _supIdx = {}, _supRanges = [], _itRanges = [];
+    var _supIdx = {}, _supRanges = [], _itRanges = [], _bdRanges = [];
     if (_lineMaxFs) its.forEach(function(it, i) {
       var dy = it.transform[5] - _baseY;
       if (!/^\d{1,3}(?:[,–-]\d{1,3})*$/.test(it.str.trim())) return;
@@ -4203,6 +4244,10 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       else if (it._italic && (/[A-Za-zÀ-ÿ]{2}/.test(it.str) || (/^\s*[A-Za-zÀ-ÿ&]\s*$/.test(it.str) && _itRanges.length && _itRanges[_itRanges.length - 1][1] === _ns0))) {
         var _iz = _nsLen(text), _last = _itRanges[_itRanges.length - 1];
         if (_last && _last[1] === _ns0) _last[1] = _iz; else _itRanges.push([_ns0, _iz]);
+      }
+      if (!_supIdx[i] && it._bold) {
+        var _bz = _nsLen(text), _bl = _bdRanges[_bdRanges.length - 1];
+        if (_bl && _bl[1] === _ns0) _bl[1] = _bz; else if (/[A-Za-zÀ-ÿ]{2}/.test(it.str)) _bdRanges.push([_ns0, _bz]);
       }
     });
     // Correção de palavras coladas: pdf.js funde espaços comprimidos da justificação
@@ -4261,13 +4306,38 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       textIt = _o2.replace(/\*([^*\s]?)\*/g, '$1');
       if (textIt.indexOf('*') < 0) textIt = null;
     }
+    // ANTES: negrito só na linha inteira (60%+): nas referências o nome do autor entrava no negrito do título, e a outra metade
+    // do título, na linha seguinte, saía sem ("**MARQUES, Eduardo C. Estado e Redes Sociais…**", Sociologias 2006). AGORA: numa
+    // linha mista, cada trecho leva o seu estilo (negrito e itálico juntos), com a pontuação final para fora.
+    var _bdCov = _bdRanges.reduce(function(n, r) { return n + r[1] - r[0]; }, 0);
+    // rótulo de legenda ("Figura 1. …", "Table 4. …") fica como texto puro: as regras de legenda leem o começo do parágrafo
+    if (_bdRanges.length && !/^(?:fig|tab|quadro|gr[áa]fico|box|mapa|imagem|chart|graph)[a-z]*\.?\s*\d/i.test(text) && _bdCov < text.replace(/\s/g, '').length - 2 && !/\*/.test(text)) {
+      var _inR2 = function(rs, k) { return rs.some(function(r) { return k >= r[0] && k < r[1]; }); };
+      var _segs = [], _k3 = 0;
+      Array.from(text).forEach(function(ch) {
+        var _s0 = _segs[_segs.length - 1];
+        if (/\s/.test(ch)) { if (_s0) _s0.t += ch; return; }
+        var st = (_inR2(_bdRanges, _k3) ? '**' : '') + (_inR2(_itRanges, _k3) ? '*' : ''); _k3++;
+        if (_s0 && _s0.st === st) _s0.t += ch; else _segs.push({ st: st, t: ch });
+      });
+      // a última letra da palavra fora do estilo ("Educação e Sociedad" + "e") é descuido de quem formatou: vai com a palavra
+      for (var _sg = 0; _sg < _segs.length - 1; _sg++) {
+        var _tl = _segs[_sg].st && /[A-Za-zÀ-ÿ]{3}$/.test(_segs[_sg].t) ? /^[a-zà-ÿ](?![A-Za-zÀ-ÿ])/.exec(_segs[_sg + 1].t) : null;
+        if (_tl) { _segs[_sg].t += _tl[0]; _segs[_sg + 1].t = _segs[_sg + 1].t.slice(1); }
+      }
+      textIt = _segs.map(function(g) {
+        var m = /^([\s.,;:]*)([^]*?)([\s.,;:]*)$/.exec(g.t);
+        return g.st && /[A-Za-zÀ-ÿ0-9]/.test(m[2]) ? m[1] + g.st + m[2] + g.st + m[3] : g.t;
+      }).join('');
+      if (textIt.indexOf('*') < 0) textIt = null;
+    }
     var xMin=its[0].transform[4];
     var last=its[its.length-1];
     var xMax=last.transform[4]+(last.width||0);
     var xCenter=(xMin+xMax)/2;
     // linha que começa pela chamada de nota sobrescrita: o tamanho da linha é o do texto, não o do "²⁹³"
     // (ANTES a linha "²⁹³ Da mesma maneira…" ficava com a fonte do sobrescrito e virava citação)
-    var fs=Math.abs(its[_supIdx[0] && its.length > 1 ? 1 : 0].transform[0])||10;
+    var fs=Math.abs(its[(_supIdx[0] || String(its[0].str).trim() === '\u2022') && its.length > 1 ? 1 : 0].transform[0])||10;   // idem o marcador de lista, menor que o texto
     var _ls = _lineStyle(its);
     var lineObj = {
       // .normalize('NFC'): PDFs às vezes codificam acentos em forma decomposta
@@ -5118,6 +5188,25 @@ function classifyBlocks(items, vp, glyphLines, allowTitle, runHeader, isFirstPag
 // recebe uma lista de linhas contígua de UMA coluna só, então toda a lógica
 // interna que assume fluxo vertical contínuo (gaps, dropcap, tabela) continua
 // válida, sem risco de misturar posições Y de colunas diferentes.
+// Junta as linhas de um bloco. ANTES: sempre com espaço: palavra hifenizada dentro de negrito/itálico ficava partida
+// ("Agen-** **da"), e "25-" / "29 de outubro", "Prentice-" / "Hall", "instituições/" / "regras" ganhavam espaço
+// (Sociologias 2006). AGORA: o marcador repetido na virada sai quando há hífen, e nesses três casos não entra espaço.
+function _joinLines(parts) {
+  return parts.reduce(function(a, b) {
+    if (!a) return b;
+    var m = /([-\/])(\*{0,3})$/.exec(a), n = /^(\*{0,3})(\S)/.exec(b);
+    if (!m || !n) {
+      var e = /[^*\s](\*{1,3})$/.exec(a);   // mesmo estilo dos dois lados da virada: um trecho só ("**Trabalho** **apresentado")
+      // (não entre linhas inteiras em destaque que começam em maiúscula: "**O Alienista** **Machado de Assis**" é título e autor)
+      return e && n && n[1] === e[1] && /\*{1,3}[^*]+\*{1,3}$/.test(a) && (/^[^A-ZÀ-Þ]/.test(n[2]) || !/^(\*{1,3})[^*]+\1$/.test(a)) ? a.slice(0, -e[1].length) + ' ' + b.slice(n[1].length) : a + ' ' + b;
+    }
+    var a0 = a.slice(0, a.length - m[2].length), same = m[2] && m[2] === n[1];
+    var noSp = (/\d-$/.test(a0) && /\d/.test(n[2])) || (/[a-zà-ÿ]-$/.test(a0) && /[A-ZÀ-Þ]/.test(n[2])) || (/[A-Za-zÀ-ÿ]{2}\/$/.test(a0) && /[A-Za-zÀ-ÿ]/.test(n[2]));
+    if (same) { a = a0; b = b.slice(n[1].length); }
+    return a + (noSp ? '' : ' ') + b;
+  }, '').replace(/(https?:\/\/) +(?=www\.)/g, '$1').trim();
+}
+
 function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, inReferencesStart, sharedStats) {
   if (allowTitle === undefined) allowTitle = true;
   if (isFirstPage === undefined) isFirstPage = allowTitle; // compatibilidade: chamadas antigas usavam allowTitle como proxy de "é a 1a página"
@@ -5194,7 +5283,14 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       if (cch.length !== 1 || !/[A-Za-z\u00C0-\u00FF]/.test(cch) || cfs < _med * 1.8) continue;
       var capX = cap.transform[4];
       // 1a linha visual = linha imediatamente acima (maior y) e indentada a direita da capitular
-      var tgt = lines[di - 1];
+      // ANTES: só a linha logo acima. Capitular de 3 linhas (Ioannidis p.1) caía na 2ª: "ublished research findings are
+      // Psometimes". AGORA: sobe enquanto a linha continua recuada à direita da letra e dentro da altura dela.
+      var ti = di - 1;
+      while (ti > 0 && lines[ti].xMin >= capX + cfs * 0.25 && lines[ti - 1].xMin >= capX + cfs * 0.25 &&
+             Math.abs(lines[ti - 1].xMin - lines[ti].xMin) < cfs * 0.25 &&
+             Math.abs((lines[ti - 1].fontSize || 0) - (lines[ti].fontSize || 0)) < 0.6 &&
+             lines[ti - 1].y - cap.transform[5] < cfs * 0.8) ti--;   // 0,75 → 0,8: capitular de 60pt em 4 linhas (Sociologias 2006)
+      var tgt = lines[ti];
       if (!tgt || tgt.xMin < capX + cfs * 0.25) continue;
       // (a) devolve a capitular ao inicio da 1a linha visual ("or mais" -> "Por mais")
       tgt.text = cch + tgt.text;
@@ -5216,6 +5312,12 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       var _ls2 = _lineStyle(rest);   // ANTES: /Bold/ no id interno do pdf.js
       dl.isBold = _ls2.bold;
       dl.isItalic = _ls2.italic;
+      // ANTES: as linhas ao lado da capitular, todas recuadas, viravam citação e o parágrafo partia onde a letra acaba
+      // (Sociologias 2006 p.1). AGORA: valem como linhas na margem, a da primeira linha abaixo da capitular.
+      var _wx = tgt.xMin, _we = ti;
+      while (_we < lines.length && Math.abs(lines[_we].xMin - _wx) < 3 && lines[_we].y > cap.transform[5] - cfs * 0.5) _we++;
+      if (_we - ti >= 2 && lines[_we] && lines[_we].xMin < _wx - cfs * 0.25 && lines[_we - 1].y - lines[_we].y < (tgt.fontSize || 10) * 2)
+        for (var _wi = ti; _wi < _we; _wi++) lines[_wi].xMin = lines[_we].xMin;
     }
   })();
 
@@ -5264,13 +5366,36 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   var bodyRight = W, _xrBest = 0;
   Object.keys(_xrHist).forEach(function(k) { if (_xrHist[k] > _xrBest) { _xrBest = _xrHist[k]; bodyRight = parseFloat(k); } });
 
+  // Subtítulo na MESMA letra do corpo, sem negrito, separado só pelo espaço ("O tipo da política pública", "Incrementalismo",
+  // Sociologias 2006). ANTES: parágrafo solto, ou colado no anterior, e fora do sumário. AGORA: linha curta na margem, sem
+  // ponto final, com vão maior acima (ou no alto da página) e abaixo, seguida de parágrafo com recuo de 1ª linha. Aceita 2 linhas.
+  (function markPlainSubheads() {
+    if (!sharedStats || inReferencesStart) return;
+    var gh = {}, sp = null, gc = 0, isB = function(l) { return l && Math.abs(l.fontSize - bodyFs) < 0.3; };
+    for (var a = 1; a < lines.length; a++) if (isB(lines[a]) && isB(lines[a - 1])) {
+      var g = Math.round((lines[a - 1].y - lines[a].y) * 2) / 2;
+      if (g > 0) { gh[g] = (gh[g] || 0) + 1; if (gh[g] > gc) { gc = gh[g]; sp = g; } }
+    }
+    if (!sp || gc < 5) return;
+    var atLeft = function(l) { return Math.abs(l.xMin - bodyLeft) < 5; };
+    var short = function(l) { return isB(l) && !l.isBold && !l.isItalic && atLeft(l) && l.xMax < bodyRight - W * 0.06; };
+    var opens = function(h, n) { return isB(n) && h.y - n.y >= sp * 1.2 && h.y - n.y < sp * 2.5 && n.xMin > bodyLeft + bodyFs * 0.8 && n.xMin < bodyLeft + bodyFs * 4 && /^["“«]?[A-ZÀ-Þ]/.test(n.text) && n.xMax > bodyRight - W * 0.05; };
+    for (var i = 0; i < lines.length - 1; i++) {
+      var l = lines[i], p = lines[i - 1], n = lines[i + 1];
+      if (!short(l) || l.text.length < 4 || l.text.length > 80 || !/^["“«]?[A-ZÀ-Þ]/.test(l.text) || /[.;:,!…-]$/.test(l.text)) continue;
+      if (p && !(p.y - l.y >= sp * 1.2 && /[.!?:"”»)\u2070\u00b9\u00b2\u00b3\u2074-\u2079]$/.test(p.text))) continue;
+      if (opens(l, n)) l._subHead = 1;
+      else if (short(n) && l.y - n.y < sp * 1.1 && /^[a-zà-ÿ]/.test(n.text) && !/[.;:,!…-]$/.test(n.text) && lines[i + 2] && opens(n, lines[i + 2])) { l._subHead = 1; n._subHead = 2; }
+    }
+  })();
+
   var titleFsMin    = medianFs * 1.4;
   var subtitleFsMin = medianFs * 1.15;
 
   var abstractRe       = /^\s*(abstract|resumo|resumen|r[eé]sum[eé]|zusammenfassung)[\s\-:]*$/i;
   // Fix 3b: detectar abstract inline (ex: "Resumo: Este trabalho...")
   var abstractInlineRe = /^\s*(abstract|resumo|resumen|r[eé]sum[eé]|zusammenfassung)\s*:/i;
-  var keywordsRe       = /^\s*(keywords?|palavras[- ]chave|palabras[- ]clave)\s*[:\-]?/i;
+  var keywordsRe       = /^\s*(keywords?|key\s+words(?=\s*:)|palavras[- ]chave|palabras[- ]clave)\s*[:\-]?/i;
   // Fix 3d: sectionRe detecta pelo padrao numerico + conteudo, sem depender de tamanho de fonte
   var sectionRe        = /^(\d+\.?\s*\d*\.?\s*\d*)\s+([A-Z\u00C0-\u00DE][A-Za-z\u00C0-\u024F\s,\-:?\.]{2,})$/;
   var emailRe          = /[@\.](com|org|br|edu|net|gov)\b/i;
@@ -5644,6 +5769,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
 
   // nome próprio sozinho na linha, com chamada de nota opcional ("Maria do Carmo Albuquerque***")
   var _authorNameRe = /^[A-ZÀ-Ý][a-zà-ÿ'’\-]+(?:\s+(?:[A-ZÀ-Ý][a-zà-ÿ'’\-]+|[A-Z]\.|d[aeo]s?|e))+(?:\d{0,2}|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2})\*{0,4}$/;
+  // o mesmo em CAIXA ALTA ("CELINA SOUZA*"), só usado na zona de autoria
+  var _authorCapsRe = /^[A-ZÀ-Ý'’\-]{2,}(?:\s+(?:[A-ZÀ-Ý'’\-]{2,}|[A-Z]\.|E))+\s?(?:\d{0,2}|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2})\*{0,4}$/;
   var inAbstract = false;
   var inKeywords = false;
   var titleFound = false;
@@ -5736,6 +5863,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       var _al = current.lines[current.lines.length - 1], _dfs = fs - (_al.fontSize || fs);
       if (inAbstract && current.lines.length > 1 && _dfs <= -0.6 && (_al.y - line.y > fs * 2 || /^\s*[*\u2020\u2021]/.test(t))) inAbstract = false;
       // rótulo sozinho na linha ("Palavras-chave" e, embaixo, os termos em letra maior): os termos ainda são dele
+      // vão grande depois dos termos ("Recebido: 15/05/06", três linhas abaixo, Sociologias 2006) também fecha
+      if (inKeywords && _al.y - line.y > fs * 3) inKeywords = false;
       if (inKeywords && _dfs >= 0.8 && (current.lines.length > 1 || String(_al.text || '').replace(keywordsRe, '').trim())) inKeywords = false;
     }
 
@@ -5814,7 +5943,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       }
       // ANTES: em autoria alinhada à direita, um nome por linha, só o 1º autor era reconhecido; os outros viravam
       // citação ("Monika Dowbor** Maria do Carmo Albuquerque***"). AGORA: cada nome encostado na margem direita é um autor.
-      if (!line.isCentered && line.xMin > W * 0.4 && (bodyRight - line.xMax) < W * 0.05 && _authorNameRe.test(t) && t.split(/\s+/).length <= 7) {
+      if (!line.isCentered && line.xMin > W * 0.4 && (bodyRight - line.xMax) < W * 0.05 && t.split(/\s+/).length <= 7 &&
+          (_authorNameRe.test(t) || (_authorCapsRe.test(t) && !_isKnownSecName(t)))) {   // ANTES: em CAIXA ALTA virava intertítulo e entrada no sumário
         pushBlock('authors', line);
         return;
       }
@@ -5866,6 +5996,29 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
         return;
       }
     }
+    // 6y. Subtítulo na letra do corpo (ver markPlainSubheads)
+    if (line._subHead === 1) { pushBlock('section', line); return; }
+    if (line._subHead === 2 && current && current.type === 'section') { appendLine(line); return; }
+    // 6x. Item de lista com o marcador num item à parte: abre parágrafo; as linhas alinhadas ao texto do item continuam nele
+    // (ANTES: a 2ª linha virava citação e itens vizinhos se emendavam).
+    if (/^\u2022\s*\S/.test(t) && line.items && line.items.length > 1 && String(line.items[0].str).trim() === '\u2022') {
+      pushBlock('body', line);
+      current._bulX = line.items[1].transform[4];
+      return;
+    }
+    if (current && current._bulX != null) {
+      var _bp = current.lines[current.lines.length - 1];
+      // parágrafo novo com recuo igual ao do texto do item ("Além do médico…", hipertensão): o item acabou em linha curta com ponto
+      // ou a linha de baixo volta para a margem
+      var _bNx = lines[_li + 1];
+      var _bEnd = /[.;:!?]$/.test(_bp.text) && /^[A-ZÀ-Þ]/.test(t) && (line.xMax - _bp.xMax > fs * 2 ||
+        !!(_bNx && _bNx.xMin < current._bulX - 3 && line.y - _bNx.y > 0 && line.y - _bNx.y < fs * 1.8 && !/^\u2022/.test(_bNx.text)));
+      if (!_bEnd && Math.abs(line.xMin - current._bulX) < 3 && Math.abs(fs - _bp.fontSize) < 0.6 && _bp.y - line.y > 0 && _bp.y - line.y < fs * 1.8) { appendLine(line); return; }
+      blocks.push(current); current = null; _flushTable();
+    }
+    // 6w. "Recebido: 15/05/06" / "Aceite final: 18/07/06": linha própria, não citação
+    if (/^(?:recebido|aceite|aceito|aprovado|received|accepted)\b[^.]{0,20}:?\s*\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}$/i.test(t) &&
+        !(current && !current._recv && /(?:apresentad|recebid|submetid)[ao] em/i.test(current.lines[current.lines.length - 1].text))) { pushBlock('body', line); current._recv = true; return; }
     // 7a/7b. Citação longa vs. Nota de rodapé — ambas em fonte menor que o corpo.
     // DISCRIMINADOR PRINCIPAL = RECUO (indentacao), nao a posicao vertical:
     //   - Citacao longa : RECUADA (xMin > margem do corpo). Pode chegar ao fim da
@@ -5894,7 +6047,9 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // Mundial de Saúde…", CSC saúde-profissionais p.9) casava com "pequena + número" e ia inteira
     // para as notas de rodapé. AGORA: abaixo do título de Referências da MESMA página/coluna, linha
     // numerada ou sem marcador é item da lista (corpo); só marcador de nota de verdade (¹ * †) é nota.
-    if (_isFootnoteLine && _refsHere && !/^\s*[†‡*¹²³⁰-⁹]/.test(t)) _isFootnoteLine = false;
+    // nota de verdade no pé da página em que as Referências começam ("15 Sobre os problemas…" em 6pt, lista em 9pt) continua nota
+    var _smallerThanRefs = _fnMark && _li > 0 && _yRel > 0.72 && ((lines[_li - 1].fontSize || 0) - fs >= 1.5 || (current && current.type === 'footnote'));
+    if (_isFootnoteLine && _refsHere && !_smallerThanRefs && !/^\s*[†‡*¹²³⁰-⁹]/.test(t)) _isFootnoteLine = false;
     // Idem nas páginas seguintes da lista de Referências quando a página toda está na fonte menor:
     // "(3), pp. 453-515. Ward, Peter M. (2004)…" (O calcanhar p.24) não é nota "(3)".
     if (_isFootnoteLine && _inReferences && _pgSmallDominant && Math.abs(fs - _pgDomFs) < 0.3 && !/^\s*[†‡*¹²³⁰-⁹]/.test(t) &&
@@ -5913,6 +6068,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     var _fnCurN = current && current.type === 'footnote' && /^\s*(\d{1,3})\s/.exec(_supNum(current.lines[0].text));
     var _fnNextN = /^\s*(\d{1,3})\s+\S/.exec(_supNum(t));
     var _fnIsNext = !!(_fnCurN && _fnNextN && +_fnNextN[1] === +_fnCurN[1] + 1) ||
+                    // nota do autor ("* Phd em…") seguida da nota 1: ANTES saíam numa nota só e a chamada ¹ ficava sem link
+                    !!(current && current.type === 'footnote' && _fnNextN && +_fnNextN[1] === 1 && /^\s*\*/.test(current.lines[0].text || '')) ||
                     !!(current && current.type === 'footnote' && /^\s*\*{1,4}\s+\S/.test(t) && /^\s*\*/.test(current.lines[0].text || ''));
     if (current && current.type === 'footnote' && _isSmall && !_isIndented && !_fnIsNext) {
       appendLine(line);
@@ -6136,6 +6293,17 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
 
+    // 9e. Intertítulo só pela letra MAIOR que a do corpo, sem negrito ("Como e por que surgiu a área de políticas públicas?", 12pt
+    // num corpo de 10, Sociologias 2006). ANTES: parágrafo comum, fora do sumário. AGORA: linha com vão acima e abaixo.
+    if (!_inReferences && !authorZone && (!isFirstPage || titleFound) && sharedStats && !line.isBold && fs >= bodyFs * 1.15 && fs >= bodyFs + 1.2 &&
+        t.length >= 4 && t.length <= 110 && /^["“«]?[A-Z\u00C0-\u00DD]/.test(t) && !/[.;:,!]$/.test(t) && !/[@\/]{2}|\.{4}/.test(t) &&
+        (t.match(/[A-Za-zÀ-ÿ]/g) || []).length >= t.length * 0.6 && line.xMin < bodyLeft + W * 0.04 &&
+        (_li === 0 || lines[_li - 1].y - line.y > fs * 1.5) &&
+        lines.slice(_li + 1, _li + 4).some(function(o) { return Math.abs(o.fontSize - bodyFs) < 0.6; })) {
+      pushBlock('section', line);
+      return;
+    }
+
     // 10. Corpo padrao
     // ANTES: toda linha de corpo seguida era anexada ao MESMO bloco, então a página inteira
     // virava um parágrafo só (visto no artigo do Banco Mundial, p.3). AGORA: mesma regra de
@@ -6199,6 +6367,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   // AGORA: corpo, citação e nota levam o negrito/itálico da linha (como o caminho de texto
   // corrido já fazia); títulos ficam sem marcação, porque viram <h2>.
   function _markLine(l) {
+    if (l.textIt && l.textIt.indexOf('**') >= 0 && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;   // linha mista (ver groupIntoLines)
     if (l.isBold && l.isItalic) return '***' + l.text + '***';
     if (l.isBold) return '**' + l.text + '**';
     if (l.isItalic && !(l.textIt && l.textIt.replace(/\*/g, '') === l.text)) return '*' + l.text + '*';
@@ -6218,10 +6387,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (block.type === 'rubrica') { block.text = block.lines.map(function(l) { return l.text; }).join(' ').trim(); return; }
     if (block.type === 'cast') { block.text = block.lines.map(function(l) { return l.text.trim(); }).join(' ' + VERSE_BR + ' '); return; }
     var mark = block.type === 'body' || block.type === 'quote' || block.type === 'footnote';
-    block.text = block.lines.map(function(l) {
+    block.text = _joinLines(block.lines.map(function(l) {
       if (!mark) return l.text;
       return _markLine(l);
-    }).join(' ').trim();
+    }));
   });
 
   // nota "7 . Disponível…" (espaço antes do ponto do número) → "7. Disponível…"
@@ -6420,6 +6589,21 @@ function mapAdobePUA(s) {
 function fixAdobePUA(items, glyphs) {
   (items || []).forEach(function(it) { if (it.str) it.str = mapAdobePUA(it.str); });
   if (glyphs) glyphs.forEach(function(g) { if (g.ch) g.ch = mapAdobePUA(g.ch); });
+  // ANTES: marcador de lista em fonte de símbolos sem tabela Unicode chega como caractere de controle ("\u0001") e sumia:
+  // os itens viravam parágrafos emendados e citações (Sociologias 2006 p.36). AGORA: controle sozinho, com texto logo à
+  // direita e nada à esquerda na mesma altura, é "•".
+  (items || []).forEach(function(it) {
+    if (!it.transform || !/^[\u0001-\u0008\u000e-\u001f]$/.test(String(it.str || '').trim() || it.str || '')) return;
+    var x = it.transform[4], y = it.transform[5], fs = Math.abs(it.transform[0]) || 10, right = false, left = false;
+    items.forEach(function(o) {
+      if (o === it || !o.transform || !/[A-Za-zÀ-ÿ0-9]/.test(o.str || '') || Math.abs(o.transform[5] - y) > 2) return;
+      if (o.transform[4] > x) { if (o.transform[4] - x < fs * 4) right = true; } else if (x - o.transform[4] - (o.width || 0) < fs * 2) left = true;
+    });
+    if (!right || left) return;
+    var raw = it.str;
+    it.str = '\u2022';
+    if (glyphs) glyphs.forEach(function(g) { if (g.ch === raw && Math.abs(g.x0 - x) < 1 && Math.abs(g.y - y) < 1) g.ch = '\u2022'; });
+  });
 }
 
 async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selectedPages, onProgress) {
@@ -6506,6 +6690,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     var _dd = dropOverprintedItems(tc.items, _glyphLines);
     tc = { items: _dd.items }; _glyphLines = _dd.glyphs;
     fixAdobePUA(tc.items, _glyphLines);
+    tc.items = splitSkewItems(tc.items, _glyphLines);
     annotateRealFonts(page, tc.items);             // depois do getOperatorList: fontes já carregadas
 
     // ANTES: folha dupla digital (duas páginas impressas lado a lado, "Trinta Anos": 1190×842)
@@ -8351,14 +8536,15 @@ function stripInteriorRunningHeaders(pages) {
 // maioria), não inventa: fica o número da folha. Não usa rede.
 async function assignPrintedPages(pages, doc) {
   if (!doc || !pages || !pages.length) return pages;
-  var cache = {}, votes = {}, nObs = 0;
+  var cache = {}, votes = {}, nObs = 0, obs = {};
   for (var i = 0; i < pages.length; i++) {
     var p = pages[i];
     if (!p || !p.pageNum) continue;
     try {
       if (!cache[p.pageNum]) {
         var pg = await doc.getPage(p.pageNum), vp = pg.getViewport({ scale: 1 });
-        cache[p.pageNum] = { W: vp.width, H: vp.height, items: (await pg.getTextContent()).items };
+        var _pi = (await pg.getTextContent()).items, _py = _pi.filter(function(it) { return String(it.str || '').trim(); }).map(function(it) { return it.transform[5]; });
+        cache[p.pageNum] = { W: vp.width, H: vp.height, items: _pi, yTop: Math.max.apply(null, _py), yBot: Math.min.apply(null, _py) };
       }
       var c = cache[p.pageNum], sf = isFinite(p.splitFrac) ? p.splitFrac : 0.5;
       var xa = p.side === 'dir' ? sf * c.W : 0, xb = p.side === 'esq' ? sf * c.W : c.W;
@@ -8371,17 +8557,23 @@ async function assignPrintedPages(pages, doc) {
         if (!/^\d{1,4}$/.test(s) || x < xa || x >= xb) return;
         var edge = Math.min(top, 1 - top);
         // ANTES: 9%. O fólio da Civitas (página pequena, 425×624) fica a 9,4% do topo e o EPUB saía com páginas 1–19 em vez de 360–378.
-        if (edge > 0.10) return;   // só a faixa de cabeçalho/rodapé
-        if (!best || edge < best.edge) best = { v: +s, edge: edge };
+        // AGORA também: número na PRIMEIRA ou na ÚLTIMA linha de texto da folha, até 25% da borda (revista pequena impressa no meio
+        // de um A4: fólio a 20% do topo, Sociologias 2006, saía 1–27 em vez de 20–45). O voto de deslocamento descarta o acaso.
+        if (edge > 0.10 && !(edge <= 0.25 && (it.transform[5] >= c.yTop - 2 || it.transform[5] <= c.yBot + 2))) return;
+        if (!best || edge < best.edge) best = { v: +s, edge: edge, y: it.transform[5] };
       });
-      if (best && best.v > 0) { nObs++; var k = best.v - i; votes[k] = (votes[k] || 0) + 1; }
+      if (best && best.v > 0) { obs[i] = best; nObs++; var k = best.v - i; votes[k] = (votes[k] || 0) + 1; }
     } catch (e) { /* página sem camada de texto */ }
   }
   var off = null, top = 0;
   Object.keys(votes).forEach(function(k) { if (votes[k] > top) { top = votes[k]; off = +k; } });
   if (off === null || top < 2 || top < nObs * 0.5) return pages;
+  // folha final tirada de outro ponto da revista (página dos Abstracts, 368 depois da 45): vale o fólio dela, se está na
+  // mesma altura dos outros e é maior que o esperado
+  var _z = pages.length - 1, _oz = obs[_z], _same = _oz && Object.keys(obs).some(function(k) { return +k < _z && obs[k].v === +k + off && Math.abs(obs[k].y - _oz.y) <= 1; });
   return pages.map(function(p, i) {
     var n = i + off;
+    if (i === _z && _same && _oz.v > n) n = _oz.v;
     return (p && n >= 1) ? Object.assign({}, p, { printedPage: n }) : p;
   });
 }
@@ -9546,6 +9738,8 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       }
     }
     if (merge) {
+      var _mk2 = _mendHyphenMarks(at, bFirst);
+      if (_mk2[0] !== at) { at = _mk2[0]; bFirst = _mk2[1]; aLast = aLast.replace(/\*+$/, ''); }
       var joined = (/[A-Za-zÀ-ÿ]-$/.test(aLast) && /^[a-zà-öø-ÿ]/.test(bFirst))
         ? fixHyphensStr(at + '\n' + bFirst, hyphVocab)
         : at + ' ' + bFirst;
@@ -9583,6 +9777,11 @@ function _noMarks(s) { return String(s == null ? '' : s).replace(/\*{1,3}([^*\n]
 // duas colunas, o fim da coluna esquerda ("por seus re-") e o começo da direita ("sultados.")
 // saíam como dois parágrafos. Junta quando o anterior termina sem pontuação final e o seguinte
 // começa em minúscula; o hífen de fim de linha é decidido pelo vocabulário do documento.
+// "*…por seus re-*" + "*sultados*": palavra hifenizada dentro do itálico/negrito; tira o par de marcadores da emenda.
+function _mendHyphenMarks(a, b) {
+  var m = /[A-Za-zÀ-ÿ]-(\*{1,3})\s*$/.exec(a), n = /^(\*{1,3})[A-Za-zÀ-ÿ]/.exec(b);
+  return m && n && m[1] === n[1] ? [a.replace(/\*+\s*$/, ''), b.slice(n[1].length)] : [a, b];
+}
 function mergeSplitParagraphs(pages, vocab) {
   return pages.map(function(p) {
     if (!p || !p.text) return p;
@@ -9598,6 +9797,7 @@ function mergeSplitParagraphs(pages, vocab) {
       var cur = x.trim(), prev = pi >= 0 ? out[pi] : null;
       if (prev && cur && prev.charAt(0) !== '\xA7' && cur.charAt(0) !== '\xA7' &&
           !/[.!?…:;"”»)\]]\**$/.test(prev) && /^\**[a-zà-ÿ]/.test(cur) && !/^[-–—•]/.test(cur)) {
+        var _mk = _mendHyphenMarks(prev, cur); prev = _mk[0]; cur = _mk[1];
         out[pi] = /[A-Za-zÀ-ÿ]-$/.test(prev) ? fixHyphensStr(prev + '\n' + cur, vocab) : prev + ' ' + cur;
         return;
       }
@@ -10702,6 +10902,8 @@ function findDoi(pages) {
   // ANTES: no PLoS o 1º DOI do texto era o de uma tabela ("….0020124.t002"). AGORA: tira o sufixo
   // de componente (.t002 tabela, .g001 figura, .s001/.sd001 material suplementar) e fica com o do artigo.
   // ANTES: DOI em negrito levava os asteriscos da marcação para o dc:source ("…25925**").
+  // DOI impresso no pé da 1ª página, junto de "Recebido em…", vai para as notas (Varia Historia 2017)
+  if (!m) m = /\b(10\.\d{4,9}\/[^\s"<>§]+)/.exec((pages || []).slice(0, 1).map(function(p) { return p.footnotes || ''; }).join('\n'));
   return m ? m[1].replace(/[.,;:)\]*]+$/, '').replace(/\.(?:t|g|s|sd)\d{3}$/i, '') : null;
 }
 // "Euclides da Cunha" → "CUNHA, Euclides da"; "José Silva Filho" → "SILVA FILHO, José"
