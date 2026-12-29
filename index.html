@@ -452,7 +452,7 @@ main:not(.has-file) .book-head { display: none; }
 }
 /* Celular: a tela cresce com o conteúdo; o parágrafo desce para depois do aparelho */
 @media (max-width: 640px) {
-  .tool { padding: 14px 0 56px; }
+  .tool { padding: 14px 0 28px; }
   .lede h1 { font-size: 1.875rem; max-width: 18ch; }
   .lede > p { order: 3; font-size: .9375rem; margin-top: 28px; }
   .guide { order: 4; margin-top: 24px; }
@@ -534,14 +534,22 @@ main:not(.has-file) .book-head { display: none; }
      para o lado (scroll-snap) e o próximo aparece na beirada, avisando que tem mais. Pontinhos embaixo. */
   .r-tabs, .r-caps { display: none; }
   .r-stage { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-    scrollbar-width: none; margin: 0 -32px; padding: 0 32px 44px; scroll-padding: 0 32px; }
-  /* ANTES: padding-bottom de 4px; o trilho rola na horizontal e por isso corta tudo que sai dele, e a
-     sombra do aparelho terminava numa linha reta. AGORA: 44px de folga embaixo (a sombra desce ~40px),
-     e os pontinhos sobem o mesmo tanto. */
+    scrollbar-width: none; margin: 0 -32px; padding: 0 32px 4px; scroll-padding: 0 32px; }
+  /* ANTES: 44px de folga embaixo para o trilho não cortar a sombra do aparelho (~40px). AGORA: a legenda fica
+     embaixo do aparelho e já dá esse espaço. */
   .r-stage::-webkit-scrollbar { display: none; }
   /* !important: a regra geral [hidden] { display: none !important } (crítica de UX, 28/12/2026) escondia os
      outros quatro cartões e não havia para onde arrastar. Aqui o hidden só marca a aba, não some com o cartão. */
-  .r-panel, .r-panel[hidden] { display: block !important; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  .r-panel, .r-panel[hidden] { display: flex !important; flex-direction: column; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  /* ANTES: a legenda vinha em cima do aparelho e quebrava em 2 linhas num cartão e em 3 no outro; no iPhone (393px)
+     o primeiro cartão ficava 24px mais alto que os vizinhos. AGORA (28/12/2026): nome, botão e aparelho em cima,
+     sempre na mesma altura, e a legenda embaixo, onde a diferença de linhas não desalinha nada. */
+  .r-mcap { display: contents; }
+  .r-mcap h3 { order: 0; }
+  .r-seg { order: 1; }
+  .r-pair { order: 2; }
+  .r-mcap p { order: 3; }
+  .r-mcap small { order: 4; }
   /* 14/12/2026, balanço no celular: o título da seção ficava a 24px do cartão, a mesma distância de
      dentro do cartão, e tudo se misturava; o texto pesava mais que os aparelhos. AGORA: mais ar entre a
      abertura e os cartões, texto do cartão um degrau menor e mais junto, aparelhos maiores (espiada menor). */
@@ -549,19 +557,20 @@ main:not(.has-file) .book-head { display: none; }
      para dentro, desalinhado do título. AGORA: um respiro no fim do trilho do tamanho da "espiada", para
      todo cartão, inclusive o último, parar alinhado à margem do texto. */
   .r-panel:last-child { margin-right: calc(100% - min(560px, calc(100% - 28px))); }
-  .r-mcap { display: block; margin-bottom: 18px; }
-  .r-mcap h3 { font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
-  .r-mcap p { margin-top: 8px; font: 400 1.0625rem/1.45 var(--f-read); text-wrap: pretty; }
+  .r-mcap h3 { margin-bottom: 12px; font: 700 .75rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; }
+  .r-mcap p { margin-top: 26px; font: 400 1.0625rem/1.45 var(--f-read); text-wrap: pretty; }
   .r-mcap small { display: block; margin-top: 6px; color: var(--desk-ink-2); font: 400 .75rem/1.5 var(--f-read); text-wrap: pretty; }
-  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -52px; position: relative; align-self: start; }
+  .r-dots { display: flex; justify-content: center; gap: 8px; margin-top: -12px; }
   .r-dots span { width: 7px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.22); transition: width .2s, background-color .2s; }
   .r-dots span.on { width: 20px; background: var(--desk-ink); }
 }
 @media (max-width: 640px) {
-  .results { padding: 56px 0 40px; }
-  .results .wrap { gap: 32px; }
-  .r-stage { margin: 0 -16px; padding: 0 16px 44px; scroll-padding: 0 16px; gap: 12px; }
-  .r-dots { margin-top: -58px; }
+  /* 28/12/2026 (pedido do Pedro): no celular os vãos entre as seções passavam de 100px (o fim de uma somava com o
+     começo da outra). AGORA cada seção abre com 28px e fecha com 28px: ~56px entre uma e outra. */
+  .results { padding: 28px 0; }
+  .results .wrap { gap: 24px; }
+  .r-stage { margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px; gap: 12px; }
+  .r-dots { margin-top: -6px; }
   .r-panel, .r-panel[hidden] { flex-basis: calc(100% - 22px); }
   .r-panel:last-child { margin-right: 22px; }
   .r-text p { font-size: 1.125rem; }
@@ -630,9 +639,9 @@ main:not(.has-file) .book-head { display: none; }
   .m-cols .cost { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .manual { padding: 56px 0 64px; background-size: 220px 220px, 100% 160px, 100% 140px; }
-  .m-head { padding-bottom: 36px; }
-  .m-cols { grid-template-columns: 1fr; gap: 44px; }
+  .manual { padding: 28px 0 32px; background-size: 220px 220px, 100% 120px, 100% 100px; }
+  .m-head { padding-bottom: 28px; }
+  .m-cols { grid-template-columns: 1fr; gap: 32px; }
 }
 
 /* ── Rodapé ────────────────────────────────────────────────────────────── */
@@ -1342,7 +1351,7 @@ var I18N = {
     stripeTitle: 'Páginas de OCR pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. As páginas servem para PDF escaneado e não vencem. PDF de texto é sempre gratuito.', stripeBuy: 'Comprar', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', paypalTitle: 'Apoie pelo PayPal', paypalIntro: 'Conta PayPal ou cartão internacional, em dólar. Cada apoio vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.', paypalTest: 'Modo de teste (sandbox do PayPal): entre com uma conta de comprador de teste. Nada é cobrado de verdade.', apoioCancel: 'Pagamento cancelado. Nada foi cobrado.', apoioTrocaExt: 'Mora fora do Brasil? Pague em dólar, com cartão.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
     apoioFreeLabel: 'Páginas grátis de OCR neste mês:', apoioFreeOf: 'de',
     apoioNewTab: 'O pagamento abriu em outra aba. O saldo aparece aqui após a confirmação.',
-    apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. Doações a partir de R$ 10 viram páginas de OCR, sem validade. PDF de texto é sempre gratuito.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Valor entre R$ 5 e R$ 500, sem centavos.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Doação confirmada. Obrigado.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não foi possível abrir o pagamento. Tente novamente.', apoioWait: 'Confirmando o pagamento…', apoioOk: 'Pagamento confirmado: +{n} páginas.', apoioPending: 'Pagamento ainda não confirmado. Esta janela atualiza sozinha.', apoioFail: 'Pagamento não aprovado. Nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
+    apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. Doações a partir de R$ 10 viram páginas de OCR, sem validade. PDF de texto é sempre gratuito.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioBook1: '≈ 1 livro', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Valor entre R$ 5 e R$ 500, sem centavos.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Doação confirmada. Obrigado.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não foi possível abrir o pagamento. Tente novamente.', apoioWait: 'Confirmando o pagamento…', apoioOk: 'Pagamento confirmado: +{n} páginas.', apoioPending: 'Pagamento ainda não confirmado. Esta janela atualiza sozinha.', apoioFail: 'Pagamento não aprovado. Nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
     privacyTitle: 'Privacidade', costTitle: 'Quanto custa',
     navManual: 'Como funciona', manualTitle: 'Como funciona', deviceLabel: 'E-reader do Epubly', sbHome: 'Início', sbBook: 'Passo 2 de 4: confira os dados', sbWork: 'Passo 3 de 4: convertendo', sbDone: 'Passo 4 de 4: envie ao e-reader', 
     step1T: 'Escolha o PDF', step1D: 'Do computador ou do celular.', step2T: 'Confira os dados', step2D: 'Título e autor costumam vir preenchidos. Corrija se precisar.', step3T: 'Converta', step3D: 'PDF de texto leva segundos. Escaneado, cerca de 12 minutos a cada 150 páginas.', step4T: 'Envie ao e-reader', step4D: 'Kindle, Kobo ou KOReader, com o passo a passo.',
@@ -1529,7 +1538,7 @@ var I18N = {
     stripeTitle: 'OCR pages through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. The pages are for scanned PDFs and never expire. Text PDFs are always free.', stripeBuy: 'Buy', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', paypalTitle: 'Support Epubly with PayPal', paypalIntro: 'PayPal account or international card, in US dollars. Each purchase becomes OCR pages that never expire. Text PDFs are always free.', paypalTest: 'Test mode (PayPal sandbox): log in with a sandbox buyer account. Nothing is really charged.', apoioCancel: 'Payment cancelled. Nothing was charged.', apoioTrocaExt: 'Outside Brazil? Pay in US dollars by card.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
     apoioFreeLabel: 'Free OCR pages this month:', apoioFreeOf: 'of',
     apoioNewTab: 'The payment opened in another tab. Your balance appears here once it is confirmed.',
-    apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. Donations of R$ 10 or more become OCR pages that never expire. Text PDFs are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Amount between R$ 5 and R$ 500, whole reais only.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Donation confirmed. Thank you.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment. Please try again.', apoioWait: 'Confirming the payment…', apoioOk: 'Payment confirmed: +{n} pages.', apoioPending: 'Payment not confirmed yet. This window updates on its own.', apoioFail: 'Payment not approved. Nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
+    apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. Donations of R$ 10 or more become OCR pages that never expire. Text PDFs are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioBook1: '≈ 1 book', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Amount between R$ 5 and R$ 500, whole reais only.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Donation confirmed. Thank you.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment. Please try again.', apoioWait: 'Confirming the payment…', apoioOk: 'Payment confirmed: +{n} pages.', apoioPending: 'Payment not confirmed yet. This window updates on its own.', apoioFail: 'Payment not approved. Nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
     privacyTitle: 'Privacy', costTitle: 'What it costs',
     navManual: 'How it works', manualTitle: 'How it works', deviceLabel: 'Epubly e-reader', sbHome: 'Home', sbBook: 'Step 2 of 4: check the details', sbWork: 'Step 3 of 4: converting', sbDone: 'Step 4 of 4: send to your e-reader', 
     step1T: 'Choose the PDF', step1D: 'From your computer or phone.', step2T: 'Check the details', step2D: 'Title and author are usually filled in. Fix them if needed.', step3T: 'Convert', step3D: 'Text PDFs take seconds. Scanned ones, about 12 minutes per 150 pages.', step4T: 'Send to your e-reader', step4D: 'Kindle, Kobo or KOReader, with steps for each one.',
@@ -1595,7 +1604,7 @@ var I18N = {
     filesTocT: 'Finding the chapters', filesToc: 'When the site does not recognize the book’s table of contents, it sends the AI short passages from the start and end of each page, once, to find the headings.',
     filesKoT: 'KOReader catalog', filesKo: 'The EPUB only goes to the server if you ask, and it is deleted after 24 hours.',
     costFigure: 'Free for text PDFs',
-    costText: 'Scanned PDFs get 150 free pages a month, because AI reading costs money. If you need more, a donation of R$ 10 (Brazilian reais) or more unlocks extra pages that never expire.',
+    costText: 'Scanned PDFs get 150 free pages a month, because AI reading costs money. If you need more, you can buy extra pages from US$ 3 (or donate from R$ 10 in Brazil). They never expire.',
     aboutDonate: 'Support Epubly',
     booksRescued: 'PDFs converted here.', statUser: 'PDFs converted by you.', footCode: 'Source code', footGuides: 'Guides (in Portuguese)',
     sendTitle: 'Send to e-reader',
@@ -1715,7 +1724,7 @@ var I18N = {
     stripeTitle: 'Páginas de OCR por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. Las páginas sirven para PDF escaneados y no vencen. El PDF de texto siempre es gratis.', stripeBuy: 'Comprar', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', paypalTitle: 'Apoya con PayPal', paypalIntro: 'Cuenta PayPal o tarjeta internacional, en dólares. Cada apoyo se convierte en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', paypalTest: 'Modo de prueba (sandbox de PayPal): entra con una cuenta de comprador de prueba. No se cobra nada de verdad.', apoioCancel: 'Pago cancelado. No se cobró nada.', apoioTrocaExt: '¿Fuera de Brasil? Paga en dólares, con tarjeta.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
     apoioFreeLabel: 'Páginas gratis de OCR este mes:', apoioFreeOf: 'de',
     apoioNewTab: 'El pago se abrió en otra pestaña. El saldo aparece aquí cuando se confirme.',
-    apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Las donaciones desde R$ 10 se convierten en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Monto entre R$ 5 y R$ 500, sin centavos.', apoioNoPages: 'solo donación, por Pix', apoioThanks: 'Donación confirmada. Gracias.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago. Inténtalo de nuevo.', apoioWait: 'Confirmando el pago…', apoioOk: 'Pago confirmado: +{n} páginas.', apoioPending: 'Pago aún no confirmado. Esta ventana se actualiza sola.', apoioFail: 'Pago no aprobado. No se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
+    apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Las donaciones desde R$ 10 se convierten en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioBook1: '≈ 1 libro', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Monto entre R$ 5 y R$ 500, sin centavos.', apoioNoPages: 'solo donación, por Pix', apoioThanks: 'Donación confirmada. Gracias.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago. Inténtalo de nuevo.', apoioWait: 'Confirmando el pago…', apoioOk: 'Pago confirmado: +{n} páginas.', apoioPending: 'Pago aún no confirmado. Esta ventana se actualiza sola.', apoioFail: 'Pago no aprobado. No se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
     privacyTitle: 'Privacidad', costTitle: 'Cuánto cuesta',
     navManual: 'Cómo funciona', manualTitle: 'Cómo funciona', deviceLabel: 'E-reader de Epubly', sbHome: 'Inicio', sbBook: 'Paso 2 de 4: revisa los datos', sbWork: 'Paso 3 de 4: convirtiendo', sbDone: 'Paso 4 de 4: envíalo al e-reader', 
     step1T: 'Elige el PDF', step1D: 'Desde el computador o el celular.', step2T: 'Revisa los datos', step2D: 'El título y el autor suelen venir completos. Corrígelos si hace falta.', step3T: 'Convierte', step3D: 'El PDF de texto tarda segundos. El escaneado, unos 12 minutos por cada 150 páginas.', step4T: 'Envíalo al e-reader', step4D: 'Kindle, Kobo o KOReader, con los pasos de cada uno.',
@@ -1781,7 +1790,7 @@ var I18N = {
     filesTocT: 'Búsqueda de los capítulos', filesToc: 'Cuando el sitio no reconoce el índice del libro, envía una vez a la IA fragmentos del principio y del final de cada página, para encontrar los títulos.',
     filesKoT: 'Catálogo de KOReader', filesKo: 'El EPUB solo va al servidor si lo pides, y se borra a las 24 horas.',
     costFigure: 'Gratis para PDF de texto',
-    costText: 'El PDF escaneado tiene 150 páginas gratis al mes, porque la lectura con IA es de pago. Si necesitas más, una donación desde R$ 10 (reales brasileños) libera páginas extra sin vencimiento.',
+    costText: 'El PDF escaneado tiene 150 páginas gratis al mes, porque la lectura con IA es de pago. Si necesitas más, puedes comprar páginas extra desde US$ 3 (o donar desde R$ 10 en Brasil). No vencen.',
     aboutDonate: 'Apoyar Epubly',
     booksRescued: 'PDF convertidos aquí.', statUser: 'PDF convertidos por ti.', footCode: 'Código fuente', footGuides: 'Guías (en portugués)',
     sendTitle: 'Enviar al e-reader',
@@ -12348,7 +12357,7 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
   }
   // Páginas por real (e por dólar, no Stripe): o Worker informa no /ping; até lá, a mesma conta
   // com os valores padrão.
-  var _porReal = 57.58, _porDolar = 306.67;
+  var _porReal = 57.58, _porDolar = 57.58;   // ANTES: 306,67 por dólar. AGORA: US$ 1 dá as mesmas páginas que R$ 1
   // Quem cobra em dólar: o PayPal quando o Worker tem ele ligado; senão o Stripe (decidido no /ping).
   var _extProv = 'stripe';
   function paginasDe(v) { return Math.floor(v * _porReal / 10) * 10; }
@@ -12357,7 +12366,8 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     document.querySelectorAll('.apoio-packs [data-amount], .apoio-packs [data-usd]').forEach(function (b) {
       var n = b.hasAttribute('data-usd') ? Math.floor(+b.getAttribute('data-usd') * _porDolar / 10) * 10 : paginasDe(+b.getAttribute('data-amount'));
       b.querySelector('.apoio-pg').textContent = tr('apoioPagesN').replace('{n}', fmtN(n));
-      b.querySelector('.apoio-bk').textContent = tr('apoioBooksN').replace('{n}', Math.floor(n / 150));
+      var lv = Math.floor(n / 150);
+      b.querySelector('.apoio-bk').textContent = lv === 1 ? tr('apoioBook1') : tr('apoioBooksN').replace('{n}', lv);
     });
     var inp = document.getElementById('apoioValor'), out = document.getElementById('apoioValorPg');
     if (inp && out) {
@@ -12719,15 +12729,16 @@ document.addEventListener('DOMContentLoaded', function() {
       <p id="apoioMsg" role="status" aria-live="polite"></p>
     </div>
     <!-- ANTES: abas PIX (chave pessoal do Pedro, QR) e Ko-fi. AGORA: no Brasil, Mercado Pago (acima);
-         fora do Brasil, Stripe em dólar, com as mesmas páginas pelo triplo do custo (ver stripeApoio
+         fora do Brasil, Stripe em dólar: US$ 1 dá as mesmas páginas que R$ 1 (ver paginasPorDolar
          no worker.js). O saldo é o mesmo código nos dois. -->
     <div class="apoio apoio-ext" id="stripeBox" style="display:none;">
       <h3 data-i18n="stripeTitle">Páginas de OCR pelo Stripe</h3>
       <p data-i18n="stripeIntro">Cartão internacional, Apple Pay ou Google Pay, em dólar. As páginas servem para PDF escaneado e não vencem. PDF de texto é sempre gratuito.</p>
       <div class="apoio-packs">
-        <button type="button" data-usd="3"><b>US$ 3</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
+        <!-- ANTES: US$ 3, 5 e 10; no preço novo os dois primeiros davam "≈ 1 livro". AGORA: 5, 10 e 25 (1, 3 e 9 livros). -->
         <button type="button" data-usd="5"><b>US$ 5</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
         <button type="button" data-usd="10"><b>US$ 10</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
+        <button type="button" data-usd="25"><b>US$ 25</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
       </div>
       <!-- ANTES: só os três botões. AGORA: valor livre de US$ 3 a 100 (o Worker já aceita). -->
       <form class="apoio-outro" id="stripeOutro" novalidate>
