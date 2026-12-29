@@ -8,6 +8,11 @@
 <meta name="keywords" content="converter PDF para EPUB, PDF escaneado para EPUB, OCR PDF, artigo acadêmico kindle, xerox para kindle, epub kobo, koreader">
 <meta name="author" content="Epubly">
 <link rel="canonical" href="https://epubly.app/">
+<!-- 28/12/2026: um endereço por idioma. /en/ e /es/ são gerados deste arquivo por paginas-guia/gerar.js; rode-o a cada mudança aqui. -->
+<link rel="alternate" hreflang="pt" href="https://epubly.app/">
+<link rel="alternate" hreflang="en" href="https://epubly.app/en/">
+<link rel="alternate" hreflang="es" href="https://epubly.app/es/">
+<link rel="alternate" hreflang="x-default" href="https://epubly.app/en/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://epubly.app/">
 <meta property="og:title" content="Epubly · PDF escaneado para EPUB">
@@ -27,9 +32,9 @@
 <meta name="theme-color" content="#E4E2DD">
 <!-- Favicon: ANTES um aparelho desenhado em data URI. AGORA a marca nova (o "e" sobre o marca-texto amarelo),
      com versão desenhada para tamanho pequeno. Fonte: design/logo/gerar11.py. -->
-<link rel="icon" href="assets/marca/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/marca/favicon.ico" sizes="48x48">
-<link rel="apple-touch-icon" href="assets/marca/apple-touch-icon.png">
+<link rel="icon" href="/assets/marca/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/marca/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/assets/marca/apple-touch-icon.png">
 
 <!-- Segurança (auditoria S9, 09/12/2026). ANTES: sem CSP, e pdf.js vinha do unpkg (um CDN
      comprometido executaria código com acesso ao PDF e ao localStorage). AGORA: pdf.js servido
@@ -67,7 +72,7 @@
   }
   try { if (localStorage.getItem('epubly_consent') === 'yes') loadAnalytics(); } catch (e) {}
 </script>
-<script src="vendor/pdf.min.js"></script><!-- ANTES: https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js -->
+<script src="/vendor/pdf.min.js"></script><!-- ANTES: https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- ANTES: Instrument Sans + Literata. AGORA: Literata (fonte de leitura de e-reader) + Atkinson Hyperlegible nos controles. -->
@@ -149,6 +154,8 @@ button { cursor: pointer; }
 .nav a:hover, .nav button:hover { color: var(--desk-ink); background: rgba(0,0,0,.06); }
 .nav .nav-support { color: var(--amber); }
 .lang-wrap { position: relative; }
+.lang-oferta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 6px 16px; background: var(--desk-ink); color: var(--paper-hi); }
+.lang-oferta button { min-height: 44px; background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 #langBtn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 7px 8px; border-radius: 4px; color: var(--desk-ink-2); font-size: .8125rem; }
 #langBtn:hover, #langBtn[aria-expanded="true"] { color: var(--desk-ink); background: rgba(0,0,0,.06); }
 #langBtn svg { width: 17px; height: 17px; }
@@ -516,7 +523,7 @@ main:not(.has-file) .book-head { display: none; }
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.09), 0 28px 40px -24px rgba(0,0,0,.5), 0 8px 14px -8px rgba(0,0,0,.3); }
 .r-dev img { display: block; width: 100%; height: auto; aspect-ratio: 360 / 504; background: #fff; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
 .r-dev::after { content: ""; position: absolute; left: 50%; bottom: 13px; width: 50px; height: 9px; transform: translateX(-50%); opacity: .55;
-  background: url("assets/marca/epubly-assinatura-aparelho.svg") center / contain no-repeat; }
+  background: url("/assets/marca/epubly-assinatura-aparelho.svg") center / contain no-repeat; }
 .r-arrow { position: absolute; left: 50%; top: calc(50% + 14px); transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center; background: var(--desk-ink); color: var(--paper-hi); box-shadow: 0 0 0 6px var(--desk); z-index: 1; }
 .r-arrow svg { width: 20px; height: 20px; }
@@ -921,10 +928,11 @@ main:not(.has-file) .book-head { display: none; }
 <body>
 <a class="sr-only" href="#ferramenta" data-i18n="skipLink">Ir para o conversor</a>
 
+<div id="langOferta" class="lang-oferta" hidden><span></span> <button type="button"></button></div>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Epubly, página inicial">
-      <img class="brand-logo" src="assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32">
+    <a class="brand" href="/" data-ir="inicio" aria-label="Epubly, página inicial">
+      <img class="brand-logo" src="/assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32">
     </a>
     <!-- 28/12/2026: mesmos nomes do menu, dos botões e dos títulos ("Enviar ao e-reader", "Exemplos",
          "Como funciona"); os guias entram no menu. No celular os menos usados ficam só no rodapé. -->
@@ -932,7 +940,7 @@ main:not(.has-file) .book-head { display: none; }
     <ul class="nav">
       <li><a href="#resultados" data-i18n="navResults">Exemplos</a></li>
       <li><a href="#manual" data-i18n="navManual">Como funciona</a></li>
-      <li class="nav-wide"><a href="guias/" data-i18n="navGuides">Guias</a></li>
+      <li class="nav-wide"><a href="/guias/" data-ir="guias" data-i18n="navGuides">Guias</a></li>
       <li class="nav-send"><button id="sendSettingsBtn" type="button" data-i18n="sendTitle">Enviar ao e-reader</button></li>
       <li><button id="donateBtn" class="nav-support" type="button" data-i18n="navSupport">Apoiar</button></li>
     </ul>
@@ -1098,7 +1106,7 @@ main:not(.has-file) .book-head { display: none; }
           </div>
         </div>
       </div>
-      <span class="device-brand" aria-hidden="true"><img src="assets/marca/epubly-assinatura-aparelho.svg" alt="" width="75" height="22"></span>
+      <span class="device-brand" aria-hidden="true"><img src="/assets/marca/epubly-assinatura-aparelho.svg" alt="" width="75" height="22"></span>
     </div>
   </div>
 </section>
@@ -1129,23 +1137,23 @@ main:not(.has-file) .book-head { display: none; }
     <div class="r-stage">
     <div class="r-panel" role="tabpanel" id="rPanel1" aria-labelledby="rTab1" aria-describedby="rCap1">
       <div class="r-mcap"><h3 data-i18n="resTab1"></h3><p data-i18n="resCap1"></p><small data-i18n="resSrc1"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/escaneado-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="/assets/resultados/escaneado-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="/assets/resultados/escaneado-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt1b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel2" aria-labelledby="rTab2" aria-describedby="rCap2" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab2"></h3><p data-i18n="resCap2"></p><small data-i18n="resSrc2"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/duas-colunas-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="/assets/resultados/duas-colunas-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="/assets/resultados/duas-colunas-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt2b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel3" aria-labelledby="rTab3" aria-describedby="rCap3" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab3"></h3><p data-i18n="resCap3"></p><small data-i18n="resSrc3"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/livro-a4-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="/assets/resultados/livro-a4-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="/assets/resultados/livro-a4-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt3b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel4" aria-labelledby="rTab4" aria-describedby="rCap4" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab4"></h3><p data-i18n="resCap4"></p><small data-i18n="resSrc4"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/estilos-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="/assets/resultados/estilos-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="/assets/resultados/estilos-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt4b"></div></figure></div>
     </div>
     <div class="r-panel" role="tabpanel" id="rPanel5" aria-labelledby="rTab5" aria-describedby="rCap5" hidden>
       <div class="r-mcap"><h3 data-i18n="resTab5"></h3><p data-i18n="resCap5"></p><small data-i18n="resSrc5"></small></div>
-      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="assets/resultados/fluxograma-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5b"></div></figure></div>
+      <div class="r-pair"><figure class="r-side"><figcaption><b data-i18n="resBefore">Antes</b><span data-i18n="resPdf">PDF original</span></figcaption><div class="r-dev"><img src="/assets/resultados/fluxograma-a.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5a"></div></figure><span class="r-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><figure class="r-side"><figcaption><b data-i18n="resAfter">Depois</b><span data-i18n="resEpub">EPUB do Epubly</span></figcaption><div class="r-dev"><img src="/assets/resultados/fluxograma-b.webp" width="360" height="504" loading="lazy" decoding="async" alt="" data-i18n-alt="resAlt5b"></div></figure></div>
     </div>
     </div>
     <div class="r-dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
@@ -1192,7 +1200,7 @@ main:not(.has-file) .book-head { display: none; }
           <div><dt data-i18n="filesTocT">Busca dos capítulos</dt><dd data-i18n="filesToc">Quando o site não reconhece o sumário do livro, envia uma vez à IA trechos do começo e do fim de cada página, para achar os títulos.</dd></div>
           <div><dt data-i18n="filesKoT">Catálogo do KOReader</dt><dd data-i18n="filesKo">O EPUB só vai para o servidor se você pedir, e é apagado em 24 horas.</dd></div>
         </dl>
-        <p class="m-more"><a href="privacidade/" data-i18n="privacyMore">Ler a página de privacidade</a></p>
+        <p class="m-more"><a href="/privacidade/" data-ir="privacidade" data-i18n="privacyMore">Ler a página de privacidade</a></p>
       </div>
     </div>
 
@@ -1219,9 +1227,9 @@ main:not(.has-file) .book-head { display: none; }
          aparece a partir de COUNTER_MIN e o "por você" a partir de 1 (ver renderCounters). -->
     <p class="count"><span data-i18n="footMade">Feito e mantido por uma pessoa, no Brasil.</span><span id="countAll" hidden> <b id="footerCounterNum">0</b> <span data-i18n="booksRescued">PDFs convertidos aqui.</span></span><span id="countMine" hidden> <b id="userCounterNum">0</b> <span id="userCounterTxt"></span></span></p>
     <button type="button" class="foot-send" id="footSendBtn" data-i18n="sendTitle">Enviar ao e-reader</button>
-    <a href="guias/" data-i18n="footGuides">Guias</a>
-    <a href="privacidade/" data-i18n="privacyTitle">Privacidade</a>
-    <a href="termos/" data-i18n="footTerms">Termos</a>
+    <a href="/guias/" data-ir="guias" data-i18n="footGuides">Guias</a>
+    <a href="/privacidade/" data-ir="privacidade" data-i18n="privacyTitle">Privacidade</a>
+    <a href="/termos/" data-ir="termos" data-i18n="footTerms">Termos</a>
     <a href="https://github.com/pdvrx/epubly/issues" target="_blank" rel="noopener" data-i18n="footContact">Contato</a>
     <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener" data-i18n="footCode">Código-fonte</a>
   </div>
@@ -1606,7 +1614,7 @@ var I18N = {
     costFigure: 'Free for text PDFs',
     costText: 'Scanned PDFs get 150 free pages a month, because AI reading costs money. If you need more, you can buy extra pages from US$ 3 (or donate from R$ 10 in Brazil). They never expire.',
     aboutDonate: 'Support Epubly',
-    booksRescued: 'PDFs converted here.', statUser: 'PDFs converted by you.', footCode: 'Source code', footGuides: 'Guides (in Portuguese)',
+    booksRescued: 'PDFs converted here.', statUser: 'PDFs converted by you.', footCode: 'Source code', footGuides: 'Guides',
     sendTitle: 'Send to e-reader',
     sendKoTitle: 'First time only',
     sendStep1: 'In KOReader, open <strong>Search → OPDS catalog</strong> and tap <strong>+</strong>.',
@@ -1641,7 +1649,7 @@ var I18N = {
     skipLink: 'Skip to the converter',
     navLabel: 'Main',
     navGuides: 'Guides',
-    privacyMore: 'Read the privacy page (in Portuguese)',
+    privacyMore: 'Read the privacy page',
     footMade: 'Made and maintained by one person, in Brazil.',
     footTerms: 'Terms',
     footContact: 'Contact',
@@ -1662,9 +1670,9 @@ var I18N = {
     opdsLater: 'The catalog delivers the book to KOReader over Wi-Fi. After you convert, the button to save the EPUB appears here.',
     opdsSaving: 'Saving…',
     opdsFail: 'Could not save to the catalog. Download the EPUB and try saving again in a few minutes.',
-    guideKindle: 'Guide: PDF on Kindle (in Portuguese)',
-    guideKobo: 'Guide: PDF on Kobo (in Portuguese)',
-    guideKo: 'Guide: KOReader catalog (in Portuguese)',
+    guideKindle: 'Guide: PDF on Kindle',
+    guideKobo: 'Guide: PDF on Kobo',
+    guideKo: 'Guide: KOReader catalog',
     donateWhy: 'This month’s free pages are used up. You can add extra pages now. If you prefer to wait, free pages come back on the 1st.',
     consentText: 'May Epubly count visits and conversions with Google Analytics? It gets the page count and file size, never the name or the content.',
     consentNo: 'Decline',
@@ -1792,7 +1800,7 @@ var I18N = {
     costFigure: 'Gratis para PDF de texto',
     costText: 'El PDF escaneado tiene 150 páginas gratis al mes, porque la lectura con IA es de pago. Si necesitas más, puedes comprar páginas extra desde US$ 3 (o donar desde R$ 10 en Brasil). No vencen.',
     aboutDonate: 'Apoyar Epubly',
-    booksRescued: 'PDF convertidos aquí.', statUser: 'PDF convertidos por ti.', footCode: 'Código fuente', footGuides: 'Guías (en portugués)',
+    booksRescued: 'PDF convertidos aquí.', statUser: 'PDF convertidos por ti.', footCode: 'Código fuente', footGuides: 'Guías',
     sendTitle: 'Enviar al e-reader',
     sendKoTitle: 'Solo la primera vez',
     sendStep1: 'En KOReader, abre <strong>Buscar → Catálogo OPDS</strong> y toca <strong>+</strong>.',
@@ -1850,7 +1858,7 @@ var I18N = {
     opdsFail: 'No se pudo guardar en el catálogo. Descarga el EPUB e intenta guardarlo de nuevo en unos minutos.',
     guideKindle: 'Guía: PDF en Kindle (en portugués)',
     guideKobo: 'Guía: PDF en Kobo (en portugués)',
-    guideKo: 'Guía: catálogo en KOReader (en portugués)',
+    guideKo: 'Guía: catálogo en KOReader',
     donateWhy: 'Las páginas gratis de este mes se acabaron. Puedes añadir páginas extra ahora. Si prefieres esperar, las gratis vuelven el día 1.',
     consentText: '¿Puede Epubly contar visitas y conversiones con Google Analytics? Recibe el número de páginas y el tamaño del PDF, nunca el nombre ni el contenido.',
     consentNo: 'Rechazar',
@@ -1914,9 +1922,22 @@ function _browserLang() {
   for (var i = 0; i < prefs.length; i++) { var c = String(prefs[i] || '').toLowerCase().slice(0, 2); if (I18N[c]) return c; }
   return 'pt';
 }
-var siteLang = null;
-try { siteLang = localStorage.getItem('epubly_lang'); } catch (e) {}
-if (!siteLang || !I18N[siteLang]) siteLang = _browserLang();
+// ANTES: "/" trocava o texto pelo idioma do navegador. O robô do Google navega em inglês e guardou a página com
+// lang="en", título em português e corpo em inglês: não servia para busca em idioma nenhum. AGORA (28/12/2026): o endereço
+// define o idioma (/ português, /en/ inglês, /es/ espanhol); em "/" só a escolha salva troca o texto, e quem chega
+// com o navegador em outro idioma vê um convite no topo (#langOferta).
+var _pageLang = document.documentElement.getAttribute('data-pagina'), _savedLang = null, siteLang = null;
+try { _savedLang = localStorage.getItem('epubly_lang'); } catch (e) {}
+if (_pageLang && I18N[_pageLang]) {
+  siteLang = _pageLang;
+  try { localStorage.setItem('epubly_lang', siteLang); } catch (e) {}
+} else siteLang = (_savedLang && I18N[_savedLang]) ? _savedLang : 'pt';
+var LINKS = {
+  pt: { inicio: '/', guias: '/guias/', privacidade: '/privacidade/', termos: '/termos/', kindle: '/pdf-no-kindle/', kobo: '/pdf-no-kobo/', koreader: '/koreader-opds/' },
+  en: { inicio: '/en/', guias: '/en/guides/', privacidade: '/en/privacy/', termos: '/en/terms/', kindle: '/en/pdf-on-kindle/', kobo: '/en/pdf-on-kobo/', koreader: '/en/koreader-opds/' },
+  es: { inicio: '/es/', guias: '/es/guias/', koreader: '/es/koreader-opds/' }   // o que falta em espanhol cai no português
+};
+function linkDe(lang, k) { return (LINKS[lang] || {})[k] || LINKS.pt[k]; }
 var T = I18N[siteLang];
 
 // 14/12/2026: abas da seção "Antes e depois" (#resultados). Clique, setas (as quatro: a lista é vertical
@@ -1999,6 +2020,7 @@ function applyI18n() {
     var key = el.getAttribute('data-i18n-alt');
     if (T[key] !== undefined) el.alt = T[key];
   });
+  document.querySelectorAll('[data-ir]').forEach(function(el) { el.setAttribute('href', linkDe(siteLang, el.getAttribute('data-ir'))); });
   document.querySelectorAll('[data-i18n-title]').forEach(function(el) {
     var key = el.getAttribute('data-i18n-title');
     if (T[key] !== undefined) el.title = T[key];
@@ -2040,6 +2062,9 @@ document.addEventListener('DOMContentLoaded', function() {
       siteLang = lang;
       T = I18N[siteLang];
       try { localStorage.setItem('epubly_lang', siteLang); } catch(e) {}
+      // troca sem recarregar (não perde o PDF aberto) e põe no endereço a página daquele idioma
+      try { history.replaceState(null, '', LINKS[siteLang].inicio + location.hash); } catch (e) {}
+      var of = document.getElementById('langOferta'); if (of) of.hidden = true;
       applyI18n();
       if (typeof window.pintaPacotesApoio === 'function') window.pintaPacotesApoio();
       var dd = document.getElementById('langDropdown');
@@ -2048,6 +2073,14 @@ document.addEventListener('DOMContentLoaded', function() {
       if (lb) lb.setAttribute('aria-expanded', 'false');
     });
   });
+  var oferta = document.getElementById('langOferta'), nav = _browserLang();
+  if (oferta && !_pageLang && !_savedLang && nav !== 'pt') {
+    var ob = oferta.querySelector('button');
+    oferta.querySelector('span').textContent = nav === 'es' ? 'Epubly también está en español.' : 'Epubly is also in English.';
+    ob.textContent = nav === 'es' ? 'Ver en español' : 'Switch to English';
+    oferta.lang = nav; oferta.hidden = false;
+    ob.addEventListener('click', function() { document.querySelector('.lang-pill[data-lang="' + nav + '"]').click(); });
+  }
   var langBtn = document.getElementById('langBtn');
   var langDropdown = document.getElementById('langDropdown');
   if (langBtn && langDropdown) {
@@ -2111,6 +2144,8 @@ function screenNote(text, detail) {
 }
 // o = { title, text, lines: [..], actions: [{ label, value, primary }], cancel }. Devolve o value do botão.
 function askScreen(o) {
+  // 28/12/2026: diz em que pergunta as pessoas param (13 começaram e 7 terminaram, sem erro registrado).
+  if (o.id) try { track('ask_shown', { ask: o.id }); } catch (e) {}
   return new Promise(function (resolve) {
     var box = $('screenAsk'), prev = document.activeElement;
     var sibs = Array.prototype.filter.call(box.parentNode.children, function (x) { return x !== box; });
@@ -2121,6 +2156,7 @@ function askScreen(o) {
     (o.lines || []).filter(Boolean).forEach(function (l) { var li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
     ul.hidden = !ul.children.length;
     function done(v) {
+      if (o.id) try { track('ask_answered', { ask: o.id, answer: String(v) }); } catch (e) {}
       document.removeEventListener('keydown', esc, true);
       box.hidden = true;
       sibs.forEach(function (x) { x.inert = false; });
@@ -2201,7 +2237,7 @@ async function uploadEpubToOpds(blob, title, author, pages) {
 // pdfjsLib não existia, esta linha lançava erro e o resto do script nem rodava: modais,
 // arrastar e idioma pararam juntos. AGORA: o site sobe sem o pdf.js; ensurePdfjs() tenta
 // baixá-lo de novo (sem cache, do próprio site, por causa da CSP) quando um PDF é aberto.
-function _setPdfWorker() { pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; }   // ANTES: unpkg.com (auditoria S9)
+function _setPdfWorker() { pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js'; }   // ANTES: unpkg.com (auditoria S9)
 if (typeof pdfjsLib !== 'undefined') _setPdfWorker();
 var _pdfjsLoading = null;
 function ensurePdfjs() {
@@ -2209,7 +2245,7 @@ function ensurePdfjs() {
   if (_pdfjsLoading) return _pdfjsLoading;
   _pdfjsLoading = new Promise(function (resolve) {
     var s = document.createElement('script');
-    s.src = 'vendor/pdf.min.js?r=' + Date.now();
+    s.src = '/vendor/pdf.min.js?r=' + Date.now();
     s.onload = function () { var ok = typeof pdfjsLib !== 'undefined'; if (ok) _setPdfWorker(); resolve(ok); };
     s.onerror = function () { resolve(false); };
     document.head.appendChild(s);
@@ -2799,10 +2835,10 @@ $('processBtn').addEventListener('click', async function () {
           var _acts = [];
           if (_plan.fit.length) _acts.push({ label: T.askFit.replace('{p}', compactPageList(_plan.fit)), value: 'fit', primary: true });
           _acts.push({ label: T.askMore, value: 'more', primary: !_plan.fit.length }, { label: T.askBack, value: 'back' });
-          _ans = await askScreen({ title: T.askOverT, text: T.askOver.replace('{n}', fmtInt(_plan.need)).replace('{r}', fmtInt(_quota.pages)),
+          _ans = await askScreen({ id: 'ocr_cota', title: T.askOverT, text: T.askOver.replace('{n}', fmtInt(_plan.need)).replace('{r}', fmtInt(_quota.pages)),
             lines: [_plan.fit.length ? T.askSends : '', T.askKept], actions: _acts, cancel: 'back' });
         } else if (!forceOCR) {
-          _ans = await askScreen({ title: T.askOcrT, text: T.askSends,
+          _ans = await askScreen({ id: 'ocr', title: T.askOcrT, text: T.askSends,
             lines: [(_plan.need === 1 ? T.askNeedOne : T.askNeed).replace('{n}', fmtInt(_plan.need)).replace('{t}', fmtAbout(ocrSeconds(_plan.need))), quotaLine() && T.askHave.replace('{q}', quotaLine())],
             actions: [{ label: T.askGo, value: 'go', primary: true }, { label: T.askBack, value: 'back' }], cancel: 'back' });
         }
@@ -3640,10 +3676,13 @@ async function verifyOcrCompleteness(results, pageImages, doc, lang, clean, ocrO
 
 // Páginas sem texto, só com a imagem (ex.: abertura de capítulo desenhada): o título não existe como texto, então o
 // índice não o enxerga. Lê só essas páginas por OCR (poucas chamadas), com confirmação do usuário, e acrescenta o título.
+// ANTES: a capa em imagem contava como abertura de capítulo, e a conversão de quase todo livro digital parava numa
+// pergunta sobre OCR (O Alienista, 28/12/2026). AGORA: capa e contracapa ficam de fora: sem pergunta e sem chamada.
 async function readImageOnlyPageTitles(results, doc) {
-  var only = results.filter(function(r) { return r && r.figures && r.figures.length && /^(?:\s*\u00A7FIGSLOT\u00A7\S+\s*)+$/.test(r.text || ''); });
+  var ultima = doc && doc.numPages;
+  var only = results.filter(function(r) { return r && r.pageNum !== 1 && r.pageNum !== ultima && r.figures && r.figures.length && /^(?:\s*\u00A7FIGSLOT\u00A7\S+\s*)+$/.test(r.text || ''); });
   if (!only.length || only.length > 40) return results;
-  var _ok = typeof askScreen === 'function' && await askScreen({ title: T.askTitlesT, text: T.imageOnlyConfirm.replace('{n}', only.length),
+  var _ok = typeof askScreen === 'function' && await askScreen({ id: 'titulos', title: T.askTitlesT, text: T.imageOnlyConfirm.replace('{n}', only.length),
     lines: [T.askSends], actions: [{ label: T.askTitlesGo, value: true, primary: true }, { label: T.askTitlesNo, value: false }], cancel: false });   // ANTES: confirm()
   if (!_ok) {
     addLog('' + only.length + ' página(s) só com imagem ficaram sem título no índice', 'warn'); return results;
@@ -12667,7 +12706,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <button type="button" id="kindleEmailBtn" class="btn btn-line"><span data-i18n="kindleEmailBtn">Baixar e abrir o e-mail</span></button>
       </div>
       <p class="m-note" id="kindleEmailNote" role="status" data-i18n="kindleEmailNote">Anexe o EPUB baixado e envie. Seu e-mail precisa estar aprovado na Amazon, em Documentos pessoais.</p>
-      <p class="m-note"><a href="pdf-no-kindle/" data-i18n="guideKindle">Guia: PDF no Kindle</a></p>
+      <p class="m-note"><a href="/pdf-no-kindle/" data-ir="kindle" data-i18n="guideKindle">Guia: PDF no Kindle</a></p>
     </div>
 
     <div class="send-panel" id="rdKoboP" role="tabpanel" aria-labelledby="rdKobo" hidden>
@@ -12677,7 +12716,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <li><span data-i18n="kobo3">Copie o arquivo para a unidade <strong>KOBOeReader</strong>.</span></li>
         <li><span data-i18n="kobo4">Ejete a unidade e solte o cabo. O livro aparece em Meus Livros.</span></li>
       </ol>
-      <p class="m-note"><a href="pdf-no-kobo/" data-i18n="guideKobo">Guia: PDF no Kobo</a></p>
+      <p class="m-note"><a href="/pdf-no-kobo/" data-ir="kobo" data-i18n="guideKobo">Guia: PDF no Kobo</a></p>
     </div>
 
     <div class="send-panel" id="rdKoP" role="tabpanel" aria-labelledby="rdKo" hidden>
@@ -12696,7 +12735,7 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
       <p class="m-note" data-i18n="sendPrivacy">O endereço funciona como senha: quem o tiver vê seus livros. Os EPUBs ficam 24 horas no catálogo.</p>
       <p class="m-note" id="codeRenewedNote" style="display:none" data-i18n="codeRenewed">O endereço do seu catálogo mudou. Atualize-o no KOReader.</p>
-      <p class="m-note"><a href="koreader-opds/" data-i18n="guideKo">Guia: catálogo no KOReader</a></p>
+      <p class="m-note"><a href="/koreader-opds/" data-ir="koreader" data-i18n="guideKo">Guia: catálogo no KOReader</a></p>
     </div>
   </div>
 </div>
@@ -12826,7 +12865,7 @@ dock();window.addEventListener('scroll',dock,{passive:true});
      e dizia que os PDFs "nunca vão para o Analytics" sem dizer o que vai. AGORA: três idiomas, o que é
      medido e link para a página de privacidade. -->
 <div id="consentBar" role="region" aria-label="Cookies" style="display:none">
-  <p><span data-i18n="consentText">O Epubly pode contar visitas e conversões com o Google Analytics? Ele recebe o número de páginas e o tamanho do PDF, nunca o nome nem o conteúdo.</span> <a href="privacidade/" data-i18n="privacyTitle">Privacidade</a></p>
+  <p><span data-i18n="consentText">O Epubly pode contar visitas e conversões com o Google Analytics? Ele recebe o número de páginas e o tamanho do PDF, nunca o nome nem o conteúdo.</span> <a href="/privacidade/" data-ir="privacidade" data-i18n="privacyTitle">Privacidade</a></p>
   <button type="button" class="btn btn-line" id="consentNo" data-i18n="consentNo">Recusar</button>
   <button type="button" class="btn btn-line" id="consentYes" data-i18n="consentYes">Aceitar</button>
 </div>

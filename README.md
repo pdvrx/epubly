@@ -2,7 +2,7 @@
 
 O Epubly transforma PDF em EPUB no navegador, para ler no Kindle, no Kobo, no KOReader ou no celular. Funciona com PDF digital e com PDF escaneado: xerox, scan, foto de livro. É gratuito, não pede cadastro e o código é aberto.
 
-**[epubly.app](https://epubly.app)** · [Guias](https://epubly.app/guias/) · [English below](#in-english)
+**[epubly.app](https://epubly.app)** · [Guias](https://epubly.app/guias/) · [In English](https://epubly.app/en/) ([about](#in-english)) · [En español](https://epubly.app/es/)
 
 ## O que ele faz
 
@@ -16,7 +16,7 @@ Nos dois casos ele tenta remontar o livro, e não só copiar as letras:
 - artigos em duas colunas são lidos na ordem certa;
 - livro fotografado aberto, com duas páginas na mesma imagem, é separado em páginas.
 
-O resultado é um EPUB 3, que passa por uma checagem automática antes do download. Dá para mandar o arquivo ao KOReader por um catálogo OPDS pessoal, sem cabo e sem conta, ou ao Kindle por e-mail. Quem estuda ainda ganha a referência ABNT do texto e um arquivo .ris para o Zotero. A interface está em português, inglês e espanhol, conforme o idioma do navegador.
+O resultado é um EPUB 3, que passa por uma checagem automática antes do download. Dá para mandar o arquivo ao KOReader por um catálogo OPDS pessoal, sem cabo e sem conta, ou ao Kindle por e-mail. Quem estuda ainda ganha a referência ABNT do texto e um arquivo .ris para o Zotero. A interface está em português ([epubly.app](https://epubly.app)), inglês ([/en/](https://epubly.app/en/)) e espanhol ([/es/](https://epubly.app/es/)).
 
 ## Como usar
 
@@ -61,7 +61,8 @@ O EPUB é montado e compactado no próprio navegador.
 | `vendor/` | pdf.js e QRCode.js, servidos pelo próprio site. |
 | `guias/`, `pdf-no-kindle/` e as outras pastas de guia | Páginas de guia estáticas. |
 | `assets/` | CSS e script das páginas de guia. |
-| `paginas-guia/gerar.js` | Gera as páginas de guia e o `sitemap.xml`: `node paginas-guia/gerar.js`. |
+| `en/`, `es/` | Site e guias em inglês e espanhol. `en/index.html` e `es/index.html` são gerados do `index.html`; não edite à mão. |
+| `paginas-guia/gerar.js` | Gera as páginas de guia, as versões em inglês e espanhol e o `sitemap.xml`: `node paginas-guia/gerar.js`. Rode depois de mudar o `index.html`. |
 
 ### Rodar no seu computador
 
@@ -83,7 +84,7 @@ O Epubly é mantido por uma pessoa. As doações pagam o OCR e a manutenção do
 
 ## In English
 
-Epubly turns PDFs into reflowable EPUB 3 files in your browser, for a Kindle, a Kobo, KOReader or a phone. It works with digital PDFs and with scans: photocopies, scanner output, photos of a book. It's free, has no sign-up and is open source. Try it at **[epubly.app](https://epubly.app)**; the interface is in English too.
+Epubly turns PDFs into reflowable EPUB 3 files in your browser, for a Kindle, a Kobo, KOReader or a phone. It works with digital PDFs and with scans: photocopies, scanner output, photos of a book. It's free, has no sign-up and is open source. Try it at **[epubly.app/en](https://epubly.app/en/)**. There are short guides for [scanned PDFs](https://epubly.app/en/scanned-pdf-to-epub/), [two-column papers](https://epubly.app/en/two-column-pdf-to-epub/), [footnotes](https://epubly.app/en/pdf-footnotes-to-epub/) and [KOReader over Wi-Fi](https://epubly.app/en/koreader-opds/).
 
 When a PDF has selectable text, Epubly reads it locally with pdf.js. It groups the text into lines and blocks (headings, body, footnotes, block quotes), works out the reading order on two-column pages and builds a table of contents. It takes the table of contents from the printed one or from the PDF's bookmarks. Only when neither exists does it send the start and end of each page to a model once, to find chapter breaks.
 

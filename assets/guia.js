@@ -47,7 +47,11 @@
   if (!estado || !botoes) return;
   function mostrar() {
     var c = ler();
-    estado.textContent = c === 'yes' ? 'Estatísticas permitidas: o Google Analytics é carregado neste navegador.'
+    var en = document.documentElement.lang === 'en';
+    if (en) estado.textContent = c === 'yes' ? 'Statistics allowed: Google Analytics is loaded in this browser.'
+      : c === 'no' ? 'Statistics not allowed: Google Analytics is not loaded in this browser.'
+      : 'You have not chosen yet. Until you do, Google Analytics is not loaded.';
+    else estado.textContent = c === 'yes' ? 'Estatísticas permitidas: o Google Analytics é carregado neste navegador.'
       : c === 'no' ? 'Estatísticas não permitidas: o Google Analytics não é carregado neste navegador.'
       : 'Você ainda não escolheu. Enquanto isso, o Google Analytics não é carregado.';
     Array.prototype.forEach.call(botoes.children, function (b) {

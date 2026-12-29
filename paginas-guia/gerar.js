@@ -1,6 +1,8 @@
 // Gera as páginas de guia do Epubly (SEO) a partir do conteúdo abaixo.
 // Uso: node paginas-guia/gerar.js  (na pasta do projeto). Saída: <slug>/index.html, guias/index.html,
-// privacidade/index.html, termos/index.html, 404.html e sitemap.xml. Depois copie essas pastas, 404.html, assets/ e sitemap.xml para o clone do site e dê push.
+// privacidade/index.html, termos/index.html, en/, es/, 404.html e sitemap.xml. Rode também depois de mudar o index.html:
+// en/index.html e es/index.html são cópias traduzidas dele (idiomas.js); os guias em inglês e espanhol estão em guias-idiomas.js.
+// Depois copie essas pastas, 404.html, assets/ e sitemap.xml para o clone do site e dê push.
 //
 // Por quê (12/12/2026): o conversor é uma página só, e o Google só a encontra por "PDF para EPUB".
 // Cada guia responde a uma busca concreta de quem já tem o problema ("como ler PDF no Kindle",
@@ -9,6 +11,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const idiomas = require('./idiomas.js');
+const { EN, ES, LEGAIS_EN } = require('./guias-idiomas.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://epubly.app';
@@ -64,7 +68,7 @@ function par(nome, legenda) {
 // "PDF de texto", explicado na primeira vez em cada página. Guia não cita outros conversores.
 const GUIAS = [
   {
-    slug: 'pdf-escaneado-para-epub',
+    slug: 'pdf-escaneado-para-epub', grupo: 'escaneado',
     titulo: 'Converter PDF escaneado para EPUB',
     seoTitle: 'Converter PDF escaneado para EPUB com OCR · Epubly',
     descricao: 'Transforme PDF escaneado, xerox ou foto de livro em EPUB com texto que se ajusta à tela do Kindle, Kobo ou celular. 150 páginas grátis por mês, sem cadastro.',
@@ -117,7 +121,7 @@ const GUIAS = [
 </dl>`,
   },
   {
-    slug: 'pdf-no-kindle',
+    slug: 'pdf-no-kindle', grupo: 'kindle',
     titulo: 'Como ler PDF no Kindle sem letra miúda',
     seoTitle: 'Como ler PDF no Kindle sem letra miúda · Epubly',
     descricao: 'PDF no Kindle fica com letra pequena e não se ajusta à tela. Converta para EPUB e envie pelo Send to Kindle ou por e-mail. Funciona também com PDF escaneado.',
@@ -155,7 +159,7 @@ const GUIAS = [
 </dl>`,
   },
   {
-    slug: 'pdf-no-kobo',
+    slug: 'pdf-no-kobo', grupo: 'kobo',
     titulo: 'Como ler PDF no Kobo com o texto ajustado à tela',
     seoTitle: 'Como ler PDF no Kobo com o texto ajustado à tela · Epubly',
     descricao: 'Converta PDF em EPUB para ler no Kobo com letra no tamanho certo, sumário e grifos. Copie pelo cabo USB. Funciona também com PDF escaneado.',
@@ -188,7 +192,7 @@ const GUIAS = [
 </dl>`,
   },
   {
-    slug: 'koreader-opds',
+    slug: 'koreader-opds', grupo: 'koreader',
     titulo: 'Mandar livros para o KOReader sem cabo, pelo catálogo OPDS',
     seoTitle: 'KOReader: receber livros sem cabo pelo catálogo OPDS · Epubly',
     descricao: 'Configure uma vez o catálogo OPDS do Epubly no KOReader e baixe no aparelho os EPUBs que você converteu, sem cabo e sem conta.',
@@ -267,7 +271,7 @@ const GUIAS = [
 // serviço de OCR ou o meio de pagamento? Mude aqui também.
 const LEGAIS = [
   {
-    slug: 'privacidade',
+    slug: 'privacidade', grupo: 'privacidade',
     titulo: 'Privacidade',
     seoTitle: 'Privacidade · Epubly',
     descricao: 'O que acontece com o seu PDF no Epubly: o que fica no navegador, o que é enviado, para quem e por quanto tempo.',
@@ -314,7 +318,7 @@ const LEGAIS = [
 <p>Dúvidas e pedidos sobre os seus dados: <a href="${CONTATO}" rel="noopener">github.com/pdvrx/epubly/issues</a>. As mensagens ali são públicas, então não inclua dados pessoais.</p>`,
   },
   {
-    slug: 'termos',
+    slug: 'termos', grupo: 'termos',
     titulo: 'Termos de uso',
     seoTitle: 'Termos de uso · Epubly',
     descricao: 'As regras do Epubly em poucas linhas: o que o serviço oferece, os limites e como funcionam as doações.',
@@ -349,6 +353,45 @@ const LEGAIS = [
   },
 ];
 
+// ── Idiomas ─────────────────────────────────────────────────────────────────
+const site = idiomas.lerSite(ROOT), textos = idiomas.lerTextos(site);
+const MOLDURA = {
+  pt: { html: 'pt-BR', og: 'pt_BR', base: '/', guias: '/guias/', privacidade: '/privacidade/', termos: '/termos/', tGuias: 'Guias', data: HOJE_POR_EXTENSO,
+    pular: 'Ir para o conteúdo', inicio: 'Epubly, página inicial', nav: 'Principal', exemplos: 'Exemplos', como: 'Como funciona', converter: 'Converter PDF',
+    pe: 'Feito e mantido por uma pessoa, no Brasil.', tPriv: 'Privacidade', tTermos: 'Termos', codigo: 'Código-fonte', contato: 'Contato',
+    meu: 'Converter meu PDF', sem: 'Sem cadastro e sem instalar nada.', atualizado: 'Atualizado em', escolher: 'Escolher um PDF', outros: 'Outros guias', ogAlt: 'Epubly: converta PDF em EPUB para ler no e-reader' },
+  en: { html: 'en', og: 'en_US', base: '/en/', guias: '/en/guides/', privacidade: '/en/privacy/', termos: '/en/terms/', tGuias: 'Guides', data: 'December 28, 2026',
+    pular: 'Skip to content', inicio: 'Epubly, home', nav: 'Main', exemplos: 'Examples', como: 'How it works', converter: 'Convert a PDF',
+    pe: 'Made and maintained by one person, in Brazil.', tPriv: 'Privacy', tTermos: 'Terms', codigo: 'Source code', contato: 'Contact',
+    meu: 'Convert my PDF', sem: 'No sign-up, nothing to install.', atualizado: 'Updated on', escolher: 'Choose a PDF', outros: 'Other guides', ogAlt: 'Epubly: convert PDF to EPUB for your e-reader', antes: 'Before, in the PDF', depois: 'After, in the EPUB' },
+  es: { html: 'es', og: 'es_ES', base: '/es/', guias: '/es/guias/', privacidade: '/privacidade/', termos: '/termos/', tGuias: 'Guías', data: '28 de diciembre de 2026',
+    pular: 'Ir al contenido', inicio: 'Epubly, inicio', nav: 'Principal', exemplos: 'Ejemplos', como: 'Cómo funciona', converter: 'Convertir PDF',
+    pe: 'Hecho y mantenido por una persona, en Brasil.', tPriv: 'Privacidad', tTermos: 'Términos', codigo: 'Código fuente', contato: 'Contacto',
+    meu: 'Convertir mi PDF', sem: 'Sin registro y sin instalar nada.', atualizado: 'Actualizado el', escolher: 'Elegir un PDF', outros: 'Otras guías', ogAlt: 'Epubly: convierte PDF en EPUB para leer en el e-reader', antes: 'Antes, en el PDF', depois: 'Después, en el EPUB' },
+};
+const LEG_EN = LEGAIS_EN({ REPO, CONTATO });
+const caminho = (lang, slug) => (lang === 'pt' ? '' : lang + '/') + slug;
+// grupo → { pt: url, en: url, es: url }, para o hreflang
+const EQUIV = { inicio: { pt: SITE + '/', en: SITE + '/en/', es: SITE + '/es/' }, guias: { pt: SITE + '/guias/', en: SITE + '/en/guides/', es: SITE + '/es/guias/' } };
+for (const [lang, lista] of [['pt', GUIAS.concat(LEGAIS)], ['en', EN.concat(LEG_EN)], ['es', ES]])
+  for (const p of lista) if (p.grupo) (EQUIV[p.grupo] = EQUIV[p.grupo] || {})[lang] = `${SITE}/${caminho(lang, p.slug)}/`;
+function alternativas(grupo) {
+  const e = EQUIV[grupo]; if (!e || Object.keys(e).length < 2) return '';
+  return Object.keys(e).map(l => `\n<link rel="alternate" hreflang="${l}" href="${e[l]}">`).join('') + (e.en ? `\n<link rel="alternate" hreflang="x-default" href="${e.en}">` : '');
+}
+// Antes e depois nos outros idiomas: textos alternativos e fontes vêm do I18N do site.
+const NOMES = [, 'escaneado', 'duas-colunas', 'livro-a4', 'estilos', 'fluxograma'];
+function parIdioma(lang, n, legenda) {
+  const T = textos.I18N[lang], M = MOLDURA[lang];
+  const lado = (l, rot) => `
+        <figure><figcaption>${rot}</figcaption><div class="tela"><img src="/assets/resultados/${NOMES[n]}-${l}.webp" width="360" height="504" alt="${esc(T['resAlt' + n + l])}"></div></figure>`;
+  return `<div class="exemplo${n === 5 ? ' inteira' : ''}">
+      <div class="par">${lado('a', M.antes)}${lado('b', M.depois)}
+      </div>
+      <p>${esc(legenda)} <small>${T['resSrc' + n]}</small></p>
+    </div>`;
+}
+
 // ── Moldura comum ───────────────────────────────────────────────────────────
 const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'";
 // ANTES: ICON era o favicon antigo (aparelho) em data URI. AGORA: marca aprovada em 13/12/2026, servida de /assets/marca/.
@@ -356,12 +399,12 @@ const OG_IMAGEM = SITE + '/assets/og.png';
 
 // ANTES: a própria página pedia o gtag.js ao Google, com ou sem consentimento. AGORA: só o guia.js, que
 // carrega o Analytics depois do "Aceitar" (ver assets/guia.js).
-function cabeca({ url, seoTitle, descricao, ld, indexar }) {
+function cabeca({ url, seoTitle, descricao, ld, indexar, lang = 'pt', grupo }) {
   return `<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(seoTitle)}</title>
 <meta name="description" content="${esc(descricao)}">${indexar ? `
-<link rel="canonical" href="${url}">
+<link rel="canonical" href="${url}">${alternativas(grupo)}
 <meta property="og:type" content="article">
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(seoTitle)}">
@@ -369,8 +412,8 @@ function cabeca({ url, seoTitle, descricao, ld, indexar }) {
 <meta property="og:image" content="${OG_IMAGEM}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Epubly: converta PDF em EPUB para ler no e-reader">
-<meta property="og:locale" content="pt_BR">
+<meta property="og:image:alt" content="${MOLDURA[lang].ogAlt}">
+<meta property="og:locale" content="${MOLDURA[lang].og}">
 <meta property="og:site_name" content="Epubly">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${OG_IMAGEM}">
@@ -391,26 +434,27 @@ function cabeca({ url, seoTitle, descricao, ld, indexar }) {
 }
 
 // Menu e rodapé iguais aos da página inicial.
-function documento(cabecaHtml, principal, atual) {
+function documento(cabecaHtml, principal, atual, lang = 'pt') {
+  const M = MOLDURA[lang];
   const link = (href, texto) => `<a href="${href}"${href === atual ? ' aria-current="page"' : ''}>${texto}</a>`;
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${M.html}">
 <head>
 ${cabecaHtml}
 </head>
 <body>
-<a class="sr-only" href="#conteudo">Ir para o conteúdo</a>
+<a class="sr-only" href="#conteudo">${M.pular}</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Epubly, página inicial"><img src="/assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32"></a>
-    <nav aria-label="Principal">
+    <a class="brand" href="${M.base}" aria-label="${M.inicio}"><img src="/assets/marca/epubly-assinatura-cor.svg" alt="" width="109" height="32"></a>
+    <nav aria-label="${M.nav}">
       <ul class="nav">
-        <li><a href="/#resultados">Exemplos</a></li>
-        <li><a href="/#como-funciona">Como funciona</a></li>
-        <li>${link('/guias/', 'Guias')}</li>
+        <li><a href="${M.base}#resultados">${M.exemplos}</a></li>
+        <li><a href="${M.base}#como-funciona">${M.como}</a></li>
+        <li>${link(M.guias, M.tGuias)}</li>
       </ul>
     </nav>
-    <a class="btn top-cta" href="/">Converter PDF</a>
+    <a class="btn top-cta" href="${M.base}">${M.converter}</a>
   </div>
 </header>
 <main id="conteudo">
@@ -418,11 +462,11 @@ ${principal}
 </main>
 <footer class="foot">
   <div class="wrap">
-    <p>Feito e mantido por uma pessoa, no Brasil.</p>
-    ${link('/privacidade/', 'Privacidade')}
-    ${link('/termos/', 'Termos')}
-    <a href="${REPO}" rel="noopener">Código-fonte</a>
-    <a href="${CONTATO}" rel="noopener">Contato</a>
+    <p>${M.pe}</p>
+    ${link(M.privacidade, M.tPriv)}
+    ${link(M.termos, M.tTermos)}
+    <a href="${REPO}" rel="noopener">${M.codigo}</a>
+    <a href="${CONTATO}" rel="noopener">${M.contato}</a>
   </div>
 </footer>
 </body>
@@ -430,11 +474,11 @@ ${principal}
 `;
 }
 
-function pagina({ url, seoTitle, descricao, h1, lede, corpo, crumbs, imagem, lateral, cta, larga }) {
+function pagina({ lang = 'pt', grupo, url, seoTitle, descricao, h1, lede, corpo, crumbs, imagem, lateral, cta, larga }) {
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebPage', '@id': url, url, name: seoTitle, description: descricao, inLanguage: 'pt-BR', dateModified: HOJE,
+      { '@type': 'WebPage', '@id': url, url, name: seoTitle, description: descricao, inLanguage: MOLDURA[lang].html, dateModified: HOJE,
         isPartOf: { '@type': 'WebSite', name: 'Epubly', url: SITE + '/' } },
       { '@type': 'BreadcrumbList', itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: c[1] })) },
     ],
@@ -445,32 +489,32 @@ function pagina({ url, seoTitle, descricao, h1, lede, corpo, crumbs, imagem, lat
     <p class="crumbs">${migalhas}</p>
     <h1>${esc(h1)}</h1>
     <p class="lede">${esc(lede)}</p>${cta === false ? '' : `
-    <div class="cta"><a class="btn" href="/">Converter meu PDF</a><small>Sem cadastro e sem instalar nada.</small></div>`}
-    <p class="data">Atualizado em <time datetime="${HOJE}">${HOJE_POR_EXTENSO}</time></p>
+    <div class="cta"><a class="btn" href="${MOLDURA[lang].base}">${MOLDURA[lang].meu}</a><small>${MOLDURA[lang].sem}</small></div>`}
+    <p class="data">${MOLDURA[lang].atualizado} <time datetime="${HOJE}">${MOLDURA[lang].data}</time></p>
     </div>${imagem ? `
     ${imagem}` : ''}
   </div></div>
   <div class="sheet"><div class="wrap${lateral ? ' com-lateral' : ''}"><article class="doc${larga ? ' larga' : ''}">
 ${corpo.trim()}
   </article>${lateral || ''}</div></div>`;
-  return documento(cabeca({ url, seoTitle, descricao, ld, indexar: true }), principal, url.replace(SITE, ''));
+  return documento(cabeca({ url, seoTitle, descricao, ld, indexar: true, lang, grupo }), principal, url.replace(SITE, ''), lang);
 }
 
 // ANTES: todo guia fechava com "O conversor roda no navegador e não pede cadastro." AGORA: um convite
 // ligado ao assunto do guia (campo "fecho").
-function fimDoGuia(g) {
+function fimDoGuia(g, lang = 'pt') {
   return `
 <div class="end">
 <p>${esc(g.fecho)}</p>
-<a class="btn" href="/">Escolher um PDF</a>
+<a class="btn" href="${MOLDURA[lang].base}">${MOLDURA[lang].escolher}</a>
 </div>`;
 }
 // Os outros guias ficam na coluna da direita no computador e no fim da página no celular.
-function outrosGuias(atual) {
-  const outros = GUIAS.filter(g => g.slug !== atual).map(g => `<li><a href="/${g.slug}/">${esc(g.titulo)}</a></li>`).join('\n    ');
+function outrosGuias(atual, lang = 'pt', lista = GUIAS) {
+  const outros = lista.filter(g => g.slug !== atual).map(g => `<li><a href="/${caminho(lang, g.slug)}/">${esc(g.titulo)}</a></li>`).join('\n    ');
   return `
   <aside class="lateral" aria-labelledby="outros">
-    <h2 id="outros">Outros guias</h2>
+    <h2 id="outros">${MOLDURA[lang].outros}</h2>
     <ul>
     ${outros}
     </ul>
@@ -482,7 +526,7 @@ function escrever(rel, html) {
   const alvo = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(alvo), { recursive: true });
   // Espaço que não quebra: "R$ 10" e "24 h" nunca se partem no fim da linha.
-  fs.writeFileSync(alvo, html.replace(/R\$ (?=\d)/g, 'R$\u00a0').replace(/24 h\)/g, '24\u00a0h)'));
+  fs.writeFileSync(alvo, html.replace(/R\$ (?=\d)/g, 'R$\u00a0').replace(/US\$ (?=\d)/g, 'US$$\u00a0').replace(/24 h\)/g, '24\u00a0h)'));
   console.log('ok', rel);
 }
 
@@ -492,7 +536,7 @@ const guiasCrumb = ['Guias', SITE + '/guias/'];
 for (const g of GUIAS) {
   const url = `${SITE}/${g.slug}/`;
   escrever(`${g.slug}/index.html`, pagina({
-    url, seoTitle: g.seoTitle, descricao: g.descricao, h1: g.titulo, lede: g.lede,
+    url, grupo: g.grupo, seoTitle: g.seoTitle, descricao: g.descricao, h1: g.titulo, lede: g.lede,
     corpo: g.corpo + fimDoGuia(g), imagem: g.imagem, lateral: outrosGuias(g.slug),
     crumbs: [inicio, guiasCrumb, [g.titulo, url]],
   }));
@@ -501,14 +545,14 @@ for (const g of GUIAS) {
 for (const p of LEGAIS) {
   const url = `${SITE}/${p.slug}/`;
   escrever(`${p.slug}/index.html`, pagina({
-    url, seoTitle: p.seoTitle, descricao: p.descricao, h1: p.titulo, lede: p.lede, corpo: p.corpo,
+    url, grupo: p.grupo, seoTitle: p.seoTitle, descricao: p.descricao, h1: p.titulo, lede: p.lede, corpo: p.corpo,
     crumbs: [inicio, [p.titulo, url]], cta: false, larga: true,
   }));
 }
 
 const lista = GUIAS.map(g => `<li><a href="/${g.slug}/">${esc(g.titulo)}</a><p>${esc(g.resumo)}</p></li>`).join('\n  ');
 escrever('guias/index.html', pagina({
-  url: SITE + '/guias/',
+  url: SITE + '/guias/', grupo: 'guias',
   seoTitle: 'Guias: PDF no Kindle, Kobo e KOReader · Epubly',
   descricao: 'Guias curtos para ler PDF num e-reader: Kindle, Kobo, KOReader, PDF escaneado e textos acadêmicos.',
   h1: 'Guias para ler PDF num e-reader',
@@ -527,7 +571,37 @@ escrever('404.html', documento(
     <div class="cta"><a class="btn" href="/">Converter um PDF</a><a class="btn linha" href="/guias/">Ver os guias</a></div>
   </div></div>`));
 
-const urls = [SITE + '/', SITE + '/guias/'].concat(GUIAS.concat(LEGAIS).map(g => `${SITE}/${g.slug}/`));
+// ── Inglês e espanhol (28/12/2026) ───────────────────────────────────────────
+const INDICE = {
+  en: { slug: 'guides', seoTitle: 'Guides: PDFs on Kindle, Kobo and KOReader · Epubly', h1: 'Guides for reading PDFs on an e-reader',
+    descricao: 'Short guides for hard PDFs on an e-reader: scans, two columns, footnotes, Kindle, Kobo and KOReader over Wi-Fi.',
+    lede: 'Short answers for the PDFs that read badly on an e-reader: scans, two-column papers and pages full of footnotes.' },
+  es: { slug: 'guias', seoTitle: 'Guías: PDF en Kindle, Kobo y KOReader · Epubly', h1: 'Guías para leer PDF en un e-reader',
+    descricao: 'Guías cortas para leer PDF difíciles en un e-reader: escaneados, a dos columnas y KOReader por Wi-Fi.',
+    lede: 'Respuestas cortas para los PDF que se leen mal en un e-reader: escaneados y artículos a dos columnas.' },
+};
+for (const [lang, guias, legais] of [['en', EN, LEG_EN], ['es', ES, []]]) {
+  const M = MOLDURA[lang], ini = ['Epubly', SITE + M.base], idx = INDICE[lang], crumbG = [M.tGuias, SITE + M.guias];
+  // sem passar por escrever(): a troca de espaços mexeria no código do conversor
+  fs.mkdirSync(path.join(ROOT, lang), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, lang, 'index.html'), idiomas.paginaIdioma(site, lang, textos, SITE));
+  console.log('ok', lang + '/index.html');
+  for (const g of guias) {
+    const url = `${SITE}/${lang}/${g.slug}/`;
+    escrever(`${lang}/${g.slug}/index.html`, pagina({ lang, grupo: g.grupo, url, seoTitle: g.seoTitle, descricao: g.descricao, h1: g.titulo, lede: g.lede,
+      corpo: g.corpo + fimDoGuia(g, lang), imagem: parIdioma(lang, g.imagem, g.legenda), lateral: outrosGuias(g.slug, lang, guias), crumbs: [ini, crumbG, [g.titulo, url]] }));
+  }
+  for (const p of legais) {
+    const url = `${SITE}/${lang}/${p.slug}/`;
+    escrever(`${lang}/${p.slug}/index.html`, pagina({ lang, grupo: p.grupo, url, seoTitle: p.seoTitle, descricao: p.descricao, h1: p.titulo, lede: p.lede, corpo: p.corpo,
+      crumbs: [ini, [p.titulo, url]], cta: false, larga: true }));
+  }
+  escrever(`${lang}/${idx.slug}/index.html`, pagina({ lang, grupo: 'guias', url: SITE + M.guias, seoTitle: idx.seoTitle, descricao: idx.descricao, h1: idx.h1, lede: idx.lede,
+    corpo: '<ul class="list">\n  ' + guias.map(g => `<li><a href="/${lang}/${g.slug}/">${esc(g.titulo)}</a><p>${esc(g.resumo)}</p></li>`).join('\n  ') + '\n</ul>', crumbs: [ini, crumbG] }));
+}
+
+const urls = [SITE + '/', SITE + '/guias/'].concat(GUIAS.concat(LEGAIS).map(g => `${SITE}/${g.slug}/`),
+  ['/en/', '/en/guides/', '/es/', '/es/guias/'].map(c => SITE + c), EN.concat(LEG_EN).map(g => `${SITE}/en/${g.slug}/`), ES.map(g => `${SITE}/es/${g.slug}/`));
 escrever('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(u => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${HOJE}</lastmod>\n  </url>`).join('\n')}
