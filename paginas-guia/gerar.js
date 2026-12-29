@@ -288,7 +288,7 @@ const LEGAIS = [
 <dl class="casos">
   <div><dt>Cota de páginas</dt><dd><p>Para contar as páginas grátis do mês, o servidor guarda um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), cada um com o número de páginas lidas. Os dois são apagados 40 dias depois do último uso.</p></dd></div>
   <div><dt>Limites diários</dt><dd><p>Para evitar abuso, o IP também entra em contadores de conversões, envios ao catálogo e tentativas de doação, apagados em 24 horas.</p></dd></div>
-  <div><dt>Doações</dt><dd><p>O pagamento é feito no site do Mercado Pago, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, páginas e código do saldo: por 30 dias se o pagamento não for concluído, por 400 dias se for. O saldo de páginas fica guardado sem prazo, ligado só ao código.</p></dd></div>
+  <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, páginas e código do saldo: por 30 dias se o pagamento não for concluído, por 400 dias se for. O saldo de páginas fica guardado sem prazo, ligado só ao código.</p></dd></div>
 </dl>
 
 <h2>Outros serviços que o site usa</h2>
@@ -338,6 +338,7 @@ const LEGAIS = [
 <h2>Doações e páginas extras</h2>
 <ul>
   <li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago. Elas pagam a leitura dos PDFs escaneados e a manutenção do site.</li>
+  <li>Fora do Brasil, dá para comprar páginas extras em dólar, de US$ 3 a US$ 100, com cartão, pelo Stripe: US$ 3 dão 920.</li>
   <li>A partir de R$ 10, a doação libera páginas extras para PDF escaneado: R$ 10 dão 570. O número aparece antes de você pagar.</li>
   <li>As páginas extras não vencem e só são usadas depois que as grátis do mês acabam. Página que falha na leitura não é descontada.</li>
   <li>O saldo fica ligado a um código, sem nome nem conta. Guarde o código: quem tem ele usa o saldo, e sem ele não dá para recuperar.</li>

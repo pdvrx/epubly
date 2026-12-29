@@ -539,7 +539,9 @@ main:not(.has-file) .book-head { display: none; }
      sombra do aparelho terminava numa linha reta. AGORA: 44px de folga embaixo (a sombra desce ~40px),
      e os pontinhos sobem o mesmo tanto. */
   .r-stage::-webkit-scrollbar { display: none; }
-  .r-panel, .r-panel[hidden] { display: block; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
+  /* !important: a regra geral [hidden] { display: none !important } (crítica de UX, 28/12/2026) escondia os
+     outros quatro cartões e não havia para onde arrastar. Aqui o hidden só marca a aba, não some com o cartão. */
+  .r-panel, .r-panel[hidden] { display: block !important; flex: 0 0 min(560px, calc(100% - 28px)); scroll-snap-align: start; }
   /* 14/12/2026, balanço no celular: o título da seção ficava a 24px do cartão, a mesma distância de
      dentro do cartão, e tudo se misturava; o texto pesava mais que os aparelhos. AGORA: mais ar entre a
      abertura e os cartões, texto do cartão um degrau menor e mais junto, aparelhos maiores (espiada menor). */
@@ -1337,7 +1339,7 @@ var I18N = {
   pt: {
     // ANTES: stripeMinErr ficava fora do bloco de cada idioma e o site mostrava o nome da chave. AGORA: dentro.
     stripeMinErr: 'Valor entre US$ 3 e US$ 100, sem centavos.',
-    stripeTitle: 'Doe pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. Cada doação vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', paypalTitle: 'Apoie pelo PayPal', paypalIntro: 'Conta PayPal ou cartão internacional, em dólar. Cada apoio vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.', paypalTest: 'Modo de teste (sandbox do PayPal): entre com uma conta de comprador de teste. Nada é cobrado de verdade.', apoioCancel: 'Pagamento cancelado. Nada foi cobrado.', apoioTrocaExt: 'Mora fora do Brasil? Doe em dólar pelo Stripe.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
+    stripeTitle: 'Páginas de OCR pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. As páginas servem para PDF escaneado e não vencem. PDF de texto é sempre gratuito.', stripeBuy: 'Comprar', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', paypalTitle: 'Apoie pelo PayPal', paypalIntro: 'Conta PayPal ou cartão internacional, em dólar. Cada apoio vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.', paypalTest: 'Modo de teste (sandbox do PayPal): entre com uma conta de comprador de teste. Nada é cobrado de verdade.', apoioCancel: 'Pagamento cancelado. Nada foi cobrado.', apoioTrocaExt: 'Mora fora do Brasil? Pague em dólar, com cartão.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
     apoioFreeLabel: 'Páginas grátis de OCR neste mês:', apoioFreeOf: 'de',
     apoioNewTab: 'O pagamento abriu em outra aba. O saldo aparece aqui após a confirmação.',
     apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. Doações a partir de R$ 10 viram páginas de OCR, sem validade. PDF de texto é sempre gratuito.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Valor entre R$ 5 e R$ 500, sem centavos.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Doação confirmada. Obrigado.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não foi possível abrir o pagamento. Tente novamente.', apoioWait: 'Confirmando o pagamento…', apoioOk: 'Pagamento confirmado: +{n} páginas.', apoioPending: 'Pagamento ainda não confirmado. Esta janela atualiza sozinha.', apoioFail: 'Pagamento não aprovado. Nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
@@ -1421,7 +1423,7 @@ var I18N = {
     kindleEmailBad: 'Escreva o endereço que termina em @kindle.com.',
     shareBtn: 'Abrir no app de leitura',
     donateTitle: 'Apoiar o Epubly',
-    donateIntro: 'O Epubly é gratuito e mantido por uma pessoa. As doações pagam o OCR dos PDFs escaneados e a manutenção do site.',
+    donateIntro: 'O Epubly é gratuito e mantido por uma pessoa. O apoio de quem usa paga o OCR dos PDFs escaneados e a manutenção do site.',
                     costThisBook: 'Este EPUB usou {n} páginas de OCR. Se foi útil, considere apoiar o Epubly.', costDonate: 'Apoiar o Epubly',
         cacheReused: '{n} página(s) recuperada(s) do cache, sem custo', ocrTime: 'OCR em {t}', etaLeft: 'faltam ~{t}', closeLabel: 'Fechar', figMissing: 'Figura {n}: imagem não extraída',
     einkSample: 'Prévia de texto em tela e-ink. Escolha um PDF para ver a sua página.',
@@ -1468,7 +1470,7 @@ var I18N = {
     guideKindle: 'Guia: PDF no Kindle',
     guideKobo: 'Guia: PDF no Kobo',
     guideKo: 'Guia: catálogo no KOReader',
-    donateWhy: 'As páginas grátis deste mês acabaram. Uma doação libera páginas extras agora. Se preferir esperar, as grátis voltam no dia 1º.',
+    donateWhy: 'As páginas grátis deste mês acabaram. Dá para liberar páginas extras agora. Se preferir esperar, as grátis voltam no dia 1º.',
     consentText: 'O Epubly pode contar visitas e conversões com o Google Analytics? Ele recebe o número de páginas e o tamanho do PDF, nunca o nome nem o conteúdo.',
     consentNo: 'Recusar',
     consentYes: 'Aceitar',
@@ -1524,7 +1526,7 @@ var I18N = {
   },
   en: {
     stripeMinErr: 'Amount between US$ 3 and US$ 100, whole dollars only.',
-    stripeTitle: 'Donate through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. Each donation becomes OCR pages that never expire. Text PDFs are always free.', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', paypalTitle: 'Support Epubly with PayPal', paypalIntro: 'PayPal account or international card, in US dollars. Each purchase becomes OCR pages that never expire. Text PDFs are always free.', paypalTest: 'Test mode (PayPal sandbox): log in with a sandbox buyer account. Nothing is really charged.', apoioCancel: 'Payment cancelled. Nothing was charged.', apoioTrocaExt: 'Outside Brazil? Donate in dollars through Stripe.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
+    stripeTitle: 'OCR pages through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. The pages are for scanned PDFs and never expire. Text PDFs are always free.', stripeBuy: 'Buy', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', paypalTitle: 'Support Epubly with PayPal', paypalIntro: 'PayPal account or international card, in US dollars. Each purchase becomes OCR pages that never expire. Text PDFs are always free.', paypalTest: 'Test mode (PayPal sandbox): log in with a sandbox buyer account. Nothing is really charged.', apoioCancel: 'Payment cancelled. Nothing was charged.', apoioTrocaExt: 'Outside Brazil? Pay in US dollars by card.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
     apoioFreeLabel: 'Free OCR pages this month:', apoioFreeOf: 'of',
     apoioNewTab: 'The payment opened in another tab. Your balance appears here once it is confirmed.',
     apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. Donations of R$ 10 or more become OCR pages that never expire. Text PDFs are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Amount between R$ 5 and R$ 500, whole reais only.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Donation confirmed. Thank you.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment. Please try again.', apoioWait: 'Confirming the payment…', apoioOk: 'Payment confirmed: +{n} pages.', apoioPending: 'Payment not confirmed yet. This window updates on its own.', apoioFail: 'Payment not approved. Nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
@@ -1608,7 +1610,7 @@ var I18N = {
     kindleEmailBad: 'Type the address ending in @kindle.com.',
     shareBtn: 'Open in reading app',
     donateTitle: 'Support Epubly',
-    donateIntro: 'Epubly is free and run by one person. Donations pay for OCR on scanned PDFs and for keeping the site running.',
+    donateIntro: 'Epubly is free and run by one person. Support from readers pays for OCR on scanned PDFs and for keeping the site running.',
                     costThisBook: 'This EPUB used {n} OCR pages. If it helped, consider supporting Epubly.', costDonate: 'Support Epubly',
         cacheReused: '{n} page(s) reused from cache, at no cost', ocrTime: 'OCR in {t}', etaLeft: '~{t} left', closeLabel: 'Close', figMissing: 'Figure {n}: image not extracted',
     einkSample: 'Preview of text on an e-ink screen. Choose a PDF to see your page.',
@@ -1654,7 +1656,7 @@ var I18N = {
     guideKindle: 'Guide: PDF on Kindle (in Portuguese)',
     guideKobo: 'Guide: PDF on Kobo (in Portuguese)',
     guideKo: 'Guide: KOReader catalog (in Portuguese)',
-    donateWhy: 'This month’s free pages are used up. A donation unlocks extra pages now. If you prefer to wait, free pages come back on the 1st.',
+    donateWhy: 'This month’s free pages are used up. You can add extra pages now. If you prefer to wait, free pages come back on the 1st.',
     consentText: 'May Epubly count visits and conversions with Google Analytics? It gets the page count and file size, never the name or the content.',
     consentNo: 'Decline',
     consentYes: 'Accept',
@@ -1710,7 +1712,7 @@ var I18N = {
   },
   es: {
     stripeMinErr: 'Monto entre US$ 3 y US$ 100, sin centavos.',
-    stripeTitle: 'Dona por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. Cada donación se convierte en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', paypalTitle: 'Apoya con PayPal', paypalIntro: 'Cuenta PayPal o tarjeta internacional, en dólares. Cada apoyo se convierte en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', paypalTest: 'Modo de prueba (sandbox de PayPal): entra con una cuenta de comprador de prueba. No se cobra nada de verdad.', apoioCancel: 'Pago cancelado. No se cobró nada.', apoioTrocaExt: '¿Fuera de Brasil? Dona en dólares por Stripe.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
+    stripeTitle: 'Páginas de OCR por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. Las páginas sirven para PDF escaneados y no vencen. El PDF de texto siempre es gratis.', stripeBuy: 'Comprar', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', paypalTitle: 'Apoya con PayPal', paypalIntro: 'Cuenta PayPal o tarjeta internacional, en dólares. Cada apoyo se convierte en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', paypalTest: 'Modo de prueba (sandbox de PayPal): entra con una cuenta de comprador de prueba. No se cobra nada de verdad.', apoioCancel: 'Pago cancelado. No se cobró nada.', apoioTrocaExt: '¿Fuera de Brasil? Paga en dólares, con tarjeta.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
     apoioFreeLabel: 'Páginas gratis de OCR este mes:', apoioFreeOf: 'de',
     apoioNewTab: 'El pago se abrió en otra pestaña. El saldo aparece aquí cuando se confirme.',
     apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Las donaciones desde R$ 10 se convierten en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Monto entre R$ 5 y R$ 500, sin centavos.', apoioNoPages: 'solo donación, por Pix', apoioThanks: 'Donación confirmada. Gracias.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago. Inténtalo de nuevo.', apoioWait: 'Confirmando el pago…', apoioOk: 'Pago confirmado: +{n} páginas.', apoioPending: 'Pago aún no confirmado. Esta ventana se actualiza sola.', apoioFail: 'Pago no aprobado. No se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
@@ -1794,7 +1796,7 @@ var I18N = {
     kindleEmailBad: 'Escribe la dirección que termina en @kindle.com.',
     shareBtn: 'Abrir en la app de lectura',
     donateTitle: 'Apoyar Epubly',
-    donateIntro: 'Epubly es gratis y lo mantiene una persona. Las donaciones pagan el OCR de los PDF escaneados y el mantenimiento del sitio.',
+    donateIntro: 'Epubly es gratis y lo mantiene una persona. El apoyo de quienes lo usan paga el OCR de los PDF escaneados y el mantenimiento del sitio.',
                     costThisBook: 'Este EPUB usó {n} páginas de OCR. Si te sirvió, considera apoyar a Epubly.', costDonate: 'Apoyar a Epubly',
         cacheReused: '{n} página(s) recuperada(s) de la caché, sin costo', ocrTime: 'OCR en {t}', etaLeft: 'faltan ~{t}', closeLabel: 'Cerrar', figMissing: 'Figura {n}: imagen no extraída',
     einkSample: 'Vista previa de texto en pantalla e-ink. Elige un PDF para ver tu página.',
@@ -1840,7 +1842,7 @@ var I18N = {
     guideKindle: 'Guía: PDF en Kindle (en portugués)',
     guideKobo: 'Guía: PDF en Kobo (en portugués)',
     guideKo: 'Guía: catálogo en KOReader (en portugués)',
-    donateWhy: 'Las páginas gratis de este mes se acabaron. Una donación libera páginas extra ahora. Si prefieres esperar, las gratis vuelven el día 1.',
+    donateWhy: 'Las páginas gratis de este mes se acabaron. Puedes añadir páginas extra ahora. Si prefieres esperar, las gratis vuelven el día 1.',
     consentText: '¿Puede Epubly contar visitas y conversiones con Google Analytics? Recibe el número de páginas y el tamaño del PDF, nunca el nombre ni el contenido.',
     consentNo: 'Rechazar',
     consentYes: 'Aceptar',
@@ -12397,7 +12399,7 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     if (!order || !/^[0-9A-Z]{26}$/.test(order)) return;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     if (typeof openModal === 'function') openModal('donateModal');
-    // O PayPal volta com &cancelado=1 quando a pessoa desiste: não fica 2 min dizendo "aguardando".
+    // O PayPal e o Stripe voltam com &cancelado=1 quando a pessoa desiste: não fica 2 min dizendo "aguardando".
     if (q.get('cancelado')) { msg(tr('apoioCancel')); return; }
     msg(tr('apoioWait'));
     pollOrder(order, 40, 3000, true);
@@ -12440,6 +12442,9 @@ document.addEventListener('DOMContentLoaded', renderUserCounter);
     // com o PayPal ligado no Worker, o mesmo quadro passa a cobrar pelo PayPal.
     var ppOk = d.paypal === 'producao' || (d.paypal === 'teste' && tester);
     var stOk = ppOk || d.stripe === 'producao' || (d.stripe === 'teste' && tester);
+    // ANTES: PayPal em teste passava na frente do Stripe já em produção, para quem abriu o site com ?apoioteste.
+    // AGORA (28/12/2026, conta do Stripe aprovada): quem está em produção vence; empate fica com o PayPal.
+    if (d.stripe === 'producao' && d.paypal !== 'producao') ppOk = false;
     if (ppOk) _extProv = 'paypal';
     var porDolar = ppOk ? d.paypalPorDolar : d.stripePorDolar;
     if (typeof porDolar === 'number' && porDolar > 0) _porDolar = porDolar;
@@ -12691,8 +12696,8 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal" style="max-width:440px;">
     <button class="modal-close" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 id="donateTitleH" data-i18n="donateTitle">Apoiar o Epubly</h2>
-    <p class="donate-why" id="donateWhy" data-i18n="donateWhy" hidden>As páginas grátis deste mês acabaram. Uma doação libera páginas extras agora. Se preferir esperar, as grátis voltam no dia 1º.</p>
-    <p class="m-intro" data-i18n="donateIntro">O Epubly é gratuito e mantido por uma pessoa. As doações pagam o OCR dos PDFs escaneados e a manutenção do site.</p>
+    <p class="donate-why" id="donateWhy" data-i18n="donateWhy" hidden>As páginas grátis deste mês acabaram. Dá para liberar páginas extras agora. Se preferir esperar, as grátis voltam no dia 1º.</p>
+    <p class="m-intro" data-i18n="donateIntro">O Epubly é gratuito e mantido por uma pessoa. O apoio de quem usa paga o OCR dos PDFs escaneados e a manutenção do site.</p>
 
     <!-- ANTES: só doação livre. AGORA (11/12/2026): apoio que vira páginas de OCR, pago pelo
          Mercado Pago (Pix ou cartão), com o preço definido no Worker. A doação livre continua abaixo. -->
@@ -12717,8 +12722,8 @@ document.addEventListener('DOMContentLoaded', function() {
          fora do Brasil, Stripe em dólar, com as mesmas páginas pelo triplo do custo (ver stripeApoio
          no worker.js). O saldo é o mesmo código nos dois. -->
     <div class="apoio apoio-ext" id="stripeBox" style="display:none;">
-      <h3 data-i18n="stripeTitle">Doe pelo Stripe</h3>
-      <p data-i18n="stripeIntro">Cartão internacional, Apple Pay ou Google Pay, em dólar. Cada doação vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.</p>
+      <h3 data-i18n="stripeTitle">Páginas de OCR pelo Stripe</h3>
+      <p data-i18n="stripeIntro">Cartão internacional, Apple Pay ou Google Pay, em dólar. As páginas servem para PDF escaneado e não vencem. PDF de texto é sempre gratuito.</p>
       <div class="apoio-packs">
         <button type="button" data-usd="3"><b>US$ 3</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
         <button type="button" data-usd="5"><b>US$ 5</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
@@ -12727,7 +12732,7 @@ document.addEventListener('DOMContentLoaded', function() {
       <!-- ANTES: só os três botões. AGORA: valor livre de US$ 3 a 100 (o Worker já aceita). -->
       <form class="apoio-outro" id="stripeOutro" novalidate>
         <label for="stripeValor" data-i18n="apoioOther">Outro valor</label>
-        <div class="apoio-campo"><span class="apoio-moeda">US$</span><input type="number" id="stripeValor" min="3" max="100" step="1" inputmode="numeric" placeholder="3"><button type="submit" data-i18n="apoioGive">Doar</button></div>
+        <div class="apoio-campo"><span class="apoio-moeda">US$</span><input type="number" id="stripeValor" min="3" max="100" step="1" inputmode="numeric" placeholder="3"><button type="submit" data-i18n="stripeBuy">Comprar</button></div>
         <span class="apoio-pg" id="stripeValorPg"></span>
       </form>
       <p id="stripeMsg" role="status" aria-live="polite"></p>
