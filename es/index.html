@@ -72,6 +72,7 @@
   try { if (localStorage.getItem('epubly_consent') === 'yes') loadAnalytics(); } catch (e) {}
 </script>
 <script src="/vendor/pdf.min.js"></script><!-- ANTES: https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js -->
+<script src="/assets/ocr/ocr-local.js" defer></script><!-- leitura de escaneado no próprio aparelho; os arquivos grandes (vendor/ocr) só descem quando a pessoa escolhe ler aqui -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- ANTES: Instrument Sans + Literata. AGORA: Literata (fonte de leitura de e-reader) + Atkinson Hyperlegible nos controles. -->
@@ -317,6 +318,8 @@ main.has-file #uploadZone { display: none; }
 .btn-pen:disabled { opacity: .5; cursor: progress; }
 .btn-line { background: transparent; color: var(--ink); }
 .btn-line:hover { background: var(--ink); color: var(--paper-hi); }
+/* ANTES: no toque, o botão que aparecia sob o dedo ficava pintado como se fosse o principal. AGORA: só onde há mouse. */
+@media (hover: none) { .ask-actions .btn-line:hover { background: transparent; color: var(--ink); } }
 .btn-text { background: none; border: 0; padding: 4px 2px; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 0; }
 
 /* Detalhes do livro: capa (página 1) + nome do arquivo */
@@ -836,6 +839,17 @@ main:not(.has-file) .book-head { display: none; }
 .ask-in p { margin-top: 12px; color: var(--ink-2); max-width: 44ch; }
 .ask-in ul { list-style: none; margin-top: 18px; }
 .ask-in li { padding: 6px 0; color: var(--ink); max-width: 44ch; }
+.ask-in .doubt-pos { margin-top: 0; font-size: .875rem; }
+.ask-in.doubt-in { justify-content: flex-start; padding: 16px 18px; }
+.ask-in .doubt-list { list-style: none; margin-top: 6px; }
+.ask-in .doubt-list li { max-width: none; padding: 12px 0; border-bottom: 1px solid var(--ink-2); }
+.ask-in .doubt-list li:last-child { border-bottom: 0; }
+.doubt-pic { min-height: 64px; background: #fff; border: 1px solid var(--ink-2); display: flex; align-items: center; }
+.doubt-pic canvas { display: block; width: 100%; height: auto; }
+.doubt-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.doubt-row input { flex: 1 1 7rem; min-width: 0; min-height: 48px; padding: 8px 12px; font: 500 1.125rem/1.3 var(--f-read); color: var(--ink); background: var(--paper); border: 1px solid var(--ink-2); border-radius: 5px; }
+.doubt-list li.mudou input { border: 2px solid var(--ink); font-weight: 700; }
+.doubt-alt { flex: 0 1 auto; min-height: 48px; padding: 8px 14px; font: 500 1rem/1.3 var(--f-read); color: var(--ink); background: none; border: 1px solid var(--ink-2); border-radius: 5px; overflow-wrap: anywhere; }
 .ask-actions { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 18px 16px; border-top: 2px solid var(--ink); }
 .ask-actions .btn { width: 100%; min-height: 44px; border-radius: 5px; }
 
@@ -922,6 +936,8 @@ main:not(.has-file) .book-head { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* doação sem páginas: não mostra conversão em páginas nem saldo */
+.apoio-pg, .apoio-conta { display: none !important; }
 </style>
 </head>
 <body>
@@ -997,6 +1013,10 @@ main:not(.has-file) .book-head { display: none; }
           <div class="ask-in"><h2 id="askTitle"></h2><p id="askText"></p><ul id="askLines"></ul></div>
           <div class="ask-actions" id="askActions"></div>
         </div>
+        <div class="screen-ask" id="screenDoubt" role="dialog" aria-modal="true" aria-labelledby="doubtPos" hidden>
+          <div class="ask-in doubt-in" id="doubtIn"><p id="doubtPos" class="doubt-pos"></p><ol class="doubt-list" id="doubtList"></ol></div>
+          <div class="ask-actions"><button type="button" class="btn btn-pen" id="doubtOk"></button></div>
+        </div>
         <!-- 28/12/2026: o EPUB pronto pode ser folheado aqui antes de baixar (ver openReader). -->
         <div class="reader" id="reader" role="dialog" aria-labelledby="readTitle" hidden>
           <div class="reader-bar"><button type="button" class="btn-text" id="readBack" data-i18n="readBack">Volver</button><h2 class="sr-only" id="readTitle" data-i18n="readBtn">Hojear el EPUB</h2><select id="readChap" aria-label="Capítulo" data-i18n-aria="readChapLabel"></select></div>
@@ -1009,7 +1029,7 @@ main:not(.has-file) .book-head { display: none; }
           <div id="uploadZone">
             <div class="drop-slot" aria-hidden="true">PDF</div>
             <p class="drop-title" data-i18n="dropTitle">Suelta el PDF aquí</p>
-            <p class="drop-sub" id="dropSubTxt" data-i18n="dropSub">El PDF de texto siempre es gratis. El escaneado, 150 páginas gratis al mes.</p>
+            <p class="drop-sub" id="dropSubTxt" data-i18n="dropSub">Gratis, para PDF de texto y escaneado.</p>
             <div class="drop-row">
               <button id="selectFileBtn" class="btn btn-pen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span data-i18n="selectFile">Elegir PDF</span></button>
               <span class="drop-or" data-i18n="dropOr">o arrástralo a cualquier parte de la página</span>
@@ -1042,7 +1062,7 @@ main:not(.has-file) .book-head { display: none; }
             </label>
             <div class="field wide" id="pageRangeItem" style="display:none;">
               <label for="pageRangeInput"><span data-i18n="pageRange">Páginas</span> <span id="pageRangeTotalLabel"></span></label>
-              <input type="text" id="pageRangeInput" class="page-range-input" inputmode="numeric" autocomplete="off">
+              <input type="text" id="pageRangeInput" class="page-range-input" inputmode="text" autocapitalize="off" autocomplete="off">
               <span class="page-range-status" id="pageRangeStatus" aria-live="polite"></span>
             </div>
           </div>
@@ -1063,10 +1083,7 @@ main:not(.has-file) .book-head { display: none; }
               <label class="opt" hidden><input type="checkbox" id="cleanText" checked><span><b data-i18n="cleanText">Unir palabras con guion</b><small data-i18n="cleanTextDesc">Une las palabras cortadas al final de la línea.</small></span></label>
               <label class="opt"><input type="checkbox" id="articleMode"><span><b data-i18n="articleMode">Es un artículo científico</b><small data-i18n="articleModeDesc">Para artículos con resumen y secciones numeradas.</small></span></label>
               <label class="opt" hidden><input type="checkbox" id="twoColumns"><span><b data-i18n="twoColumns">Texto a dos columnas</b><small data-i18n="twoColumnsDesc">Márcalo si las columnas salen mezcladas.</small></span></label>
-              <label class="opt"><input type="checkbox" id="splitDouble"><span><b data-i18n="splitDouble">Dos páginas por hoja</b><small data-i18n="splitDoubleDesc">Para escaneos con dos páginas en una imagen.</small></span></label>
-              <label class="opt costly" id="forceOcrOpt"><input type="checkbox" id="forceOCR"><span><b><span data-i18n="forceOCR">Leer las páginas como imagen (OCR)</span> <em class="opt-tag" data-i18n="ocrTag">más lento</em></b><small data-i18n="forceOCRDesc">Úsalo solo si el texto sale mal o vacío. Las imágenes de las páginas se envían a una IA y cuentan en tu cuota.</small></span></label>
               <label class="opt" hidden><input type="checkbox" id="skipLowValue" checked><span><b data-i18n="skipLowValue">Omitir páginas sin contenido de lectura</b><small data-i18n="skipLowValueDesc">Omite el índice analítico, la ficha catalográfica y los anuncios al final del libro.</small></span></label>
-              <label class="opt"><input type="checkbox" id="opdsOptIn"><span><b data-i18n="opdsOptIn">Guardar en mi catálogo de KOReader (24 h)</b><small data-i18n="opdsOptInDesc">El EPUB queda 24 horas en el servidor, accesible solo con la dirección de tu catálogo.</small></span></label>
             </div>
           </div>
           </div>
@@ -1181,7 +1198,7 @@ main:not(.has-file) .book-head { display: none; }
           <div><dt data-i18n="howDigitalT">PDF de texto</dt><dd data-i18n="howDigital">Aquel en el que puedes seleccionar las palabras. El texto sale directo del archivo, en segundos.</dd></div>
           <div><dt data-i18n="howScanT">PDF escaneado</dt><dd data-i18n="howScan">Una foto de cada página, como fotocopias y libros digitalizados. Las palabras se leen con OCR (reconocimiento de texto en imágenes), unos 12 minutos por cada 150 páginas.</dd></div>
           <div><dt data-i18n="howStructT">Capítulos, notas y citas</dt><dd data-i18n="howStruct">Los títulos forman el índice, las notas al pie se separan del texto y las citas largas quedan sangradas.</dd></div>
-          <div><dt data-i18n="howLayoutT">Dos columnas y páginas dobles</dt><dd data-i18n="howLayout">Los artículos a dos columnas se leen en orden y las hojas con dos páginas se separan cuando activas esa opción.</dd></div>
+          <div><dt data-i18n="howLayoutT">Dos columnas y páginas dobles</dt><dd data-i18n="howLayout">Los artículos en dos columnas se leen en el orden correcto y las hojas con dos páginas se separan automáticamente.</dd></div>
         </dl>
       </div>
     </div>
@@ -1195,7 +1212,7 @@ main:not(.has-file) .book-head { display: none; }
           <!-- ANTES: "vão para o serviço de OCR, que não as guarda", o que depende do provedor e o Epubly não
                controla. AGORA: diz para quem vai e o que o Epubly guarda; o resto está em /privacidade/. -->
           <div><dt data-i18n="filesPdfT">Tu PDF</dt><dd data-i18n="filesPdf">Se abre en tu navegador. El archivo no se sube.</dd></div>
-          <div><dt data-i18n="filesScanT">PDF escaneado</dt><dd data-i18n="filesScan">Las imágenes de las páginas se envían a un servicio de IA (OpenRouter), que devuelve el texto. Epubly no guarda las imágenes.</dd></div>
+          <div><dt data-i18n="filesScanT">PDF escaneado</dt><dd data-i18n="filesScan">Las páginas se leen en tu dispositivo. Las imágenes no se envían a nadie.</dd></div>
           <div><dt data-i18n="filesTocT">Búsqueda de los capítulos</dt><dd data-i18n="filesToc">Cuando el sitio no reconoce el índice del libro, envía una vez a la IA fragmentos del principio y del final de cada página, para encontrar los títulos.</dd></div>
           <div><dt data-i18n="filesKoT">Catálogo de KOReader</dt><dd data-i18n="filesKo">El EPUB solo va al servidor si lo pides, y se borra a las 24 horas.</dd></div>
         </dl>
@@ -1207,7 +1224,7 @@ main:not(.has-file) .book-head { display: none; }
       <h3 data-i18n="costTitle">Cuánto cuesta</h3>
       <div class="m-body">
         <p class="cost-figure" data-i18n="costFigure">Gratis para PDF de texto</p>
-        <p data-i18n="costText">El PDF escaneado tiene 150 páginas gratis al mes, porque la lectura con IA es de pago. Si necesitas más, puedes comprar páginas extra desde US$ 3 (o donar desde R$ 10 en Brasil). No vencen.</p>
+        <p data-i18n="costText">Epubly es gratis, también para PDF escaneado, que se lee en tu dispositivo sin límite de páginas. Si te sirvió, puedes apoyar el proyecto.</p>
         <p data-i18n="aboutP2">Sin registro. Código abierto en <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.</p>
         <button id="aboutDonateBtn" class="btn btn-line" type="button" data-i18n="aboutDonate">Apoyar Epubly</button>
         <!-- 28/12/2026: os limites voltam à página; dizer o que não sai bem evita decepção. -->
@@ -1355,10 +1372,10 @@ var I18N = {
   pt: {
     // ANTES: stripeMinErr ficava fora do bloco de cada idioma e o site mostrava o nome da chave. AGORA: dentro.
     stripeMinErr: 'Valor entre US$ 3 e US$ 100, sem centavos.',
-    stripeTitle: 'Páginas de OCR pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. As páginas servem para PDF escaneado e não vencem. PDF de texto é sempre gratuito.', stripeBuy: 'Comprar', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', paypalTitle: 'Apoie pelo PayPal', paypalIntro: 'Conta PayPal ou cartão internacional, em dólar. Cada apoio vira páginas de OCR, sem validade. PDF de texto é sempre gratuito.', paypalTest: 'Modo de teste (sandbox do PayPal): entre com uma conta de comprador de teste. Nada é cobrado de verdade.', apoioCancel: 'Pagamento cancelado. Nada foi cobrado.', apoioTrocaExt: 'Mora fora do Brasil? Pague em dólar, com cartão.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
+    stripeTitle: 'Doe pelo Stripe', stripeIntro: 'Cartão internacional, Apple Pay ou Google Pay, em dólar. A doação ajuda a manter o site.', stripeBuy: 'Doar', stripeTest: 'Modo de teste: use o cartão 4242 4242 4242 4242. Nada é cobrado de verdade.', paypalTitle: 'Apoie pelo PayPal', paypalIntro: 'Conta PayPal ou cartão internacional, em dólar.', paypalTest: 'Modo de teste (sandbox do PayPal): entre com uma conta de comprador de teste. Nada é cobrado de verdade.', apoioCancel: 'Pagamento cancelado. Nada foi cobrado.', apoioTrocaExt: 'Mora fora do Brasil? Pague em dólar, com cartão.', apoioTrocaBr: 'Está no Brasil? Doe em reais pelo Mercado Pago.', apoioUseSummary: 'Tem um código de outro aparelho?', apoioUseBtn: 'Usar', apoioUseBad: 'O código tem 12 letras e números.', apoioUseNone: 'Código não encontrado ou sem páginas.', apoioUseOk: 'Código ativado neste aparelho: {n} páginas.', apoioUseOld: 'O código anterior ({c}) continua válido. Anote-o se for usá-lo.', apoioUseErr: 'Não foi possível verificar o código. Tente novamente.',
     apoioFreeLabel: 'Páginas grátis de OCR neste mês:', apoioFreeOf: 'de',
-    apoioNewTab: 'O pagamento abriu em outra aba. O saldo aparece aqui após a confirmação.',
-    apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. Doações a partir de R$ 10 viram páginas de OCR, sem validade. PDF de texto é sempre gratuito.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioBook1: '≈ 1 livro', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Valor entre R$ 5 e R$ 500, sem centavos.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Doação confirmada. Obrigado.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não foi possível abrir o pagamento. Tente novamente.', apoioWait: 'Confirmando o pagamento…', apoioOk: 'Pagamento confirmado: +{n} páginas.', apoioPending: 'Pagamento ainda não confirmado. Esta janela atualiza sozinha.', apoioFail: 'Pagamento não aprovado. Nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
+    apoioNewTab: 'O pagamento abriu em outra aba.',
+    apoioTitle: 'Doe pelo Mercado Pago', apoioIntro: 'Pix ou cartão, a partir de R$ 5. A doação ajuda a manter o site.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} livros', apoioBook1: '≈ 1 livro', apoioOther: 'Outro valor', apoioGive: 'Doar', apoioMinErr: 'Valor entre R$ 5 e R$ 500, sem centavos.', apoioNoPages: 'só doação, via Pix', apoioThanks: 'Doação confirmada. Obrigado.', apoioAbroad: 'De fora do Brasil?', apoioBalance: 'Seu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar em outro aparelho:', apoioOrDonate: 'Ou doe qualquer valor', apoioOpening: 'Abrindo o pagamento…', apoioErr: 'Não foi possível abrir o pagamento. Tente novamente.', apoioWait: 'Confirmando o pagamento…', apoioOk: 'Doação confirmada. Obrigado.', apoioPending: 'Pagamento ainda não confirmado. Esta janela atualiza sozinha.', apoioFail: 'Pagamento não aprovado. Nada foi cobrado.', apoioTest: 'Modo de teste: use os cartões e o Pix de teste do Mercado Pago. Nada é cobrado de verdade.',
     privacyTitle: 'Privacidade', costTitle: 'Quanto custa',
     navManual: 'Como funciona', manualTitle: 'Como funciona', deviceLabel: 'E-reader do Epubly', sbHome: 'Início', sbBook: 'Passo 2 de 4: confira os dados', sbWork: 'Passo 3 de 4: convertendo', sbDone: 'Passo 4 de 4: envie ao e-reader', 
     step1T: 'Escolha o PDF', step1D: 'Do computador ou do celular.', step2T: 'Confira os dados', step2D: 'Título e autor costumam vir preenchidos. Corrija se precisar.', step3T: 'Converta', step3D: 'PDF de texto leva segundos. Escaneado, cerca de 12 minutos a cada 150 páginas.', step4T: 'Envie ao e-reader', step4D: 'Kindle, Kobo ou KOReader, com o passo a passo.',
@@ -1383,7 +1400,7 @@ var I18N = {
     resAlt4a: 'Página do PDF com citação recuada, itálico e notas de rodapé em letra miúda.', resAlt4b: 'O mesmo trecho no EPUB, com a citação recuada, o itálico e a chamada da nota.',
     resAlt5a: 'Página do PDF com um fluxograma pequeno.', resAlt5b: 'O fluxograma no EPUB, como imagem nítida com a legenda embaixo.',
     dropTitle: 'Solte o PDF aqui', dropTitleTouch: 'Escolha o PDF',
-    dropSub: 'PDF de texto é sempre grátis. Escaneado, 150 páginas grátis por mês.',
+    dropSub: 'Grátis, para PDF de texto e escaneado.',
     selectFile: 'Escolher PDF',
     dropOr: 'ou arraste para qualquer parte da página',
     changeFile: 'Trocar arquivo',
@@ -1412,7 +1429,7 @@ var I18N = {
     howDigitalT: 'PDF de texto', howDigital: 'Aquele em que dá para selecionar as palavras. O texto sai direto do arquivo, em segundos.',
     howScanT: 'PDF escaneado', howScan: 'Uma foto de cada página, como xerox e livro digitalizado. As palavras são lidas por OCR (reconhecimento de texto em imagem), cerca de 12 minutos a cada 150 páginas.',
     howStructT: 'Capítulos, notas e citações', howStruct: 'Títulos viram sumário, notas de rodapé são separadas do texto e citações longas ficam recuadas.',
-    howLayoutT: 'Duas colunas e páginas duplas', howLayout: 'Artigos em duas colunas são lidos na ordem certa e as folhas com duas páginas são separadas quando você liga essa opção.',
+    howLayoutT: 'Duas colunas e páginas duplas', howLayout: 'Artigos em duas colunas são lidos na ordem certa e as folhas com duas páginas são separadas automaticamente.',
     limitsTitle: 'O que ainda não sai bem',
     limit1: 'Tabelas e fórmulas costumam entrar como imagem, não como texto.',
     limit2: 'PDF protegido por senha não abre. Tire a senha antes.',
@@ -1420,11 +1437,11 @@ var I18N = {
     aboutP1: 'O PDF guarda a página como foi impressa. O EPUB é o formato dos livros digitais: a letra tem o tamanho que você quiser, e dá para grifar e anotar.',
     aboutP2: 'Sem cadastro. Código aberto no <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     filesPdfT: 'O seu PDF', filesPdf: 'É aberto no seu navegador. O arquivo não é enviado.',
-    filesScanT: 'PDF escaneado', filesScan: 'As imagens das páginas são enviadas a um serviço de IA (OpenRouter), que devolve o texto. O Epubly não guarda as imagens.',
+    filesScanT: 'PDF escaneado', filesScan: 'As páginas são lidas no seu aparelho. As imagens não são enviadas a ninguém.',
     filesTocT: 'Busca dos capítulos', filesToc: 'Quando o site não reconhece o sumário do livro, envia uma vez à IA trechos do começo e do fim de cada página, para achar os títulos.',
     filesKoT: 'Catálogo do KOReader', filesKo: 'O EPUB só vai para o servidor se você pedir, e é apagado em 24 horas.',
     costFigure: 'Grátis para PDF de texto',
-    costText: 'PDF escaneado tem 150 páginas grátis por mês, porque a leitura por IA é paga. Quem precisa de mais faz uma doação a partir de R$ 10, que libera páginas extras sem validade.',
+    costText: 'O Epubly é grátis, inclusive para PDF escaneado, que é lido no seu aparelho, sem limite de páginas. Se foi útil, você pode apoiar o projeto.',
     aboutDonate: 'Apoiar o Epubly',
     booksRescued: 'PDFs convertidos aqui.', statUser: 'PDFs convertidos por você.', footCode: 'Código-fonte', footGuides: 'Guias',
     sendTitle: 'Enviar ao e-reader',
@@ -1486,7 +1503,7 @@ var I18N = {
     guideKindle: 'Guia: PDF no Kindle',
     guideKobo: 'Guia: PDF no Kobo',
     guideKo: 'Guia: catálogo no KOReader',
-    donateWhy: 'As páginas grátis deste mês acabaram. Dá para liberar páginas extras agora. Se preferir esperar, as grátis voltam no dia 1º.',
+    donateWhy: 'A doação ajuda a manter o site.',
     consentText: 'O Epubly pode contar visitas e conversões com o Google Analytics? Ele recebe o número de páginas e o tamanho do PDF, nunca o nome nem o conteúdo.',
     consentNo: 'Recusar',
     consentYes: 'Aceitar',
@@ -1513,6 +1530,39 @@ var I18N = {
     askNeedOne: '1 página para ler, cerca de {t}.',
     askHave: 'Você tem {q}.',
     askGo: 'Ler com OCR',
+    localText: 'O texto é uma foto. O Epubly pode ler as páginas aqui mesmo, neste aparelho: é grátis e nenhuma imagem sai do navegador.',
+    localOld: 'Este PDF é uma foto com um texto lido por outro programa escondido por trás, e esse texto costuma ter muitos erros. O Epubly pode ler as páginas de novo aqui mesmo, neste aparelho, de graça e sem enviar nada.',
+    localTime: '{n} para ler, cerca de {t}. Deixe esta aba aberta.',
+    localDown: 'Na primeira vez, baixa cerca de 16 MB. Prefira o Wi-Fi.',
+    localSecond: '{n} palavras relidas por um segundo leitor: {a} corrigidas, {b} sem acordo entre os dois',
+    localNoSecond: 'O segundo leitor não abriu neste aparelho. A leitura foi feita só com o primeiro.',
+    doubtAlt: 'Trocar por: {t}',
+    doubtOr: 'ou {t}',
+    localGo: 'Ler neste aparelho',
+    localUnsupported: 'Este navegador não consegue ler PDF escaneado. Atualize-o ou tente em outro.',
+    localKeep: 'Usar o texto que já está no PDF',
+    localOpen: 'Preparando a leitura neste aparelho',
+    localNet: 'Não foi possível baixar os arquivos da leitura. Confira a internet e toque em Converter de novo.',
+    localReading: 'Lendo a folha {i} de {n}',
+    localCheck: 'Conferindo as palavras',
+    localDone: 'Leitura feita neste aparelho: {n} em {t}',
+    localFixed: '{n} palavras corrigidas pelo dicionário (acentos e letras trocadas)',
+    localFailed: 'Não foi possível ler as folhas {p} neste aparelho. Elas ficaram fora do EPUB.', localMissing: 'Atenção: {n} linha(s) aparecem na imagem mas não foram lidas (folha {p}). Confira esse trecho no original.',
+    estLocal: 'dá para ler neste aparelho, de graça',
+    doubtT: '{n} palavras em dúvida',
+    doubtT1: '1 palavra em dúvida',
+    doubtText: 'A leitura terminou. Nestas palavras a impressão está falhada, o termo é raro ou os dois leitores discordaram. Na lista, cada uma vem com o pedaço da página: mexa só nas que estiverem erradas.',
+    doubtGo: 'Conferir agora',
+    doubtSkip: 'Montar o EPUB assim',
+    doubtHead: '{n} em dúvida, das mais incertas para as mais prováveis. Mexa só nas erradas e pare quando quiser.',
+    doubtHead1: '1 em dúvida. Mexa só se estiver errada.',
+    doubtPos: 'folha {p}',
+    doubtPic: 'Recorte da página',
+    doubtLabel: 'O que está escrito na parte marcada?',
+    doubtDone: 'Montar o EPUB',
+    doubtDone1: 'Montar o EPUB com 1 correção',
+    doubtDoneN: 'Montar o EPUB com {n} correções',
+    doubtSaved: '{n} palavras corrigidas por você',
     askBack: 'Voltar',
     askOverT: 'Faltam páginas grátis para este PDF',
     askOver: 'São {n} páginas escaneadas para ler, e você tem {r} neste mês.',
@@ -1542,10 +1592,10 @@ var I18N = {
   },
   en: {
     stripeMinErr: 'Amount between US$ 3 and US$ 100, whole dollars only.',
-    stripeTitle: 'OCR pages through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. The pages are for scanned PDFs and never expire. Text PDFs are always free.', stripeBuy: 'Buy', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', paypalTitle: 'Support Epubly with PayPal', paypalIntro: 'PayPal account or international card, in US dollars. Each purchase becomes OCR pages that never expire. Text PDFs are always free.', paypalTest: 'Test mode (PayPal sandbox): log in with a sandbox buyer account. Nothing is really charged.', apoioCancel: 'Payment cancelled. Nothing was charged.', apoioTrocaExt: 'Outside Brazil? Pay in US dollars by card.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
+    stripeTitle: 'Donate through Stripe', stripeIntro: 'International card, Apple Pay or Google Pay, in US dollars. Donations help keep the site running.', stripeBuy: 'Donate', stripeTest: 'Test mode: use card 4242 4242 4242 4242. Nothing is really charged.', paypalTitle: 'Support Epubly with PayPal', paypalIntro: 'PayPal account or international card, in US dollars.', paypalTest: 'Test mode (PayPal sandbox): log in with a sandbox buyer account. Nothing is really charged.', apoioCancel: 'Payment cancelled. Nothing was charged.', apoioTrocaExt: 'Outside Brazil? Pay in US dollars by card.', apoioTrocaBr: 'In Brazil? Donate in reais through Mercado Pago.', apoioUseSummary: 'Have a code from another device?', apoioUseBtn: 'Use', apoioUseBad: 'The code has 12 letters and numbers.', apoioUseNone: 'Code not found or has no pages.', apoioUseOk: 'Code activated on this device: {n} pages.', apoioUseOld: 'The previous code ({c}) is still valid. Write it down if you need it.', apoioUseErr: 'Could not check the code. Please try again.',
     apoioFreeLabel: 'Free OCR pages this month:', apoioFreeOf: 'of',
-    apoioNewTab: 'The payment opened in another tab. Your balance appears here once it is confirmed.',
-    apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. Donations of R$ 10 or more become OCR pages that never expire. Text PDFs are always free.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioBook1: '≈ 1 book', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Amount between R$ 5 and R$ 500, whole reais only.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Donation confirmed. Thank you.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment. Please try again.', apoioWait: 'Confirming the payment…', apoioOk: 'Payment confirmed: +{n} pages.', apoioPending: 'Payment not confirmed yet. This window updates on its own.', apoioFail: 'Payment not approved. Nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
+    apoioNewTab: 'The payment opened in another tab.',
+    apoioTitle: 'Donate through Mercado Pago (Brazil)', apoioIntro: 'Pix or card, from R$ 5. Donations help keep the site running.', apoioPagesN: '+{n} pages', apoioBooksN: '≈ {n} books', apoioBook1: '≈ 1 book', apoioOther: 'Other amount', apoioGive: 'Donate', apoioMinErr: 'Amount between R$ 5 and R$ 500, whole reais only.', apoioNoPages: 'donation only, via Pix', apoioThanks: 'Donation confirmed. Thank you.', apoioAbroad: 'Outside Brazil?', apoioBalance: 'Your balance:', apoioPages: 'pages', apoioCodeLabel: 'Code to use on another device:', apoioOrDonate: 'Or donate any amount', apoioOpening: 'Opening the payment…', apoioErr: 'Could not open the payment. Please try again.', apoioWait: 'Confirming the payment…', apoioOk: 'Donation confirmed. Thank you.', apoioPending: 'Payment not confirmed yet. This window updates on its own.', apoioFail: 'Payment not approved. Nothing was charged.', apoioTest: 'Test mode: use Mercado Pago test cards and Pix. Nothing is really charged.',
     privacyTitle: 'Privacy', costTitle: 'What it costs',
     navManual: 'How it works', manualTitle: 'How it works', deviceLabel: 'Epubly e-reader', sbHome: 'Home', sbBook: 'Step 2 of 4: check the details', sbWork: 'Step 3 of 4: converting', sbDone: 'Step 4 of 4: send to your e-reader', 
     step1T: 'Choose the PDF', step1D: 'From your computer or phone.', step2T: 'Check the details', step2D: 'Title and author are usually filled in. Fix them if needed.', step3T: 'Convert', step3D: 'Text PDFs take seconds. Scanned ones, about 12 minutes per 150 pages.', step4T: 'Send to your e-reader', step4D: 'Kindle, Kobo or KOReader, with steps for each one.',
@@ -1570,7 +1620,7 @@ var I18N = {
     resAlt4a: 'PDF page with a block quote, italics and footnotes in tiny print.', resAlt4b: 'The same passage in the EPUB, with the block quote, italics and the note marker.',
     resAlt5a: 'PDF page with a small flowchart.', resAlt5b: 'The flowchart in the EPUB, as a sharp image with its caption below.',
     dropTitle: 'Drop the PDF here', dropTitleTouch: 'Choose the PDF',
-    dropSub: 'Text PDFs are always free. Scanned ones, 150 free pages a month.',
+    dropSub: 'Free, for text and scanned PDFs.',
     selectFile: 'Choose PDF',
     dropOr: 'or drag it anywhere on the page',
     changeFile: 'Change file',
@@ -1599,7 +1649,7 @@ var I18N = {
     howDigitalT: 'Text PDF', howDigital: 'One where you can select the words. Text is taken straight from the file, in seconds.',
     howScanT: 'Scanned PDF', howScan: 'A photo of each page, like photocopies and digitized books. Words are read with OCR (text recognition in images), about 12 minutes per 150 pages.',
     howStructT: 'Chapters, notes and quotes', howStruct: 'Headings become the table of contents, footnotes are separated from the text and long quotes are indented.',
-    howLayoutT: 'Two columns and double pages', howLayout: 'Two-column papers are read in the right order and sheets with two pages are split when you turn that option on.',
+    howLayoutT: 'Two columns and double pages', howLayout: 'Two-column articles are read in the right order and sheets with two pages are split automatically.',
     limitsTitle: 'What does not work well yet',
     limit1: 'Tables and formulas usually come in as images, not text.',
     limit2: 'Password-protected PDFs do not open. Remove the password first.',
@@ -1607,11 +1657,11 @@ var I18N = {
     aboutP1: 'A PDF keeps the page as it was printed. EPUB is the format of digital books: you set the text size, and you can highlight and take notes.',
     aboutP2: 'No sign-up. Open source on <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     filesPdfT: 'Your PDF', filesPdf: 'It opens in your browser. The file is not uploaded.',
-    filesScanT: 'Scanned PDFs', filesScan: 'Page images are sent to an AI service (OpenRouter), which returns the text. Epubly does not keep the images.',
+    filesScanT: 'Scanned PDF', filesScan: 'Pages are read on your device. The images are not sent anywhere.',
     filesTocT: 'Finding the chapters', filesToc: 'When the site does not recognize the book’s table of contents, it sends the AI short passages from the start and end of each page, once, to find the headings.',
     filesKoT: 'KOReader catalog', filesKo: 'The EPUB only goes to the server if you ask, and it is deleted after 24 hours.',
     costFigure: 'Free for text PDFs',
-    costText: 'Scanned PDFs get 150 free pages a month, because AI reading costs money. If you need more, you can buy extra pages from US$ 3 (or donate from R$ 10 in Brazil). They never expire.',
+    costText: 'Epubly is free, including scanned PDFs, which are read on your device with no page limit. If it helped, you can support the project.',
     aboutDonate: 'Support Epubly',
     booksRescued: 'PDFs converted here.', statUser: 'PDFs converted by you.', footCode: 'Source code', footGuides: 'Guides',
     sendTitle: 'Send to e-reader',
@@ -1672,7 +1722,7 @@ var I18N = {
     guideKindle: 'Guide: PDF on Kindle',
     guideKobo: 'Guide: PDF on Kobo',
     guideKo: 'Guide: KOReader catalog',
-    donateWhy: 'This month’s free pages are used up. You can add extra pages now. If you prefer to wait, free pages come back on the 1st.',
+    donateWhy: 'Donations help keep the site running.',
     consentText: 'May Epubly count visits and conversions with Google Analytics? It gets the page count and file size, never the name or the content.',
     consentNo: 'Decline',
     consentYes: 'Accept',
@@ -1699,6 +1749,39 @@ var I18N = {
     askNeedOne: '1 page to read, about {t}.',
     askHave: 'You have {q}.',
     askGo: 'Read with OCR',
+    localText: 'The text is a picture. Epubly can read the pages right here, on this device: it is free, and no image leaves the browser.',
+    localOld: 'This PDF is a picture with text from another program hidden behind it, and that text often has many errors. Epubly can read the pages again right here, on this device, free and without sending anything.',
+    localTime: '{n} to read, about {t}. Keep this tab open.',
+    localDown: 'The first time, it downloads about 16 MB. Wi-Fi is better.',
+    localSecond: '{n} words read again by a second reader: {a} corrected, {b} where the two disagree',
+    localNoSecond: 'The second reader did not open on this device. Only the first one was used.',
+    doubtAlt: 'Change to: {t}',
+    doubtOr: 'or {t}',
+    localGo: 'Read on this device',
+    localUnsupported: 'This browser cannot read scanned PDFs. Update it or try another one.',
+    localKeep: 'Use the text already in the PDF',
+    localOpen: 'Getting ready to read on this device',
+    localNet: 'The reading files could not be downloaded. Check your connection and tap Convert again.',
+    localReading: 'Reading sheet {i} of {n}',
+    localCheck: 'Checking the words',
+    localDone: 'Read on this device: {n} in {t}',
+    localFixed: '{n} words corrected with the dictionary (accents and swapped letters)',
+    localFailed: 'Sheets {p} could not be read on this device. They were left out of the EPUB.', localMissing: 'Attention: {n} line(s) show in the image but could not be read (sheet {p}). Check that passage in the original.',
+    estLocal: 'can be read on this device, free',
+    doubtT: '{n} words in doubt',
+    doubtT1: '1 word in doubt',
+    doubtText: 'Reading is done. In these words the print is damaged, the term is rare or the two readers disagreed. The list shows each one with its piece of the page: change only the wrong ones.',
+    doubtGo: 'Check now',
+    doubtSkip: 'Build the EPUB as is',
+    doubtHead: '{n} in doubt, from the least to the most certain. Change only the wrong ones and stop whenever you like.',
+    doubtHead1: '1 in doubt. Change it only if it is wrong.',
+    doubtPos: 'sheet {p}',
+    doubtPic: 'Piece of the page',
+    doubtLabel: 'What is written in the marked part?',
+    doubtDone: 'Build the EPUB',
+    doubtDone1: 'Build the EPUB with 1 correction',
+    doubtDoneN: 'Build the EPUB with {n} corrections',
+    doubtSaved: '{n} words corrected by you',
     askBack: 'Go back',
     askOverT: 'Not enough free pages for this PDF',
     askOver: 'There are {n} scanned pages to read, and you have {r} this month.',
@@ -1728,10 +1811,10 @@ var I18N = {
   },
   es: {
     stripeMinErr: 'Monto entre US$ 3 y US$ 100, sin centavos.',
-    stripeTitle: 'Páginas de OCR por Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. Las páginas sirven para PDF escaneados y no vencen. El PDF de texto siempre es gratis.', stripeBuy: 'Comprar', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', paypalTitle: 'Apoya con PayPal', paypalIntro: 'Cuenta PayPal o tarjeta internacional, en dólares. Cada apoyo se convierte en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', paypalTest: 'Modo de prueba (sandbox de PayPal): entra con una cuenta de comprador de prueba. No se cobra nada de verdad.', apoioCancel: 'Pago cancelado. No se cobró nada.', apoioTrocaExt: '¿Fuera de Brasil? Paga en dólares, con tarjeta.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
+    stripeTitle: 'Dona con Stripe', stripeIntro: 'Tarjeta internacional, Apple Pay o Google Pay, en dólares. La donación ayuda a mantener el sitio.', stripeBuy: 'Donar', stripeTest: 'Modo de prueba: usa la tarjeta 4242 4242 4242 4242. No se cobra nada de verdad.', paypalTitle: 'Apoya con PayPal', paypalIntro: 'Cuenta PayPal o tarjeta internacional, en dólares.', paypalTest: 'Modo de prueba (sandbox de PayPal): entra con una cuenta de comprador de prueba. No se cobra nada de verdad.', apoioCancel: 'Pago cancelado. No se cobró nada.', apoioTrocaExt: '¿Fuera de Brasil? Paga en dólares, con tarjeta.', apoioTrocaBr: '¿En Brasil? Dona en reales por Mercado Pago.', apoioUseSummary: '¿Tienes un código de otro dispositivo?', apoioUseBtn: 'Usar', apoioUseBad: 'El código tiene 12 letras y números.', apoioUseNone: 'Código no encontrado o sin páginas.', apoioUseOk: 'Código activado en este dispositivo: {n} páginas.', apoioUseOld: 'El código anterior ({c}) sigue siendo válido. Anótalo si lo vas a usar.', apoioUseErr: 'No se pudo verificar el código. Inténtalo de nuevo.',
     apoioFreeLabel: 'Páginas gratis de OCR este mes:', apoioFreeOf: 'de',
-    apoioNewTab: 'El pago se abrió en otra pestaña. El saldo aparece aquí cuando se confirme.',
-    apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. Las donaciones desde R$ 10 se convierten en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioBook1: '≈ 1 libro', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Monto entre R$ 5 y R$ 500, sin centavos.', apoioNoPages: 'solo donación, por Pix', apoioThanks: 'Donación confirmada. Gracias.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago. Inténtalo de nuevo.', apoioWait: 'Confirmando el pago…', apoioOk: 'Pago confirmado: +{n} páginas.', apoioPending: 'Pago aún no confirmado. Esta ventana se actualiza sola.', apoioFail: 'Pago no aprobado. No se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
+    apoioNewTab: 'El pago se abrió en otra pestaña.',
+    apoioTitle: 'Dona por Mercado Pago (Brasil)', apoioIntro: 'Pix o tarjeta, desde R$ 5. La donación ayuda a mantener el sitio.', apoioPagesN: '+{n} páginas', apoioBooksN: '≈ {n} libros', apoioBook1: '≈ 1 libro', apoioOther: 'Otro monto', apoioGive: 'Donar', apoioMinErr: 'Monto entre R$ 5 y R$ 500, sin centavos.', apoioNoPages: 'solo donación, por Pix', apoioThanks: 'Donación confirmada. Gracias.', apoioAbroad: '¿Fuera de Brasil?', apoioBalance: 'Tu saldo:', apoioPages: 'páginas', apoioCodeLabel: 'Código para usar en otro dispositivo:', apoioOrDonate: 'O dona cualquier monto', apoioOpening: 'Abriendo el pago…', apoioErr: 'No se pudo abrir el pago. Inténtalo de nuevo.', apoioWait: 'Confirmando el pago…', apoioOk: 'Donación confirmada. Gracias.', apoioPending: 'Pago aún no confirmado. Esta ventana se actualiza sola.', apoioFail: 'Pago no aprobado. No se cobró nada.', apoioTest: 'Modo de prueba: usa las tarjetas y el Pix de prueba de Mercado Pago. No se cobra nada de verdad.',
     privacyTitle: 'Privacidad', costTitle: 'Cuánto cuesta',
     navManual: 'Cómo funciona', manualTitle: 'Cómo funciona', deviceLabel: 'E-reader de Epubly', sbHome: 'Inicio', sbBook: 'Paso 2 de 4: revisa los datos', sbWork: 'Paso 3 de 4: convirtiendo', sbDone: 'Paso 4 de 4: envíalo al e-reader', 
     step1T: 'Elige el PDF', step1D: 'Desde el computador o el celular.', step2T: 'Revisa los datos', step2D: 'El título y el autor suelen venir completos. Corrígelos si hace falta.', step3T: 'Convierte', step3D: 'El PDF de texto tarda segundos. El escaneado, unos 12 minutos por cada 150 páginas.', step4T: 'Envíalo al e-reader', step4D: 'Kindle, Kobo o KOReader, con los pasos de cada uno.',
@@ -1756,7 +1839,7 @@ var I18N = {
     resAlt4a: 'Página del PDF con cita sangrada, cursiva y notas al pie en letra diminuta.', resAlt4b: 'El mismo pasaje en el EPUB, con la cita sangrada, la cursiva y la llamada de la nota.',
     resAlt5a: 'Página del PDF con un diagrama de flujo pequeño.', resAlt5b: 'El diagrama de flujo en el EPUB, como imagen nítida con la leyenda debajo.',
     dropTitle: 'Suelta el PDF aquí', dropTitleTouch: 'Elige el PDF',
-    dropSub: 'El PDF de texto siempre es gratis. El escaneado, 150 páginas gratis al mes.',
+    dropSub: 'Gratis, para PDF de texto y escaneado.',
     selectFile: 'Elegir PDF',
     dropOr: 'o arrástralo a cualquier parte de la página',
     changeFile: 'Cambiar archivo',
@@ -1785,7 +1868,7 @@ var I18N = {
     howDigitalT: 'PDF de texto', howDigital: 'Aquel en el que puedes seleccionar las palabras. El texto sale directo del archivo, en segundos.',
     howScanT: 'PDF escaneado', howScan: 'Una foto de cada página, como fotocopias y libros digitalizados. Las palabras se leen con OCR (reconocimiento de texto en imágenes), unos 12 minutos por cada 150 páginas.',
     howStructT: 'Capítulos, notas y citas', howStruct: 'Los títulos forman el índice, las notas al pie se separan del texto y las citas largas quedan sangradas.',
-    howLayoutT: 'Dos columnas y páginas dobles', howLayout: 'Los artículos a dos columnas se leen en orden y las hojas con dos páginas se separan cuando activas esa opción.',
+    howLayoutT: 'Dos columnas y páginas dobles', howLayout: 'Los artículos en dos columnas se leen en el orden correcto y las hojas con dos páginas se separan automáticamente.',
     limitsTitle: 'Lo que todavía no sale bien',
     limit1: 'Las tablas y fórmulas suelen entrar como imagen, no como texto.',
     limit2: 'Un PDF con contraseña no se abre. Quita la contraseña antes.',
@@ -1793,11 +1876,11 @@ var I18N = {
     aboutP1: 'El PDF guarda la página tal como se imprimió. El EPUB es el formato de los libros digitales: eliges el tamaño de la letra y puedes subrayar y anotar.',
     aboutP2: 'Sin registro. Código abierto en <a href="https://github.com/pdvrx/epubly" target="_blank" rel="noopener">GitHub</a>.',
     filesPdfT: 'Tu PDF', filesPdf: 'Se abre en tu navegador. El archivo no se sube.',
-    filesScanT: 'PDF escaneado', filesScan: 'Las imágenes de las páginas se envían a un servicio de IA (OpenRouter), que devuelve el texto. Epubly no guarda las imágenes.',
+    filesScanT: 'PDF escaneado', filesScan: 'Las páginas se leen en tu dispositivo. Las imágenes no se envían a nadie.',
     filesTocT: 'Búsqueda de los capítulos', filesToc: 'Cuando el sitio no reconoce el índice del libro, envía una vez a la IA fragmentos del principio y del final de cada página, para encontrar los títulos.',
     filesKoT: 'Catálogo de KOReader', filesKo: 'El EPUB solo va al servidor si lo pides, y se borra a las 24 horas.',
     costFigure: 'Gratis para PDF de texto',
-    costText: 'El PDF escaneado tiene 150 páginas gratis al mes, porque la lectura con IA es de pago. Si necesitas más, puedes comprar páginas extra desde US$ 3 (o donar desde R$ 10 en Brasil). No vencen.',
+    costText: 'Epubly es gratis, también para PDF escaneado, que se lee en tu dispositivo sin límite de páginas. Si te sirvió, puedes apoyar el proyecto.',
     aboutDonate: 'Apoyar Epubly',
     booksRescued: 'PDF convertidos aquí.', statUser: 'PDF convertidos por ti.', footCode: 'Código fuente', footGuides: 'Guías',
     sendTitle: 'Enviar al e-reader',
@@ -1858,7 +1941,7 @@ var I18N = {
     guideKindle: 'Guía: PDF en Kindle (en portugués)',
     guideKobo: 'Guía: PDF en Kobo (en portugués)',
     guideKo: 'Guía: catálogo en KOReader',
-    donateWhy: 'Las páginas gratis de este mes se acabaron. Puedes añadir páginas extra ahora. Si prefieres esperar, las gratis vuelven el día 1.',
+    donateWhy: 'La donación ayuda a mantener el sitio.',
     consentText: '¿Puede Epubly contar visitas y conversiones con Google Analytics? Recibe el número de páginas y el tamaño del PDF, nunca el nombre ni el contenido.',
     consentNo: 'Rechazar',
     consentYes: 'Aceptar',
@@ -1885,6 +1968,39 @@ var I18N = {
     askNeedOne: '1 página para leer, unos {t}.',
     askHave: 'Tienes {q}.',
     askGo: 'Leer con OCR',
+    localText: 'El texto es una foto. Epubly puede leer las páginas aquí mismo, en este aparato: es gratis y ninguna imagen sale del navegador.',
+    localOld: 'Este PDF es una foto con un texto leído por otro programa escondido detrás, y ese texto suele tener muchos errores. Epubly puede leer las páginas de nuevo aquí mismo, en este aparato, gratis y sin enviar nada.',
+    localTime: '{n} para leer, unos {t}. Deja esta pestaña abierta.',
+    localDown: 'La primera vez descarga unos 16 MB. Mejor con Wi-Fi.',
+    localSecond: '{n} palabras releídas por un segundo lector: {a} corregidas, {b} sin acuerdo entre los dos',
+    localNoSecond: 'El segundo lector no se abrió en este aparato. Solo se usó el primero.',
+    doubtAlt: 'Cambiar por: {t}',
+    doubtOr: 'o {t}',
+    localGo: 'Leer en este aparato',
+    localUnsupported: 'Este navegador no puede leer PDF escaneados. Actualízalo o prueba con otro.',
+    localKeep: 'Usar el texto que ya está en el PDF',
+    localOpen: 'Preparando la lectura en este aparato',
+    localNet: 'No se pudieron descargar los archivos de lectura. Revisa la conexión y toca Convertir de nuevo.',
+    localReading: 'Leyendo la hoja {i} de {n}',
+    localCheck: 'Revisando las palabras',
+    localDone: 'Leído en este aparato: {n} en {t}',
+    localFixed: '{n} palabras corregidas con el diccionario (acentos y letras cambiadas)',
+    localFailed: 'No se pudieron leer las hojas {p} en este aparato. Quedaron fuera del EPUB.', localMissing: 'Atención: {n} línea(s) aparecen en la imagen pero no se leyeron (hoja {p}). Revisa ese pasaje en el original.',
+    estLocal: 'se puede leer en este aparato, gratis',
+    doubtT: '{n} palabras en duda',
+    doubtT1: '1 palabra en duda',
+    doubtText: 'La lectura terminó. En estas palabras la impresión está dañada, el término es raro o los dos lectores no coincidieron. En la lista, cada una viene con el trozo de la página: cambia solo las que estén mal.',
+    doubtGo: 'Revisar ahora',
+    doubtSkip: 'Armar el EPUB así',
+    doubtHead: '{n} en duda, de las más inciertas a las más probables. Cambia solo las que estén mal y para cuando quieras.',
+    doubtHead1: '1 en duda. Cámbiala solo si está mal.',
+    doubtPos: 'hoja {p}',
+    doubtPic: 'Recorte de la página',
+    doubtLabel: '¿Qué está escrito en la parte marcada?',
+    doubtDone: 'Armar el EPUB',
+    doubtDone1: 'Armar el EPUB con 1 corrección',
+    doubtDoneN: 'Armar el EPUB con {n} correcciones',
+    doubtSaved: '{n} palabras corregidas por ti',
     askBack: 'Volver',
     askOverT: 'Faltan páginas gratis para este PDF',
     askOver: 'Son {n} páginas escaneadas para leer, y tienes {r} este mes.',
@@ -2357,7 +2473,7 @@ function resetBookFields(meta) {
   $('pageRangeInput').classList.remove('invalid');
   $('pageRangeStatus').textContent = '';
   $('pageRangeStatus').className = 'page-range-status';
-  ['forceOCR', 'splitDouble', 'articleMode'].forEach(function (id) { $(id).checked = false; });
+  ['articleMode'].forEach(function (id) { $(id).checked = false; });
 }
 // Nome, páginas e tamanho do arquivo aberto; refeito quando o idioma do site muda.
 var _bookInfo = null;
@@ -2448,7 +2564,6 @@ async function handleFile(file) {
     }
   };
   _quickDigital = null; _quickToc = null;
-  $('forceOCR').onchange = $('splitDouble').onchange = function () { updateEstimate(updateEstimate._n || n); };
   renderBookInfo();
   // checagem rápida e local (sem rede): as primeiras páginas têm texto selecionável?
   (async function(doc) {
@@ -2472,7 +2587,7 @@ async function handleFile(file) {
 // do texto das primeiras páginas, feita em handleFile) troca a conta para o caminho digital.
 var _quickDigital = null;
 var _lastOcrSent = 0;   // páginas enviadas ao OCR na última conversão (custo real do arquivo)
-function _willOCR() { var f = document.getElementById('forceOCR'); return !_quickDigital || !!(f && f.checked); }
+function _willOCR() { return !_quickDigital; }
 var _quickToc = null;    // o PDF traz marcadores (sumário embutido)?
 // Tempo de leitura por OCR. ANTES havia duas contas que não batiam: 4 s por página antes do clique e
 // 1,3 s por página durante a conversão. AGORA uma só, medida nas quatro gravações de tests/fixtures/ocr
@@ -2481,22 +2596,26 @@ function ocrSeconds(n) { return Math.ceil(n * 5) + 5; }
 function fmtAbout(sec) {   // estimativa redonda: "10 s", "4 min"
   return sec < 55 ? Math.max(5, Math.ceil(sec / 5) * 5) + ' s' : Math.ceil(sec / 60) + ' min';
 }
-function _splitMult() { var d = document.getElementById('splitDouble'); return d && d.checked ? 2 : 1; }
 function updateEstimate(pageCount) {
   updateEstimate._n = pageCount;
   // ainda não se sabe se o PDF tem texto ou é escaneado (ANTES mostrava por um instante a conta do OCR)
-  if (_quickDigital === null && !$('forceOCR').checked) { $('estimateStrip').style.display = 'none'; $('estTip').style.display = 'none'; return; }
+  if (_quickDigital === null) { $('estimateStrip').style.display = 'none'; $('estTip').style.display = 'none'; return; }
+  if (_willOCR() && localOcrReady() && pdfDoc) {   // ANTES: a conta da IA; AGORA a da leitura no aparelho, que é a opção principal
+    var _un = pageCount, _ud = pdfDoc;
+    localOcrSeconds(_ud, Array.from({ length: Math.max(1, pageCount) }, function (x, i) { return Math.min(_ud.numPages, i + 1); })).then(function (sec) {
+      if (_ud === pdfDoc && updateEstimate._n === _un) { updateEstimate._last = sec; $('estTime').textContent = '~' + fmtAbout(sec); }
+    }, function () {});
+  }
   var totalSec = !_willOCR() ? Math.max(3, Math.ceil(pageCount * 0.25)) + (_quickToc === false ? 15 : 0)
-    : ocrSeconds(pageCount * _splitMult()) + (_quickToc ? 0 : 15);
-  $('estTime').textContent = '~' + fmtAbout(totalSec);
+    : 0;   // escaneado: o tempo vem de localOcrSeconds, acima
+  $('estTime').textContent = _willOCR() && localOcrReady() ? '…' : '~' + fmtAbout(totalSec);
   updateEstimate._last = totalSec;
   $('estimateStrip').style.display = 'flex';
   var ex = $('estExtra'), tip = $('estTip');
   if (!ex) return;
-  var line = ocrEstimateLine(pageCount * _splitMult());
+  var line = '';   // leitura no aparelho: sem cota de páginas
   ex.textContent = line ? ' · ' + line : '';
   if (tip) { tip.textContent = (_willOCR() && _quickDigital !== null && pageCount > 60) ? T.estTip : ''; tip.style.display = tip.textContent ? '' : 'none'; }
-  if (_willOCR() && _quickDigital !== null && _quota === null) fetchQuota().then(function () { if (_quota) updateEstimate(updateEstimate._n); });
 }
 // Páginas que esta pessoa ainda pode ler por OCR neste mês.
 // ANTES: usava o limite diário de chamadas da rede ("limite de hoje: ~1.494 páginas"), que não é a
@@ -2522,6 +2641,7 @@ function quotaLine() {
   return (_quota.balance ? T.quotaBoth : T.quotaFree).replace('{r}', fmtInt(_quota.free)).replace('{s}', fmtInt(_quota.balance));
 }
 function ocrEstimateLine(pageCount) {
+  if (_willOCR() && _quickDigital !== null && localOcrReady()) return T.estLocal;   // ANTES: só a cota da IA; AGORA há a leitura no aparelho, sem cota
   if (!_willOCR() || _quickDigital === null) return '';   // ainda não se sabe se é escaneado: não fala em OCR
   var parts = [(pageCount === 1 ? T.estOcrOne : T.estOcr).replace('{n}', fmtInt(pageCount))];
   if (_quota) parts.push(pageCount > _quota.pages ? T.quotaOver.replace('{r}', fmtInt(_quota.pages)) : quotaLine());
@@ -2556,7 +2676,9 @@ function parsePageRange(str, total) {
   str = str.trim();
   if (!str) return null;
   var selected = new Set();
-  var parts = str.split(',');
+  // ANTES: o campo abria o teclado numérico do celular, que pode não ter vírgula nem hífen, e só a vírgula separava.
+  // AGORA: teclado normal; espaço, ponto, ponto e vírgula e "e" também separam ("7 10", "7.10", "1-3 e 8").
+  var parts = str.replace(/\s*[-–—]\s*/g, '-').split(/[,;.\s]+(?:(?:e|y|and)\s+)?/i);
   for (var p = 0; p < parts.length; p++) {
     var part = parts[p].trim();
     if (!part) continue;
@@ -2594,6 +2716,9 @@ async function showThumbnails(doc, total) {
     var c = document.createElement('canvas');
     c.width = vp.width; c.height = vp.height;
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    // ANTES: a imagem inteira de cada página (96 MB num escaneado a 600 dpi) ficava na memória depois da miniatura: 2,5 GB num PDF de 22 folhas.
+    // AGORA: solta a página assim que a miniatura está pronta.
+    try { page.cleanup(); } catch (e) {}
     if (doc !== pdfDoc) return;
     var isDouble = (vp.width / vp.height) > 1.4;
     var wrap = document.createElement('div');
@@ -2650,7 +2775,9 @@ async function detectBestModel() {
 // (typeof: os testes em Node carregam este trecho sem o script que define WORKER_BASE)
 var WORKER_URL = (typeof WORKER_BASE !== 'undefined' ? WORKER_BASE : 'http://localhost:8787') + '/ocr';
 
+var _soNoAparelho = false;   // leitura local em curso: nenhum pedido à IA sai daqui, venha de onde vier
 async function callAI(parts, maxTokens, modelOverride) {
+  if (_soNoAparelho) throw new Error('leitura local: nada é enviado à IA');
   var messages = [{ role: 'user', content: [] }];
   for (var i = 0; i < parts.length; i++) {
     var p = parts[i];
@@ -2696,6 +2823,141 @@ async function parseAIResponseFull(res) {
   };
 }
 
+// "TABELA XI" / "TAXAS DE ALFABETIZAÇÃO..." / "SEGUNDO COR E SEXO": o título em várias linhas vira uma legenda só, junto da imagem.
+function joinTableTitles(text) {
+  var ps = String(text || '').split('\n\n'), out = [], bare = function (x) { return x.replace(/^\s*§SECTION§\s*/, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); };
+  for (var i = 0; i < ps.length; i++) {
+    var t = bare(ps[i]);
+    if (!/^(?:TABELA|QUADRO|GR[ÁA]FICO|FIGURA|MAPA|CUADRO|TABLE|FIGURE|CHART)(?:\s+(?:[IVXLC]+|\d+)\b|$)/i.test(t) || t.length > 240) { out.push(ps[i]); continue; }
+    var got = [t], j = i + 1;
+    while (j < ps.length && j - i < 8 && !/^\s*§FIGSLOT§/.test(ps[j])) {
+      var u = bare(ps[j]), up = u.replace(/[^A-ZÀ-Þ]/g, '').length, lo = u.replace(/[^a-zà-ÿ]/g, '').length;
+      if (u.length > 170 || !(up >= lo || /^\(.*\)$/.test(u))) break; got.push(u); j++;
+    }
+    out.push('§LEGENDA§' + got.join(' ')); i = j - 1;
+  }
+  // cabeçalho solto logo acima da imagem da tabela, e a linha "Fonte: ..." abaixo dela, também não são título
+  out = out.map(function (x, i) {
+    if (!/^\s*§SECTION§/.test(x)) return x; var t = bare(x);
+    if (/^(?:Fonte|Fuente|Source|Obs|Nota)s?\s*[:.]/i.test(t) || !/[A-Za-zÀ-ÿ]{3}/.test(t)) return t;
+    for (var k = i + 1; k < out.length && k <= i + 3; k++) { if (/^\s*§FIGSLOT§/.test(out[k])) return '§LEGENDA§' + t; if (bare(out[k]).length > 90) break; }
+    // linha de texto que passou por título: termina partida por hífen, ou continua em minúscula no parágrafo seguinte
+    if (/[a-zà-ÿ]-$/.test(t) || /[a-zà-ÿ,;]$/.test(t) && out[i + 1] && /^[a-zà-ÿ]/.test(bare(out[i + 1]))) return t;
+    return x;
+  });
+  return out.join('\n\n');
+}
+// ── Leitura de escaneado no próprio aparelho (assets/ocr/ocr-local.js) ─────────
+function localOcrReady() { return typeof EpublyOCR !== 'undefined' && EpublyOCR.suporta(); }
+// O PDF é uma foto de página inteira com texto escondido por trás (OCR de outro programa)?
+async function isScanWithHiddenText(doc, selectedPages) {
+  var OPS = pdfjsLib.OPS, pool = [], hit = 0, seen = 0;
+  for (var i = 1; i <= doc.numPages; i++) if (!selectedPages || selectedPages.has(i)) pool.push(i);
+  for (var k = 0; k < 4 && k < pool.length; k++) {
+    var pg = await doc.getPage(pool[Math.floor((k + 0.5) * pool.length / Math.min(4, pool.length))]), vp = pg.getViewport({ scale: 1 });
+    try {
+      var sc = pickScanPlacement((await scanPageOps(pg)).placements, vp.width * vp.height), ol = await pg.getOperatorList(), hidden = 0, shown = 0, mode = 0, tx = 0;
+      for (var j = 0; j < ol.fnArray.length; j++) {
+        var f = ol.fnArray[j];
+        if (f === OPS.setTextRenderingMode) mode = ol.argsArray[j][0];
+        else if (f === OPS.showText) { tx++; if (mode === 3) hidden++; else shown++; }
+        else if (f === OPS.paintImageXObject && shown) { hidden += shown; shown = 0; }   // texto pintado antes da foto fica debaixo dela
+      }
+      if (!tx && !sc) continue;
+      seen++; if (sc && hidden >= tx * 0.9) hit++;
+    } catch (e) { /* página fora da amostra */ }
+    try { pg.cleanup(); } catch (e) {}
+  }
+  return seen > 0 && hit / seen > 0.6;
+}
+// Quanto deve demorar: uma conta de meio décimo de segundo mede a velocidade do aparelho (4,4 s por página onde foi medido).
+async function localOcrSeconds(doc, pages) {
+  var t = performance.now(), a = new Uint8Array(1 << 16), s = 0, n = 0;
+  while (performance.now() - t < 50) { for (var i = 1; i < a.length; i++) { s = (s * 31 + a[i - 1]) | 0; a[i] = s ^ i; } n++; }
+  var speed = Math.min(1.5, Math.max(0.15, n / LOCAL_OCR_REF)), vp = (await doc.getPage(pages[Math.floor(pages.length / 2)])).getViewport({ scale: 1 });
+  return Math.ceil(8 + pages.length * (vp.width / vp.height > 1.12 ? 2 : 1) * 5.2 / speed / Math.min(EpublyOCR.vias(), pages.length * 2));
+}
+var LOCAL_OCR_REF = 125;
+async function readScanHere(doc, pages, lang, fh) {
+  var t0 = Date.now(), lock = null;
+  track('ocr_local_started', { pages: pages.length });
+  setProgressBase(await localOcrSeconds(doc, pages));
+  // com a tela apagada o celular para a leitura
+  function hold() { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {}); } catch (e) {} }
+  hold(); document.addEventListener('visibilitychange', hold);
+  try {
+    var r = await EpublyOCR.ler(doc, pages, { lingua: lang, guardado: fh ? { get: ocrCacheGet, put: function (e) { return ocrCachePut(fh, e.map(function (x) { return { k: fh + '|' + x.k, text: x.text }; })); } } : null,
+      chave: fh ? fh + '|' : '',
+      aoAndar: function (i, t, what) {
+        if (what === 'abrir') setProgress(3, T.localOpen);
+        else if (what === 'ler') setProgress(5 + 73 * i / t, T.localReading.replace('{i}', fmtInt(Math.min(i + 1, t))).replace('{n}', fmtInt(t)));
+        else setProgress(78, T.localCheck);
+      } });
+    addLog(T.localDone.replace('{n}', nPages(pages.length)).replace('{t}', fmtDuration((Date.now() - t0) / 1000)), 'ok');
+    if (r.corrigidas) addLog(T.localFixed.replace('{n}', fmtInt(r.corrigidas)), 'ok');
+    if (r.segunda && r.segunda.n) addLog(T.localSecond.replace('{n}', fmtInt(r.segunda.n)).replace('{a}', fmtInt(r.segunda.mud)).replace('{b}', fmtInt(r.segunda.dis)), 'ok');
+    if (r.segunda && r.segunda.falhou) addLog(T.localNoSecond, 'warn');
+    if (r.erros.length) addLog(T.localFailed.replace('{p}', compactPageList(r.erros)), 'err');
+    if (r.faltas && r.faltas.length) addLog(T.localMissing.replace('{n}', fmtInt(r.faltas.length)).replace('{p}', compactPageList(r.faltas.map(function (x) { return x.folha; }).filter(function (x, i, v) { return v.indexOf(x) === i; }))), 'warn');
+    track('ocr_local_done', { pages: pages.length, seconds: Math.round((Date.now() - t0) / 1000), doubts: r.duvidas.length });
+    if (r.duvidas.length) await reviewDoubts(doc, r);
+    return r;
+  } catch (e) { if (e && (e.codigo === 'baixar' || /não carregou|NetworkError|importScripts|Failed to fetch/.test(e.message || ''))) { var ne = new Error(T.localNet); ne.name = 'LocalOcrDownload'; throw ne; } throw e;
+  } finally { document.removeEventListener('visibilitychange', hold); if (lock) try { lock.release(); } catch (e) {} if (r && r.fechar) r.fechar(); }
+}
+// Palavras que a leitura não garantiu: cada uma com o pedaço da página, e a pessoa mexe só nas erradas.
+// ANTES: uma tela por palavra, só as 40 mais duvidosas e sem dizer que havia outras. AGORA: uma lista com todas, das mais
+// incertas para as mais prováveis; a palavra já vem escrita e a outra leitura fica a um toque.
+async function reviewDoubts(doc, r) {
+  var ds = r.duvidas.slice().sort(function (a, b) { return a.peso - b.peso; });
+  var go = await askScreen({ id: 'ocr_duvidas', title: ds.length === 1 ? T.doubtT1 : T.doubtT.replace('{n}', fmtInt(ds.length)), text: T.doubtText,
+    actions: [{ label: T.doubtGo, value: true, primary: true }, { label: T.doubtSkip, value: false }], cancel: false });
+  if (!go) return;
+  var box = $('screenDoubt'), list = $('doubtList'), okB = $('doubtOk'), sibs = Array.prototype.filter.call(box.parentNode.children, function (x) { return x !== box && !x.hidden; });
+  function changed() { return Array.prototype.filter.call(list.children, function (li) { var v = li._inp.value.trim(), m = v !== li._d.t; li.classList.toggle('mudou', m); return m; }); }
+  function count() { var n = changed().length; okB.textContent = !n ? T.doubtDone : n === 1 ? T.doubtDone1 : T.doubtDoneN.replace('{n}', fmtInt(n)); }
+  // recortes: só os que estão perto da tela, um de cada vez; os que ficam longe são soltos (memória do celular)
+  var fila = [], busy = false, closed = false;
+  async function draw() {
+    if (busy) return; busy = true;
+    while (fila.length && !closed) {
+      var li = fila.shift(); if (!li._near || li._pic.firstChild) continue;
+      try {
+        var cv = await EpublyOCR.recorte(doc, r, li._d, Math.min(1000, li._pic.clientWidth * (window.devicePixelRatio || 1)));
+        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', T.doubtPic + ': ' + [li._d.antes, li._d.t, li._d.depois].join(' '));
+        if (li._near && !closed) { li._pic.textContent = ''; li._pic.appendChild(cv); li._pic.style.minHeight = li._pic.offsetHeight + 'px'; }
+      } catch (e) { li._pic.textContent = [li._d.antes, li._d.t, li._d.depois].join(' '); }
+    }
+    busy = false;
+  }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { var li = e.target; li._near = e.isIntersecting; if (li._near) { if (fila.indexOf(li) < 0) fila.push(li); } else li._pic.textContent = ''; }); draw(); }, { root: $('doubtIn'), rootMargin: '900px 0px' });
+  $('doubtPos').textContent = ds.length === 1 ? T.doubtHead1 : T.doubtHead.replace('{n}', fmtInt(ds.length));
+  list.textContent = '';
+  ds.forEach(function (d) {
+    var li = document.createElement('li'), pic = document.createElement('div'), row = document.createElement('div'), inp = document.createElement('input');
+    pic.className = 'doubt-pic'; row.className = 'doubt-row'; inp.type = 'text'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false; inp.value = d.t;
+    inp.setAttribute('aria-label', T.doubtLabel + ' (' + T.doubtPos.replace('{p}', fmtInt(d.folha)) + ')'); inp.oninput = count;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    row.appendChild(inp); li._d = d; li._pic = pic; li._inp = inp;
+    if (d.ou) { // os dois leitores discordaram: a outra leitura fica a um toque
+      var alt = document.createElement('button'); alt.type = 'button'; alt.className = 'doubt-alt';
+      var show = function (x) { alt._o = x; alt.textContent = T.doubtOr.replace('{t}', x); alt.setAttribute('aria-label', T.doubtAlt.replace('{t}', x)); }; show(d.ou);
+      alt.onclick = function () { var x = inp.value; inp.value = alt._o; show(x); count(); }; row.appendChild(alt);
+    }
+    li.appendChild(pic); li.appendChild(row); list.appendChild(li);
+  });
+  _prog.hold = true; sibs.forEach(function (x) { x.inert = true; }); box.hidden = false; $('doubtIn').scrollTop = 0; count();
+  Array.prototype.forEach.call(list.children, function (li) { io.observe(li); });
+  var fixes = [];
+  try {
+    okB.focus({ preventScroll: true });
+    await new Promise(function (ok) { okB.onclick = ok; box.onkeydown = function (e) { if (e.key === 'Escape') { e.stopPropagation(); ok(); } }; });
+    fixes = changed().map(function (li) { return { i: li._d.i, t: li._inp.value.trim() }; });
+  } finally { closed = true; io.disconnect(); list.textContent = ''; box.hidden = true; sibs.forEach(function (x) { x.inert = false; }); _prog.hold = false; }
+  if (fixes.length) { await r.corrigir(fixes); addLog(T.doubtSaved.replace('{n}', fmtInt(fixes.length)), 'ok'); }
+  track('ocr_local_review', { shown: ds.length, fixed: fixes.length });
+}
+
 // ── Process ───────────────────────────────────────────────────────────────────
 $('processBtn').addEventListener('click', async function () {
   $('progressLabel').textContent = T.converting;
@@ -2729,11 +2991,8 @@ $('processBtn').addEventListener('click', async function () {
   if (actLogStart) { actLogStart.innerHTML = ''; actLogStart.classList.add('show'); }
   $('progressFill').style.width = '0';
   $('progressPct').textContent = '0%';
-
-  var splitDouble = $('splitDouble').checked;
   var cleanText   = $('cleanText').checked;
   var twoColumns  = $('twoColumns').checked;
-  var forceOCR    = $('forceOCR').checked;
   var lang        = $('bookLang').value;
   var title       = $('bookTitle').value || 'Livro';
   var author      = $('bookAuthor').value || 'Desconhecido';
@@ -2746,15 +3005,33 @@ $('processBtn').addEventListener('click', async function () {
     selectedPages = parsePageRange($('pageRangeInput').value, pdfDoc.numPages);
     // ── Detect if PDF has selectable text (skip OCR if yes) ──────
     var detected  = await detectDigitalPDF(pdfDoc, selectedPages);
-    var isDigital = detected.isDigital && !forceOCR;
+    var isDigital = detected.isDigital;
+    // ANTES: todo PDF escaneado ia para a IA (pago, com cota, imagens saindo do navegador). AGORA: a leitura pode ser feita
+    // no próprio aparelho (assets/ocr): sem custo, sem cota e sem enviar nada. Ela só troca a camada de texto do PDF;
+    // daí em diante é o mesmo caminho dos PDFs digitais. Vale também para o escaneado que já traz um OCR antigo por trás.
+    var isLocal = false, srcDoc = pdfDoc, localRead = null;
+    var _hidden = isDigital && localOcrReady() && (detected.noisy || await isScanWithHiddenText(pdfDoc, selectedPages));
+    if (localOcrReady() && (!isDigital || _hidden)) {
+      if (!isDigital) _quickDigital = false;
+      var _lp = selectedPages ? Array.from(selectedPages).sort(function (a, b) { return a - b; }) : Array.from({ length: pdfDoc.numPages }, function (x, i) { return i + 1; });
+      var _how = await askScreen({ id: 'ocr_onde', title: T.askOcrT, text: _hidden ? T.localOld : T.localText,
+        lines: [T.localTime.replace('{n}', nPages(_lp.length)).replace('{t}', fmtAbout(await localOcrSeconds(pdfDoc, _lp))), T.localDown],
+        actions: [{ label: T.localGo, value: 'local', primary: true }, _hidden ? { label: T.localKeep, value: 'text' } : null, { label: T.askBack, value: 'back' }].filter(Boolean), cancel: 'back' });
+      if (_how === 'back') { restoreConversionControls(); updateEstimate(_lp.length); return; }
+      if (_how === 'local') {
+        _soNoAparelho = true;
+        localRead = await readScanHere(pdfDoc, _lp, lang, pdfFileHash);
+        srcDoc = EpublyOCR.documento(pdfDoc, localRead); isLocal = isDigital = true;
+        detected = await detectDigitalPDF(srcDoc, selectedPages);
+      }
+    }
     // ANTES: a detecção de duas colunas era calculada e ignorada — com a caixa desmarcada
     // (padrão), PDFs de 2 colunas saíam com as linhas das colunas intercaladas.
     // 'auto' = ligado pela detecção (não pelo usuário): página sem 2 colunas de fato volta ao caminho normal.
     if (!twoColumns && detected.hasTwoColumns) twoColumns = 'auto';
     addLog('Detecção: ' + detected.textPages + '/' + detected.sampled + ' páginas amostradas com texto selecionável (mediana ' + detected.medianChars + ' caracteres por página)', 'ok');
-    if (detected.isDigital && !forceOCR) {
+    if (detected.isDigital && !isLocal) {
       addLog('OCR desligado: usando o texto embutido no PDF', 'ok');
-      if (detected.noisy) addLog('O texto embutido parece ter erros de OCR antigo (ex.: "~" no lugar de "ã", acentos perdidos). Se o resultado sair ruim, ligue "' + T.forceOCR + '".', 'warn');   // ANTES citava "Forçar OCR", nome que não existe na tela
     }
     var pageImages, results;
     var ocrOpts = null;
@@ -2762,15 +3039,10 @@ $('processBtn').addEventListener('click', async function () {
     var failedPages = [];
     var quotaCut = [];   // páginas que ficaram de fora porque a cota acabou no meio
 
-    if (forceOCR) {
-      addLog(T.forceOCRLog, 'ok');
-      track('ocr_forced');
-    }
-
     if (isDigital) {
-      track('pdf_digital_detected');
-      setProgress(10, T.stRead);
-      var useLocalExtract = twoColumns;
+      if (!isLocal) track('pdf_digital_detected');
+      setProgress(isLocal ? 80 : 10, T.stRead);
+      var useLocalExtract = twoColumns || isLocal;
       if (!useLocalExtract) {
         try {
           var artPageNum = 1;
@@ -2796,10 +3068,24 @@ $('processBtn').addEventListener('click', async function () {
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
-        results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, cleanText, selectedPages, function(i, t) {
-          setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
+        _folhaLida = isLocal; _tituloAParte = {};
+        results = await extractDigitalText(srcDoc, false, twoColumns, cleanText, selectedPages, function(i, t) {
+          if (isLocal) setProgress(80 + (i / t) * 6, T.stRead);
+          else setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
         });
         pageImages = [];
+        // título de tabela ou figura não é capítulo ("TABELA IX ..." enchia o sumário)
+        var _tocBefore = false;
+        if (isLocal) results.forEach(function (p) {
+          p.leituraLocal = true;
+          // ANTES: cada linha em caixa alta do sumário impresso virava <h2>. AGORA: a página do sumário entra como texto corrido.
+          if (/^\s*(?:§SECTION§)?\s*\**(?:SUM[ÁA]RIO|[ÍI]NDICE|CONTENTS)\**\s*(?:\n|$)/i.test(p.text || '')) { p.plainPage = _tocBefore = true; return; }
+          // continuação do sumário na página seguinte: a maior parte das entradas termina em número de página
+          var _en = String(p.text || '').split('\n\n').filter(function (x) { return x.trim(); });
+          if (_tocBefore && _en.length >= 2 && _en.filter(function (x) { return /\d{1,3}\**\s*$/.test(x); }).length >= _en.length * 0.5) { p.plainPage = true; return; }
+          _tocBefore = false;
+          p.text = joinTableTitles(p.text);
+        });
         addLog(results.length + ' páginas extraídas', 'ok');
       } else {
         addLog('PDF digital — extraindo via Worker (pdfminer)', 'ok');
@@ -2811,7 +3097,7 @@ $('processBtn').addEventListener('click', async function () {
           addLog(results.length + ' páginas extraídas', 'ok');
         } catch (workerErr) {
           addLog('Worker indisponível — fallback local…', 'warn');
-          results = await extractDigitalText(pdfDoc, splitDouble, twoColumns, cleanText, selectedPages, function(i, t) {
+          results = await extractDigitalText(pdfDoc, false, twoColumns, cleanText, selectedPages, function(i, t) {
             setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
           });
           pageImages = [];
@@ -2819,84 +3105,11 @@ $('processBtn').addEventListener('click', async function () {
         }
       }
     } else {
-      ocrOpts = await resolveOCROptions(pdfDoc, selectedPages, twoColumns);
-      // Antes de gastar cota: pergunta na tela (ANTES: confirm() do navegador) e, se o PDF não couber
-      // nas páginas que a pessoa ainda tem, diz isso já e oferece ler só o que cabe.
-      _quickDigital = false;
-      var _pgs = selectedPages ? Array.from(selectedPages).sort(function (a, b) { return a - b; })
-        : Array.from({ length: pdfDoc.numPages }, function (x, i) { return i + 1; });
-      await fetchQuota(true);
-      var _plan = planOcrPages(_pgs, await cachedPages(_pgs, pdfFileHash, ocrCacheOpts(ocrOpts, lang, cleanText)),
-        splitDouble ? 2 : 1, _quota ? _quota.pages : Infinity);
-      if (_plan.need > 0) {
-        var _ans = 'go';
-        if (!_plan.fits) {
-          var _acts = [];
-          if (_plan.fit.length) _acts.push({ label: T.askFit.replace('{p}', compactPageList(_plan.fit)), value: 'fit', primary: true });
-          _acts.push({ label: T.askMore, value: 'more', primary: !_plan.fit.length }, { label: T.askBack, value: 'back' });
-          _ans = await askScreen({ id: 'ocr_cota', title: T.askOverT, text: T.askOver.replace('{n}', fmtInt(_plan.need)).replace('{r}', fmtInt(_quota.pages)),
-            lines: [_plan.fit.length ? T.askSends : '', T.askKept], actions: _acts, cancel: 'back' });
-        } else if (!forceOCR) {
-          _ans = await askScreen({ id: 'ocr', title: T.askOcrT, text: T.askSends,
-            lines: [(_plan.need === 1 ? T.askNeedOne : T.askNeed).replace('{n}', fmtInt(_plan.need)).replace('{t}', fmtAbout(ocrSeconds(_plan.need))), quotaLine() && T.askHave.replace('{q}', quotaLine())],
-            actions: [{ label: T.askGo, value: 'go', primary: true }, { label: T.askBack, value: 'back' }], cancel: 'back' });
-        }
-        if (_ans === 'back' || _ans === 'more') {
-          restoreConversionControls();
-          updateEstimate(_pgs.length);
-          if (_ans === 'more') openDonateModal();
-          return;
-        }
-        if (_ans === 'fit') {
-          selectedPages = new Set(_plan.fit);
-          $('pageRangeInput').value = compactPageList(_plan.fit).replace(/–/g, '-');
-        }
-      }
-      if (ocrOpts.twoColumns) addLog(T.ocrModeCols, 'ok');
-      addLog(ocrOpts.mode === 'article' ? T.ocrModeArticle : T.ocrModeBook, 'ok');
-      // ANTES: renderizava TODAS as páginas e só então mandava o 1º lote; e o OCR andava em
-      // "ondas" de 3 lotes, cada onda esperando o lote mais lento terminar. AGORA (mesmo número
-      // de chamadas): o OCR começa assim que há 3 páginas prontas, sempre com 3 lotes em
-      // andamento, e páginas já lidas antes saem do cache do navegador (sem custo).
-      var _ocr = await ocrPagesPipelined(pdfDoc, splitDouble, selectedPages, lang, cleanText, ocrOpts, failedPages,
-        { fh: pdfFileHash, opts: ocrCacheOpts(ocrOpts, lang, cleanText) });
-      pageImages = _ocr.pageImages;
-      results = _ocr.results;
-      addLog(pageImages.length + ' ' + T.pagesSelected + ' · ' + T.ocrTime.replace('{t}', fmtDuration(_ocr.seconds)));
-      if (_ocr.fromCache) addLog(T.cacheReused.replace('{n}', _ocr.fromCache), 'ok');
-      _lastOcrSent = _ocr.sentPages || 0;
-      if (window._ocrQuotaHit) {
-        var _qm = window._ocrQuotaHit; window._ocrQuotaHit = null;
-        // ANTES: a cota acabando no meio jogava fora as páginas já lidas. AGORA: monta o EPUB com elas
-        // (sem chamada nova) e diz quais faltaram. Só volta à tela do livro se nada foi lido.
-        var _cut = dropQuotaPages(results, pageImages);
-        if (!_cut.read) { var _qErr = new Error(_qm); _qErr.name = 'OcrQuota'; throw _qErr; }
-        results = _cut.results; pageImages = _cut.images; quotaCut = _cut.missing;
-        addLog(T.partialText.replace('{p}', compactPageList(quotaCut)), 'warn');
-        track('ocr_quota_hit');
-      }
+      // Escaneado só é lido no aparelho; sem suporte no navegador, não há outro caminho.
+      var _noOcr = new Error(T.localUnsupported); _noOcr.name = 'LocalOcrDownload'; throw _noOcr;
     }
 
-    if (!isDigital) {
-    results.forEach(function(r, ri) { if (r && pageImages[ri]) r.splitFrac = pageImages[ri].splitFrac; });
-    if (!quotaCut.length) try { await verifyOcrCompleteness(results, pageImages, pdfDoc, lang, cleanText, ocrOpts, { fh: pdfFileHash, opts: ocrCacheOpts(ocrOpts, lang, cleanText) }); }
-    catch (vErr) { console.warn('[Epubly] verificação de completude falhou:', vErr); }
-    results = results.filter(Boolean);
-    // Ideia 10: revisão local e gratuita do OCR. Corrige só o que o PRÓPRIO livro confirma
-    // ("rn"→"m", "1"→"l", "0"→"o", palavra partida por hífen) e aponta páginas com muitas
-    // palavras suspeitas. Nenhuma chamada nova à OpenRouter.
-    try {
-      var _rev = reviewOcrText(results);
-      if (_rev.fixed) addLog(T.ocrFixedLog.replace('{n}', _rev.fixed), 'ok');
-      if (_rev.suspectPages.length) addLog(T.ocrSuspectLog.replace('{p}', compactPageList(_rev.suspectPages)), 'warn');
-    } catch (revErr) { console.warn('[Epubly] revisão do OCR falhou:', revErr); }
-    if (failedPages.length) {
-      failedPages.sort(function(a, b) { return a - b; });
-      addLog(T.failedText.replace('{p}', compactPageList(failedPages)), 'err');
-    }
-    } // end if(!isDigital)
-
-    var usedOcr = forceOCR || !isDigital;
+    var usedOcr = false;
 
     // ── Post-processing ───────────────────────────────────────────────
     setProgress(86, T.stClean);
@@ -2928,7 +3141,7 @@ $('processBtn').addEventListener('click', async function () {
       setProgress(87, T.stFigures);
       addLog('Extraindo figuras e gráficos…');
       results = await addDigitalFigures(results, pdfDoc);
-      results = await readImageOnlyPageTitles(results, pdfDoc);
+      if (!isLocal) results = await readImageOnlyPageTitles(results, pdfDoc);   // manda imagens à IA: não na leitura local
     } else if (usedOcr) {
       setProgress(87, T.stTables);
       addLog('Recortando tabelas/quadros como imagem…');
@@ -2969,10 +3182,10 @@ $('processBtn').addEventListener('click', async function () {
     // livro. Antes do sumário, porque o 1º capítulo (pré-textual) leva o título do livro como rótulo.
     var _ft = titleFromFrontMatter(results, title); if (_ft) title = _ft;
     // Pendências item 7: marcadores do PDF (outline) entram como gabarito do sumário se não houver sumário impresso
-    var chapterMap = await detectChapters(chapterPages, lang, title, await readPdfOutline(pdfDoc), quotaCut.length > 0);
+    var chapterMap = await detectChapters(chapterPages, lang, title, await readPdfOutline(pdfDoc), quotaCut.length > 0 || isLocal);   // leitura local: nada do texto sai do navegador
     setProgress(95, T.building);
     addLog(T.building);
-    results = await assignPrintedPages(results, pdfDoc);   // roadmap M1: página impressa nas âncoras e no sumário
+    results = await assignPrintedPages(results, srcDoc);   // roadmap M1: página impressa nas âncoras e no sumário
     title = fullTitleFromCatalog(title, results);   // v2 item 6: "Título: subtítulo" da ficha catalográfica
     // v3: scan sem autor informado — tenta a folha de rosto (sem IA, sem custo); na dúvida segue "Desconhecido"
     // ANTES: só no scan (usedOcr). AGORA também no digital: autoria de artigo (ORCID, §AUTHORS§) e folha de rosto.
@@ -3070,9 +3283,6 @@ $('processBtn').addEventListener('click', async function () {
 
     // Upload to OPDS catalog (non-blocking) - MODIFICADO para enviar shortCode
     // ANTES: todo EPUB ia para o catálogo, que era público. AGORA (auditoria S3): só com opt-in.
-    var _optIn = document.getElementById('opdsOptIn');
-    // ANTES: se a gravação falhava, ninguém era avisado. AGORA: a linha do resultado diz se deu certo.
-    if (_optIn && _optIn.checked) saveToCatalog();
 
   } catch (err) {
     // Cota grátis acabou: não é erro do PDF. Volta para a tela do livro e abre o apoio.
@@ -3092,9 +3302,10 @@ $('processBtn').addEventListener('click', async function () {
       duration_sec: Math.round((Date.now() - _convStart) / 1000)
     });
     restoreConversionControls();
-    screenNote(T.convFail, T.convFailTech.replace('{e}', String(err && err.message || err).slice(0, 140)));
+    if (err && err.name === 'LocalOcrDownload') screenNote(err.message);   // não baixou o leitor: diz isso, sem "detalhe técnico"
+    else screenNote(T.convFail, T.convFailTech.replace('{e}', String(err && err.message || err).slice(0, 140)));
   } finally {
-    _converting = false; _prog.hold = false;
+    _converting = false; _prog.hold = false; _soNoAparelho = false;
   }
 });
 
@@ -3681,29 +3892,25 @@ async function readImageOnlyPageTitles(results, doc) {
   var ultima = doc && doc.numPages;
   var only = results.filter(function(r) { return r && r.pageNum !== 1 && r.pageNum !== ultima && r.figures && r.figures.length && /^(?:\s*\u00A7FIGSLOT\u00A7\S+\s*)+$/.test(r.text || ''); });
   if (!only.length || only.length > 40) return results;
-  var _ok = typeof askScreen === 'function' && await askScreen({ id: 'titulos', title: T.askTitlesT, text: T.imageOnlyConfirm.replace('{n}', only.length),
-    lines: [T.askSends], actions: [{ label: T.askTitlesGo, value: true, primary: true }, { label: T.askTitlesNo, value: false }], cancel: false });   // ANTES: confirm()
-  if (!_ok) {
-    addLog('' + only.length + ' página(s) só com imagem ficaram sem título no índice', 'warn'); return results;
-  }
+  if (!localOcrReady()) return results;
   var sentence = function(t) { return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t; };
-  var imgs = [];
-  try { imgs = await extractPages(doc, false, new Set(only.map(function(r) { return r.pageNum; })), function() {}); } catch (e) { return results; }
-  var done = 0;
-  for (var i = 0; i < imgs.length; i++) {
-    var r = only.filter(function(x) { return x.pageNum === imgs[i].originalPage; })[0];
-    if (!r) continue;
-    try {
-      var res = await callAI([{ text: 'Esta é uma página de abertura de capítulo. Leia o texto impresso nela. Responda SOMENTE com o texto, uma linha por elemento (número do capítulo, se houver, e depois o título). Sem comentários.' },
-        { inline_data: { mime_type: 'image/jpeg', data: imgs[i].dataUrl.split(',')[1] } }], 200);
-      if (!res.ok) continue;
-      var lines = (await parseAIResponse(res)).split('\n').map(function(x) { return x.replace(/[#*\u00A7]/g, '').trim(); }).filter(Boolean).slice(0, 4);
+  var done = 0, lidas = null;
+  try {
+    var nums = only.map(function(r) { return r.pageNum; });
+    lidas = await EpublyOCR.ler(doc, nums, { lingua: $('bookLang').value });
+    var lido = EpublyOCR.documento(doc, lidas);
+    for (var i = 0; i < only.length; i++) {
+      var tc = await (await lido.getPage(only[i].pageNum)).getTextContent();
+      var porLinha = {};
+      tc.items.forEach(function(it) { var y = Math.round(it.transform[5] / 8); porLinha[y] = (porLinha[y] || '') + it.str + ' '; });
+      var lines = Object.keys(porLinha).sort(function(p, q) { return q - p; }).map(function(y) { return porLinha[y].replace(/[#*\u00A7]/g, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(0, 4);
       if (!lines.length) continue;
       var head = /^\d{1,2}$/.test(lines[0]) ? 'Capítulo ' + lines[0] + (lines.length > 1 ? ' — ' + sentence(lines.slice(1).join(' ')) : '') : sentence(lines.join(' '));
-      r.text = '\u00A7SECTION\u00A7 ' + head + '\n\n' + r.text; done++;
-    } catch (e) { /* segue com as demais */ }
-  }
-  addLog(done + ' título(s) de página só com imagem lido(s) por OCR', done ? 'ok' : 'warn');
+      only[i].text = '\u00A7SECTION\u00A7 ' + head + '\n\n' + only[i].text; done++;
+    }
+  } catch (e) { console.warn('[Epubly] títulos em imagem:', e); }
+  finally { if (lidas && lidas.fechar) lidas.fechar(); }
+  addLog(done + ' título(s) de página só com imagem lido(s) no aparelho', done ? 'ok' : 'warn');
   return results;
 }
 
@@ -4004,6 +4211,8 @@ function rgbaToDataUrl(rgba, w, h) {
 // o recorte de uma tabela/fluxograma até as bordas do desenho.
 async function scanPageOps(page) {
   var res = { placements: [], vectorOps: 0, paths: [] };
+  // ANTES: folha lida no aparelho tinha a imagem inteira decodificada aqui e guardada (600 dpi: 2,2 GB em 22 folhas). AGORA: nada a procurar, a folha é uma foto só
+  if (page._ocr) return res;
   var OPS = (typeof pdfjsLib !== 'undefined' && pdfjsLib.OPS) ? pdfjsLib.OPS : null;
   var Util = (typeof pdfjsLib !== 'undefined' && pdfjsLib.Util) ? pdfjsLib.Util : null;
   if (!OPS || !Util) return res;
@@ -4176,6 +4385,7 @@ var _figureRepeat = {};
 function resetFigureRepeats() { _figureRepeat = {}; }
 
 async function extractPageRegions(page, tableRegions) {
+  if (page._ocr) return page._ocr.figuras();   // leitura local: tabelas e figuras já achadas na imagem
   var vp1 = page.getViewport({ scale: 1 });
   var H = vp1.height, W = vp1.width, pageArea = W * H;
   var wantTables = !!(tableRegions && tableRegions.length);
@@ -4687,6 +4897,7 @@ function _lineStyle(its) {
 // buildGlyphLines reconstrói a posição X de cada glifo a partir da lista de
 // operadores de texto, de forma geral (qualquer PDF digital).
 async function buildGlyphLines(page) {
+  if (page._ocr) return null;   // leitura local: os textos são os do OCR; os glifos do PDF são os da camada antiga
   try {
     var OPS = (typeof pdfjsLib !== 'undefined' && pdfjsLib.OPS) ? pdfjsLib.OPS : null;
     if (!OPS) return null;
@@ -5007,7 +5218,11 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       // Espaço entre palavras fica em ~0,25–0,6 × fonte, então 0,8 ainda não corta linha
       // de largura total (Resumo) no meio.
       // ANTES: um X só. AGORA: aceita lista de ruas (página de 3 colunas, orderLinesByColumnBands).
-      var crossesGutter = (gutterX != null) && [].concat(gutterX).some(function(g) { return rprev.transform[4] < g && rcur.transform[4] >= g; }) && (rgap > rfs * 0.8);
+      // ANTES: em página lida no aparelho, rua apertada (~0,8 × fonte, livro de bolso em 2 colunas) às vezes não passava do limite e a
+      // linha da direita entrava no meio da frase da esquerda. AGORA: a leitura diz a que linha cada pedaço pertence (it.linha);
+      // pedaços de linhas diferentes, um de cada lado da rua, são sempre de colunas diferentes.
+      var _outraLinha = rprev.linha != null && rcur.linha != null && rprev.linha !== rcur.linha;
+      var crossesGutter = (gutterX != null) && [].concat(gutterX).some(function(g) { return rprev.transform[4] < g && rcur.transform[4] >= g; }) && (_outraLinha || rgap > rfs * 0.8);
       var bigGap = rgap > Math.max(40, rfs * 6);
       if (crossesGutter || bigGap) runs.push([]);
       runs[runs.length-1].push(rcur);
@@ -5153,6 +5368,7 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       // silenciosamente mesmo os dois textos parecendo idênticos na tela.
       // Confirmado com PDF real: "referências" extraído não batia com o
       // literal 'referências' no código por causa disso.
+      _subHead: its[0].tit || 0,   // título na letra do texto, já reconhecido pela leitura no aparelho (montagem.js); em PDF digital é sempre 0
       y:y, items:its, text:text.trim().normalize('NFC'), fontSize:fs,
       xMin:xMin, xMax:xMax, xCenter:xCenter, pageWidth:W,
       isCentered:Math.abs(xCenter-W/2)<W*0.15,
@@ -5772,6 +5988,9 @@ var _playLatch = 0;   // páginas seguintes ainda lidas como teatro (ver _tagPla
 // página ímpar (12 capítulos), o nome do autor virava autoria em toda página par e o rodapé colava
 // em cada nota. AGORA: linha da faixa de cima/baixo (25%) que se repete no MESMO lugar (±3 pt) em
 // ≥ 25% das páginas amostradas (mín. 3) é mobília de página e sai antes da classificação.
+var _tituloAParte = {};     // títulos que a posição na folha mostrou serem separados do de cima (ver mergeWrappedSections)
+var _parteProcesso = /^(?:RELATORA?|REQUERENTES?|REQUERID[OA]S?|REQ[TD][EO]S?\.|IMPETRANTES?|IMPETRAD[OA]S?|IMPTES?\.|IMPD[OA]S?\.|AUTORIDADE COATORA|COATORA?|RECORRENTES?|RECORRID[OA]S?|AGRAVANTES?|AGRAVAD[OA]S?|APELANTES?|APELAD[OA]S?|EMBARGANTES?|EMBARGAD[OA]S?|PACIENTES?|AUTOR(?:A|AS|ES)?|R[ÉE]US?|ADVOGAD[OA]S?|ADV[AO]?S?\.|PROCURADOR(?:A|ES)?|INTERESSAD[OA]S?|ORIGEM)\s*(?::|\bMIN\b)\s*\.?\s*\S/i;
+var _folhaLida = false;     // as páginas vêm da leitura no aparelho (assets/ocr), não de um PDF digital
 var _docFurniture = null;   // { chave normalizada: [{ y, fs }, ...] }
 function _furnKey(t) {
   return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -6096,7 +6315,9 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   }
   lines = lines.filter(function(l) {
     var yRel = 1 - (l.y / H); // 0=topo, 1=base
-    if (yRel < 0.04 || yRel > 0.96) return false; // zona header/footer
+    // ANTES: os 4% de cima e de baixo da folha saíam sempre. Digitalização recortada rente tem texto até a borda: o Florestan
+    // perdia a última linha de 20 páginas. AGORA: na leitura no aparelho a montagem já tirou cabeçalho e sujeira da borda.
+    if (!_folhaLida && (yRel < 0.04 || yRel > 0.96)) return false; // zona header/footer
     // ANTES: todo número solto de 1 a 3 algarismos era fólio, em qualquer altura: a Tabela 3 da cardio-oncologia
     // perdia "2", "17", "27" e "1" da coluna Incidência. AGORA: célula de tabela fica (ver _isCellNum).
     if (_pageNumRe.test(l.text.trim()) && !_isCellNum(l, yRel)) { _loneNums.push(l); return false; } // numero de pagina solto (ou chamada de nota sobrescrita numa linha à parte)
@@ -6111,7 +6332,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if ((yRel < 0.10 || yRel > 0.90) && /^\d(?: \d){1,3}$/.test(l.text.trim())) return false;
     // Referência bibliográfica ("…, v. 25, p. 1127-1144, 2004.") também casa _runHeadRe: só é cabeçalho/rodapé se
     // começa ou termina com o número da página, ou é curta.
-    if ((yRel < 0.10 || yRel > 0.93) && _runHeadRe.test(l.text) && (/^\s*\d{1,4}\s/.test(l.text) || /\s\d{1,4}\s*$/.test(l.text) || l.text.trim().length < 60)) return false; // cabecalho/rodape corrente
+    // (na leitura no aparelho, só em cima: embaixo a última referência da página, "vol. LIV, n. 5, p. 402-408", saía junto)
+    if ((yRel < 0.10 || yRel > 0.93 && !_folhaLida) && _runHeadRe.test(l.text) && (/^\s*\d{1,4}\s/.test(l.text) || /\s\d{1,4}\s*$/.test(l.text) || l.text.trim().length < 60)) return false; // cabecalho/rodape corrente
     // ANTES: cabeçalho de periódico com letras espaçadas ("E d u c a ç ã o e P e s q u i s a, … v. 2 8,
     // n. 1, p. 7 7 - 8 9") não casava _runHeadRe e vazava no corpo (Banco Mundial). AGORA: linha com
     // maioria de "palavras" de 1 letra é comparada sem espaços.
@@ -6719,6 +6941,20 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
 
+    // ANTES (folha lida no aparelho): sumário de artigo na 1ª página saía aos pedaços, com "4. Natureza jurídica…" virando título. AGORA: um item por parágrafo
+    if (_folhaLida && isFirstPage) {
+      var _smAnt = lines[_li - 1], _smN = /^(?:\d{1,2}\s*[.)\-–—]?\s+|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2}\s+)[A-ZÀ-Þ]/.test(t);
+      if (/^SUM[ÁA]RIO\s*[:.]?$/i.test(t) && lines[_li + 1] && /^\s*[1¹I]/.test(lines[_li + 1].text || '')) { pushBlock('body', line); current._sum = 1; return; }
+      if (current && current._sum && fs >= bodyFs * 1.35 && t.length < 90) { inAbstract = false; authorZone = false; pushBlock('section', line); return; }
+      if (current && current._sum && _smAnt && _smAnt.y - line.y < fs * 3.2 && fs < bodyFs * 1.35 && !/\d{1,3}$/.test(t)) {
+        if (_smN || current._sum === 1 || _smAnt.y - line.y > bodyFs * 1.9) { pushBlock('body', line); current._sum = 2; _tituloAParte['|' + t.replace(/\s+/g, ' ')] = 1; } else appendLine(line);
+        return;
+      }
+    }
+    // título de capítulo em duas linhas ("1 Indigenous politics as global / change"): a 2ª, na mesma letra grande e em minúscula, é dele
+    if (_folhaLida && current && current.type === 'title' && current.lines.length < 4 && fs > bodyFs * 1.25 && /^[a-zà-öø-ÿ]/.test(t) && t.length < 80) {
+      var _t0 = current.lines[current.lines.length - 1]; if (Math.abs(_t0.fontSize - fs) < fs * 0.15 && _t0.y - line.y > 0 && _t0.y - line.y < fs * 2) { appendLine(line); return; }
+    }
     // ANTES: o resumo só fechava em título de seção e as palavras-chave só em título ou linha de 80+ caracteres
     // (página estreita não tem): as notas dos autores e a licença entravam no "Abstract", e o corpo, nas
     // palavras-chave (Civitas 2017). AGORA: a mudança de letra também fecha: resumo → linha menor, depois de um
@@ -6905,7 +7141,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // vão grande acima (> 3 linhas): bloco de rodapé separado do texto (folha de rosto de artigo, Capistrano p.1)
     var _gapAbove = _li > 0 && (lines[_li - 1].y - line.y) > fs * 3;
     var _markAbove = _loneNums.some(function(m) { return (m.fontSize || 99) < fs && m.y >= line.y && m.y - line.y < fs * 1.2 && m.xMin <= line.xMin + 2; });
-    var _isFootnoteLine = _isSmall && !_isIndented && (_yRel > 0.72 || _fnMark) && (_fnMark || _markAbove || _gapAbove || _li > _lastBodyLi) &&
+    // ANTES (folha lida no aparelho): nota com recuo na 1ª linha ("     * Cf. Pascal, …") entrava no meio do parágrafo que segue na outra página.
+    // AGORA: fonte menor + sinal de nota + pé da página bastam, mesmo com recuo de parágrafo.
+    var _fnRecuada = _folhaLida && _isSmall && _isIndented && !_strongIndent && _yRel > 0.72 && /^\s*[*†‡\u00b9\u00b2\u00b3\u2070-\u2079]/.test(t);
+    var _isFootnoteLine = _isSmall && (!_isIndented || _fnRecuada) && (_yRel > 0.72 || _fnMark) && (_fnMark || _markAbove || _gapAbove || _li > _lastBodyLi) &&
                           (_fnMark || _markAbove || _gapAbove || !_pgSmallDominant || Math.abs(fs - _pgDomFs) >= 0.3);
     // ANTES: lista de referências em fonte menor logo abaixo do título "Referências" ("1. Organização
     // Mundial de Saúde…", CSC saúde-profissionais p.9) casava com "pequena + número" e ia inteira
@@ -6966,12 +7205,68 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // além de 72% da página virava NOTA a partir dali ("demais publicações indexadas… (Valle Silva,
     // 1999: 4)" + a nota 1 de verdade, juntas). AGORA: linha no MESMO x da citação, mesma fonte, logo
     // abaixo da anterior e sem marcador de nota continua a citação mesmo na faixa de rodapé.
+    // ANTES (folha lida no aparelho): intertítulo em CAIXA ALTA com recuo e vírgula ou "?" ("O QUE É UM MODERNO?", "OS MODERNOS, VÍTIMAS DE SEU
+    // SUCESSO") virava citação, e "2." / "CONSTITUIÇÃO" / "A CONSTITUIÇÃO MODERNA" saíam como parágrafo solto + um título só. AGORA: linha curta em
+    // caixa alta, com branco em cima e embaixo e texto corrido depois, é título; o número do capítulo fica com ele.
+    // ANTES (folha lida no aparelho): em texto datilografado, com recuo largo na 1ª linha, "     Rio Branco, ao receber a carta que o historiador" virava
+    // citação, "2. Antes mesmo da chegada dos portugueses, holandeses da" virava título, e o resto do parágrafo ficava solto embaixo.
+    // AGORA: linha que vai até a margem direita e é seguida de outra igual, na margem do texto e no mesmo espaçamento, começa um parágrafo.
+    // ANTES (folha lida no aparelho): folha um pouco torta aumentava o vão entre duas linhas e abria parágrafo no meio da frase. AGORA: linha cheia, sem ponto no fim, continua na de baixo
+    if (_folhaLida && current && current.type === 'body' && !_inReferences && !_isFootnoteLine && !line._tableReg && !line.isBold) {
+      var _ul = current.lines[current.lines.length - 1];
+      if (!_ul.isBold && !_ul._tableReg && Math.abs(_ul.fontSize - fs) < 0.6 && _ul.y - line.y > 0 && _ul.y - line.y < fs * 1.7 && bodyRight - _ul.xMax < W * 0.012 && Math.abs(_indent) < W * 0.012 && /[a-zà-öø-ÿ,-]$/.test(String(_ul.text || '').trim()) &&
+          bodyRight - bodyLeft > W * 0.5 && !_isSectionStart(t, _inReferences) && !/^(?:[a-z\d]{1,3}[.)]|[—–•-])\s/i.test(t)) { appendLine(line); return; }
+    }
+    if (_folhaLida && line._segue && current && current.lines[current.lines.length - 1] === line._segue) { appendLine(line); return; }
+    // ANTES (folha lida no aparelho): lista ("• Validade interna…", "b) escrutínio…") saía num parágrafo só, ou com metade do item como citação.
+    // AGORA: cada item é um parágrafo, com as linhas recuadas dele junto
+    if (_folhaLida && !_inReferences && !_isFootnoteLine && !line._tableReg && !line.isBold && Math.abs(fs - bodyFs) < bodyFs * 0.16) {
+      var _itA = current && current.lines[current.lines.length - 1], _itT = _itA ? String(_itA.text || '').replace(/[\d⁰¹²³⁴-⁹*]+$/, '').trim() : '', _itM = /^[&'‘]?([a-z]\)|•)\s+\S/.exec(t);
+      if (_itM && line.xMin - bodyLeft > W * 0.012 && line.xMin - bodyLeft < W * 0.25 && (!_itA || /[;:.,!?”"»)]$/.test(_itT) || _itM[1] === '•' && current._item != null)) { pushBlock('body', line); current._item = line.xMin; return; }
+      if (_itA && current._item != null && current.type === 'body' && _itA.y - line.y > 0 && _itA.y - line.y < fs * 1.75 && (line.xMin - current._item > fs * 0.6 && line.xMin - current._item < fs * 3.6 || bodyRight - _itA.xMax < W * 0.05 && line.xMin - current._item > -W * 0.2 && line.xMin - current._item <= fs * 0.6 && !/[.;:!?]$/.test(_itT)) && !(/[.;]$/.test(_itT) && _isSectionStart(t, _inReferences))) { appendLine(line); return; }
+    }
+    if (_folhaLida && !_inReferences && !_isFootnoteLine && !_isSmall && !line.isBold && !line._tableReg && fs < bodyFs * 1.15 && _indent < W * 0.36 && bodyRight - line.xMax < W * 0.06 &&
+        (_strongIndent || _isSectionStart(t, _inReferences)) && !(current && current.type === 'quote' && Math.abs(line.xMin - current._qX) < W * 0.012)) {
+      var _cl = [line], _ck = _li + 1, _csp = 0;
+      for (; _ck < lines.length; _ck++) { var _co = lines[_ck], _cu = _cl[_cl.length - 1]; if (!_co || !(_co.text || '').trim() || _co._tableReg || _co.isBold || Math.abs((_co.fontSize || 0) - fs) > fs * 0.12) break;
+        var _cg = _cu.y - _co.y; if (_cg <= 0 || _cg > fs * 3 || _csp && Math.abs(_cg - _csp) > _csp * 0.3) break; _csp = _csp || _cg;
+        if (_cl.length === 1 ? _co.xMin - bodyLeft > W * 0.02 : Math.abs(_co.xMin - _cl[1].xMin) > W * 0.02) break;
+        _cl.push(_co); if (bodyRight - _co.xMax > W * 0.06) { _ck++; break; } }
+      var _cx = _cl.map(function(l) { return l.text; }).join(' '), _cMin = /[a-zà-öø-ÿ]{3}/.test(_cx);
+      if (_cl.length > 1 && bodyRight - _cl[1].xMax < W * 0.06 && (_cMin || _cl.length > 2 && /[A-ZÀ-Þ]{3}\.\s/.test(_cx)) || _cl.length > 1 && _cMin && /^[a-zà-öø-ÿ]/.test(_cl[1].text) && !/^\s*\d/.test(t)) {
+        pushBlock('body', line); for (var _cz = 1; _cz < _cl.length; _cz++) _cl[_cz]._segue = _cl[_cz - 1]; return;
+      }
+    }
+    // partes do processo ("REQUERENTE: PROCURADOR-GERAL DA REPÚBLICA"): cada uma na sua linha, não é título
+    if (_folhaLida && !_inReferences && !_isFootnoteLine && _parteProcesso.test(t)) { pushBlock('body', line); return; }
+    if (_folhaLida && !_inReferences && !allowTitle && !_isFootnoteLine && t.length <= 90 && fs >= bodyFs * 0.72 && !_reachesRight && !/[a-zà-öø-ÿ]/.test(t) && !/[.,;:]$/.test(t) &&
+        (t.match(/[A-ZÀ-Þ]/g) || []).length >= Math.max(4, t.length * 0.6)) {
+      var _cAnt = lines[_li - 1], _cPro = lines[_li + 1], _cCaps = function(l) { return !!l && !/[a-zà-öø-ÿ]/.test(l.text || '') && /[A-ZÀ-Þ]{3}/.test(l.text || ''); };
+      var _cNum = !!_cAnt && /^\s*(?:\d{1,2}|[IVXL]{1,5})\s*[.)]?\s*$/.test(_cAnt.text || ''), _cTexto = lines.slice(_li + 1, _li + 4).some(function(l) { return (l.text || '').length > 40 && /[a-zà-öø-ÿ]{3}/.test(l.text); });
+      if (_cTexto && (!_cAnt || _cNum || _cAnt.y - line.y > fs * 2.2) && _cPro && (_cCaps(_cPro) || line.y - _cPro.y > fs * 1.6)) {
+        if (_cNum && _cAnt.y - line.y < fs * 3 && current && current.lines.length === 1 && current.lines[0] === _cAnt) { current.type = 'section'; appendLine(line); } else { if (_cAnt) _tituloAParte[t.replace(/\s+/g, ' ')] = 1; pushBlock('section', line); }
+        return;
+      }
+    }
     var _qLast = current && current.type === 'quote' && current.lines[current.lines.length - 1];
     var _qGlued = !!_qLast && _isFootnoteLine && current._qX != null && Math.abs(line.xMin - current._qX) < 2 && !_fnMark &&
                   (_qLast.y - line.y) > 0 && (_qLast.y - line.y) < fs * 1.8;
+    // ANTES (folha lida no aparelho): citação na fonte do corpo engolia a 1ª linha recuada do parágrafo seguinte ("…silêncio” (p.216). Possuímos
+    // centenas de mitos… coleti-" / "vo, ou a intersubjetividade"). AGORA: linha que vai até a margem direita do corpo, depois de linha com
+    // ponto final e seguida de linha na margem esquerda, abre parágrafo.
+    // ANTES: parágrafo logo abaixo da citação, medido na letra dela, entrava na citação ("     Esta citação vem de um livro…"). AGORA: vão maior que a entrelinha da citação,
+    // começo à esquerda dela e linha seguinte na margem do texto abrem parágrafo
+    if (_folhaLida && _qLast && !_isFootnoteLine && current.lines.length > 1 && line.xMin < current._qX - W * 0.025 && _indent < W * 0.1 && bodyRight - line.xMax < W * 0.05) {
+      var _qp = current.lines[current.lines.length - 2].y - _qLast.y, _qn = lines[_li + 1];
+      if (_qLast.y - line.y > Math.max(_qp, fs) * 1.5 && (_indent < W * 0.015 || _qn && _qn.xMin - bodyLeft < W * 0.015 && line.y - _qn.y < fs * 2)) { pushBlock('body', line); return; }
+    }
+    if (_folhaLida && _qLast && !_isSmall && _notCentered && bodyRight - line.xMax < W * 0.02 && (/(?:[.!?…)\]]["”’»]?|[”»])\d*$/.test(String(_qLast.text || '').trim()) || _qLast.y - line.y > fs * 1.9)) {
+      var _nq = null; for (var _kq = _li + 1; _kq < lines.length && _kq <= _li + 2; _kq++) if (lines[_kq] && (lines[_kq].text || '').trim()) { _nq = lines[_kq]; break; }
+      if (_nq && _nq.xMin - bodyLeft < W * 0.015 && line.y - _nq.y < fs * 2) { pushBlock('body', line); return; }
+    }
     if (current && current.type === 'quote' && (_notCentered || (current._qX != null && Math.abs(line.xMin - current._qX) < vp.width * 0.012)) && !_isSectionStart(t, _inReferences) &&
         current._qFs != null && Math.abs(fs - current._qFs) < 0.6 &&
-        (_isIndented || (_isSmall && !_isFootnoteLine) || _qGlued)) {
+        (_isIndented || (_isSmall && !_isFootnoteLine) || _qGlued || _folhaLida && _indent > W * 0.03 && Math.abs(line.xMin - current._qX) < W * 0.012)) {
       appendLine(line);
       return;
     }
@@ -6987,6 +7282,14 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     var _nlNotCentered = _nl && (!_nl.isCentered || (bodyRight - _nl.xMax) < W * 0.05);
     var _blockIndent = _isIndented && _nl && _nlNotCentered &&
                        _nextIndent > W * 0.03 && Math.abs(_nextIndent - _indent) < W * 0.045;
+    // ANTES (folha lida no aparelho): citação cuja 1ª linha tem recuo a mais ("     “Em nossa experiência… / ta aqui, a pressão") saía com as
+    // duas primeiras linhas num parágrafo e o resto em citação. AGORA: se as duas linhas seguintes ficam no mesmo recuo do bloco e a 1ª
+    // abre aspas (ou todas param antes da margem direita), ela já abre a citação.
+    var _qBloco = false;   // margens iguais dos dois lados fazem a linha da citação parecer centralizada: aqui valem os recuos repetidos
+    if (!_blockIndent && _folhaLida && _isIndented && _nl && _nextIndent > W * 0.03 && _indent - _nextIndent > 0 && _indent - _nextIndent < W * 0.09 && (/^[“"«]/.test(t) || bodyRight - line.xMax > W * 0.025 && bodyRight - _nl.xMax > W * 0.025)) {
+      var _n2 = lines.slice(_k + 1, _k + 3).filter(function(o) { return o && (o.text || '').trim(); })[0];
+      if (_n2 && Math.abs(_n2.xMin - _nl.xMin) < W * 0.012 && _nl.y - _n2.y < fs * 2 && /[a-zà-ÿ,-]$/.test(t)) _blockIndent = _qBloco = true;
+    }
     // ANTES: citação em fonte menor com recuo de só 4% da largura (abaixo do limiar de 4,5%) virava
     // parágrafo comum. AGORA: fonte menor + recuo > 2,5% + a linha seguinte no MESMO x e na mesma
     // fonte (bloco recuado, não 1ª linha de parágrafo) é citação. A 1ª linha de nota de rodapé
@@ -7031,11 +7334,11 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
     // linha que começa pela chamada de nota sobrescrita ("²⁹³ Da mesma maneira…", resto da linha partida) não abre citação
     if (((_isIndented && _isSmall) || _strongIndent || _blockIndent || _smallBlockIndent) && !_isFootnoteLine && !_boldCapsHead &&
-        t.length >= 2 && _notCentered && !_isSectionStart(t, _inReferences) && !/^[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]/.test(t)) {
+        t.length >= 2 && (_notCentered || _qBloco) && !_isSectionStart(t, _inReferences) && !/^[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]/.test(t)) {
       inAbstract = false; inKeywords = false;
       pushBlock('quote', line);
       current._qFs = fs;
-      current._qX = line.xMin;
+      current._qX = _qBloco ? _nl.xMin : line.xMin;
       return;
     }
     // Início de nota de rodapé: pequena, alinhada à esquerda, faixa inferior ou marcador
@@ -7110,7 +7413,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     }
 
     // 8b. Continuacao de titulo de secao que quebra em duas linhas (ALL_CAPS curto apos section)
-    if (current && current.type === 'section' && t.length < 60 && /^[A-Z\u00C0-\u00DE\s,\-:?\.]+$/.test(t)) {
+    if (current && current.type === 'section' && t.length < 60 && /^[A-Z\u00C0-\u00DE\s,\-:?\.]+$/.test(t) &&
+        !(_folhaLida && current.lines[current.lines.length - 1].y - line.y > fs * 2.6)) {   // folha lida no aparelho: título do capítulo e o da seção, com um vão entre eles, são dois
       appendLine(line);
       return;
     }
@@ -7161,7 +7465,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     // num corpo de 10, Sociologias 2006). ANTES: parágrafo comum, fora do sumário. AGORA: linha com vão acima e abaixo.
     if (!_inReferences && !authorZone && (!isFirstPage || titleFound) && sharedStats && !line.isBold && fs >= bodyFs * 1.15 && fs >= bodyFs + 1.2 &&
         t.length >= 4 && t.length <= 110 && /^["“«]?[A-Z\u00C0-\u00DD]/.test(t) && !/[.;:,!]$/.test(t) && !/[@\/]{2}|\.{4}/.test(t) &&
-        (t.match(/[A-Za-zÀ-ÿ]/g) || []).length >= t.length * 0.6 && line.xMin < bodyLeft + W * 0.04 &&
+        (t.match(/[A-Za-zÀ-ÿ]/g) || []).length >= t.length * 0.6 && (_folhaLida || line.xMin < bodyLeft + W * 0.04) &&   // folha lida no aparelho: o centralizado já foi conferido na montagem
         (_li === 0 || lines[_li - 1].y - line.y > fs * 1.5) &&
         lines.slice(_li + 1, _li + 4).some(function(o) { return Math.abs(o.fontSize - bodyFs) < 0.6; })) {
       pushBlock('section', line);
@@ -7786,7 +8090,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     // e o cabeçalho/rodapé de cada lado nunca se repetia na mesma posição. AGORA: se a folha é
     // deitada e tem uma rua vazia no meio, cada metade vira uma página (side 'esq'/'dir', como
     // no OCR) e passa sozinha pelo caminho normal, inclusive a detecção de colunas.
-    var _sheetParts = splitSpreadSheet(tc.items, _glyphLines, vp);
+    var _sheetParts = splitSpreadSheet(tc.items, _glyphLines, vp, page._ocr && page._ocr.lombada);   // lombada já achada na imagem
     _partFigs = null;
     var _sheetFigs = _sheetParts ? await _pageFigs(page, pageNum, null) : null;
     for (var _pi = 0; _pi < (_sheetParts ? _sheetParts.length : 1); _pi++) {
@@ -7817,7 +8121,14 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
     var W2 = vp.width;
     var isTwoCol = twoColumns || (splitDouble && ratio > 1.2);
     // meia página: colunas decididas por ela mesma (a rua do meio da folha já foi usada)
-    if (_sheetParts) isTwoCol = twoColumns === true ? true : (findGutterStrip(tc.items, vp.width) != null ? 'auto' : false);
+    // ANTES: página lida no aparelho dependia da amostra (40% das folhas com duas colunas). Artigo de duas colunas com muita
+    // folha de gráfico ficava de fora e as linhas saíam intercaladas. AGORA: ela também decide sozinha
+    if (_sheetParts || page._ocr) isTwoCol = twoColumns === true ? true : (findGutterStrip(tc.items, vp.width) != null ? 'auto' : false);
+    // rua cortada por nota de rodapé ou gráfico de fora a fora: vale se o texto acima for mesmo de colunas (a conta de _tryColumnBands)
+    if (page._ocr && !isTwoCol) {
+      var _lmO = findGutterLocalMin(tc.items, vp.width);
+      if (_lmO != null) { var _lnO = groupIntoLines(tc.items, vp, _glyphLines, [_lmO]); if (orderLinesByColumnBands(_lnO, [_lmO]).multiLines >= Math.max(8, _lnO.length * 0.2)) isTwoCol = 'auto'; }
+    }
 
     // Detecta artigo científico nas primeiras 3 páginas (apenas se NÃO for duas colunas)
     if ((!isTwoCol || twoColumns === 'auto') && !_isArticle && idx <= 2) {
@@ -7918,7 +8229,7 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
       if (_mg != null && ord.multiLines < 6) ord = orderLinesByColumnBands(bLines, gut, true);
       // ANTES: a prosa curta que sobra numa página com tabela de fora a fora (4 linhas por coluna no alto da p.23 da
       // hipertensão) não chegava ao mínimo e as duas colunas se misturavam. AGORA: com tabela larga já separada, bastam 6.
-      if (ord.multiLines < (_wideTabs.length ? 6 : Math.max(8, bLines.length * 0.35))) return false;
+      if (ord.multiLines < (_wideTabs.length ? 6 : Math.max(8, bLines.length * (page._ocr ? 0.2 : 0.35)))) return false;   // lida no aparelho: quadro grande embaixo das colunas (as linhas dele contam no total)
       // ANTES: as linhas das faixas de largura total também vinham cortadas na calha; uma tabela
       // larga (diretriz de hipertensão p.47, Quadro 7.1) perdia as linhas inteiras e o detectTables
       // não a reconhecia mais. AGORA: nessas faixas (col null) usa as linhas agrupadas sem calha,
@@ -8217,8 +8528,9 @@ function dropOverprintedItems(items, glyphs) {
 // meio (42%–58% da largura), a faixa vertical mais larga que NENHUM item de texto atravessa; com
 // ela ≥ 3% da largura, devolve as duas metades já deslocadas para a origem (itens, glifos e vp
 // próprios). Folha deitada sem essa rua (slide, tabela larga, título atravessando) → null.
-function splitSpreadSheet(items, glyphs, vp) {
+function splitSpreadSheet(items, glyphs, vp, gutter) {
   var W = vp.width, H = vp.height;
+  if (gutter) return cut(gutter);
   if (!(W / H > 1.2)) return null;
   var its = (items || []).filter(function(it) { return it.str && it.str.trim() && it.width > 0; });
   if (its.length < 10) return null;
@@ -8236,7 +8548,8 @@ function splitSpreadSheet(items, glyphs, vp) {
     run = 0;
   }
   if (!best || best.run * BIN < W * 0.03) return null;
-  var gx = x0 + (best.start + best.run / 2) * BIN;
+  return cut(x0 + (best.start + best.run / 2) * BIN);
+  function cut(gx) {
   var mk = function(side, a, b) {
     var w = b - a, pit = [], pg = glyphs ? [] : null;
     (items || []).forEach(function(it) {
@@ -8255,6 +8568,7 @@ function splitSpreadSheet(items, glyphs, vp) {
       vp: { width: w, height: H, scale: 1, viewBox: [0, 0, w, H] } };
   };
   return [mk('esq', 0, gx), mk('dir', gx, W)];
+  }
 }
 
 // ── OCR em lote (Qwen2.5-VL via OpenRouter) ─────────────────────────────────
@@ -9539,7 +9853,7 @@ function mergeWrappedSections(pages) {
       var prev = out.length ? out[out.length - 1] : null;
       if (prev && prev.indexOf(SEC) === 0 && x.indexOf(SEC) === 0) {
         var a = prev.slice(SEC.length).trim(), b = x.slice(SEC.length).trim();
-        if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 &&
+        if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 && !(_folhaLida && _tituloAParte[b.replace(/\*+/g, '').replace(/\s+/g, ' ').trim()]) &&
             (/[:,]$/.test(a) || (isMostlyUppercaseLine(a) && isMostlyUppercaseLine(b)))) { out[out.length - 1] = SEC + a + ' ' + b; return; }
       }
       // ANTES: intertítulo numerado em 2 linhas cuja 2ª linha virava parágrafo ("5.4. Desafios na Avaliação do
@@ -9971,6 +10285,7 @@ function looksLikeHeadingText(t) {
 function matchChapterLabel(line) {
   var lt = cleanLineForChapter(line);
   if (!/^(?:Cap[ií]tulo|Chapter|Parte|Part|Livro|Book)\s+[IVXLCDM\d]+/i.test(lt)) return null;
+  if (_folhaLida && !/^\S+\s+[IVXLCDM\d]+(?![A-Za-zÀ-ÿ])/i.test(lt)) return null;   // ANTES: "Parte das fontes dos Partidos…" (o "d" passava por algarismo romano) virava título. AGORA: o número tem de acabar ali
   return { title: lt.slice(0, 100), score: 95 };
 }
 
@@ -10314,6 +10629,7 @@ function scanLocalChapterBoundaries(pages, kind, repeatedIndex) {
     if (isCatalogPageText(pages[i].text)) continue;   // ficha catalográfica / créditos também não
     var pageHits = scanPageBoundaries((pages[i].text || '').trim(), i + 1, kind, repeatedIndex, !!pages[i].romanChapters);
     pageHits.forEach(function(row) {
+      if (pages[i].leituraLocal && FIG_CAPTION_RE.test(row.title || '')) return;   // "TABELA XVIII" no alto da página não abre capítulo
       if (row.score >= 36) scored.push(row);
     });
   }
@@ -10786,10 +11102,10 @@ function parseInlineMarkup(text) {
 // do fatiamento por splitAt, para não invalidar os offsets do mapa de capítulos.
 // Parágrafo que a junção de parágrafos pula: marcador de figura ou legenda curta "Figura/Quadro/Tabela N …"
 // (com ou sem negrito). Legenda longa (> 160) fica de fora: pode ser frase do corpo que começa com "Tabela 2".
-var FIG_CAPTION_RE = /^\**\s*(?:Figura|Fig\.|Quadro|Tabela|Gr[aá]fico|Mapa|Figure|Table|Chart)\s+\d+[A-Za-z]?\b/;
+var FIG_CAPTION_RE = /^\**\s*(?:(?:Figura|Fig\.|Quadro|Tabela|Gr[aá]fico|Mapa|Figure|Table|Chart)\s+\d+[A-Za-z]?\b|(?:FIGURA|QUADRO|TABELA|GR[AÁ]FICO|MAPA|FIGURE|TABLE|CHART)\s+(?:\d+|[IVXLC]+)\b)/;   // ANTES: só algarismo arábico e só "Tabela"; AGORA também "TABELA XI"
 function isFigSkipPara(s) {
   var t = String(s == null ? '' : s).trim();
-  return /^\xA7FIGSLOT\xA7\S+$/.test(t) || (t.length <= 160 && t.indexOf('\n') === -1 && FIG_CAPTION_RE.test(t));
+  return /^\xA7FIGSLOT\xA7\S+$/.test(t) || /^\xA7LEGENDA\xA7/.test(t) || (t.length <= (/^\*\*[^*]+\*\*$/.test(t) ? 420 : 160) && t.indexOf('\n') === -1 && FIG_CAPTION_RE.test(t));
 }
 function mergeCrossPageParagraphs(pages, hyphVocab) {
   var out = pages.map(function(p) { return Object.assign({}, p); });
@@ -10857,6 +11173,18 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       b.text = bRest;
       if (bRest) prev = j;
       continue;
+    }
+    // ANTES (leitura no aparelho): a primeira linha de um parágrafo, sozinha no pé da página, virava citação pelo recuo e não emendava
+    // ("…contando como o sujeito (ou o coleti-" / "vo, ou a intersubjetividade"). AGORA: a frase cortada emenda e vale o tipo do pedaço maior
+    if (_folhaLida && (/^\xA7QUOTE\xA7/.test(aLast) || /^\xA7QUOTE\xA7/.test(bFirst))) {
+      var _qa = /^\xA7QUOTE\xA7/.test(aLast), _qb = /^\xA7QUOTE\xA7/.test(bFirst), _ta = aLast.replace(/^\xA7QUOTE\xA7/, ''), _tb = bFirst.replace(/^\xA7QUOTE\xA7/, '');
+      if (_ta && !/^[\xA7<\[]/.test(_ta) && !/^[\xA7<\[]/.test(_tb) && /^\**[a-zà-öø-ÿ]/.test(_tb) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_tb) && !/[.!?…:]["”’')\]»]*$/.test(_ta)) {
+        var _mkq = _mendHyphenMarks(_ta, _tb), _jq = /[A-Za-zÀ-ÿ]-$/.test(_mkq[0]) ? fixHyphensStr(_mkq[0] + '\n' + _mkq[1], hyphVocab) : _mkq[0] + ' ' + _mkq[1];
+        a.text = at.slice(0, at.length - aLast.length) + ((_ta.length >= _tb.length ? _qa : _qb) ? '\xA7QUOTE\xA7' : '') + _jq;
+        b.text = bRest;
+        if (bRest) prev = j;
+        continue;
+      }
     }
     var skip = !aLast || !bFirst ||
       /^[\u00A7<\[]/.test(aLast) || /^[\u00A7<\[]/.test(bFirst) || />$/.test(aLast) ||
@@ -10959,8 +11287,10 @@ function looksLikeStandaloneHeading(para, hasNext) {
   var s = stripEmphasisWrap(String(para || '').replace(/\s+/g, ' ').trim());
   if (!s || s.length < 4 || s.length > 70) return false;
   if (s.indexOf('\xA7') !== -1) return false;
+  if (FIG_CAPTION_RE.test(s)) return false;   // ANTES: "TABELA XIV ESCOLARIDADE POR COR" virava título de capítulo
   if (/^[\[(]/.test(s)) return false;
   if (s.split(' ').length > 12) return false;
+  if (_folhaLida && (_parteProcesso.test(s) || _tituloAParte['|' + s])) return false;   // ANTES: "REQUERIDO: GOVERNADOR DO ESTADO DE RORAIMA" virava título. AGORA: parte do processo é linha comum
   if (!/^[A-Z0-9\u00C0-\u00DD]/.test(s)) return false;
   var bare = s.replace(/^\s*(?:\d+(?:\.\d+)*[.)]?|[IVXLCDM]+[.)])\s*/i, '').replace(/[\s:.\-]+$/, '').toLowerCase();
   var known = ['introdução','introducao','introduction','introducción','introduccion','metodologia','método','metodo','métodos','metodos','methods','methodology','resultados','results','discussão','discussao','discussion','discusión','conclusão','conclusao','conclusões','conclusoes','conclusion','conclusions','conclusión','considerações finais','consideracoes finais','referências','referencias','references','bibliografia','bibliography','resumo','abstract','resumen','agradecimentos','acknowledgements','anexo','anexos','apêndice','apendice','revisão de literatura','referencial teórico','fundamentação teórica'];
@@ -11202,6 +11532,7 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
         }
         return;
       }
+      if (mt === 'LEGENDA') { html += '<p class="legenda"><strong>' + parseInlineMarkup(mv) + '</strong></p>\n'; return; }
       // Marcador desconhecido: renderiza como paragrafo simples
       html += '<p>' + parseInlineMarkup(mv || mt) + '</p>\n';
       return;
@@ -11459,7 +11790,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
         _pageList.push({ n: _lbl, id: 'page-' + _pid, file: 'c' + chNum + '.xhtml' });
       }
       // ficha catalográfica / créditos nunca têm títulos, mesmo em livro sem sumário impresso
-      return anchor + pageToHTML(p.text, p.dataUrl, p.imgId, p.footnotes, p.pageNum, p.figures, p.imgExt, { plain: !!plain || isCatalogPageText(p.text) });
+      return anchor + pageToHTML(p.text, p.dataUrl, p.imgId, p.footnotes, p.pageNum, p.figures, p.imgExt, { plain: !!plain || !!p.plainPage || isCatalogPageText(p.text) });
     }).join('\n').replace(/\xA7[A-Z][A-Z-]*\xA7[^\s<"]*/g, '');   // v2 item 1: marcador interno nunca chega ao EPUB
     return linkFootnoteRefs(_chHtml);
   }
@@ -12017,6 +12348,10 @@ function pdfInfoMeta(info, fm, firstText) {
   // Lacerda) ia assim para o OPF e a página "Como citar" saía com "quadros ..**." AGORA: sai o resto de ficha.
   t = t.replace(/\s*(?:\.{2,}|\u2026|[\/:;,])\s*$/, '').trim();
   var junk = /^(microsoft (word|powerpoint)|untitled|sem t[ií]tulo|documento?\d*|layout|\S+\.(docx?|indd|pdf|tex|qxd))/i;
+  // ANTES: o programa do scanner grava o próprio nome no PDF, e o livro ia para a estante como "Nuance Communications, Inc." AGORA: nome de empresa ou programa de digitalização
+  // não é título nem autor; vale o nome do arquivo
+  var scan = /\b(nuance|scansoft|omnipage|paperport|abbyy|finereader|camscanner|adobe (?:acrobat|scan|systems)|quartz pdfcontext|xerox|kyocera|ricoh|lexmark|konica|scansnap|papercut|hewlett|genius scan|clearscan)\b|\b(?:inc|corporation|corp)\.?$/i;
+  if (scan.test(t)) t = ''; if (scan.test(a)) a = '';
   var generic = /^\(?(anonymous|an[oô]nimo|unknown|desconhecido|none|null|sum[aá]rio|[ií]ndice|contents?|table of contents|capa|cover|title|t[ií]tulo|apresenta[çc][ãa]o|pref[aá]cio|introdu[çc][ãa]o)\)?$/i;
   var norm = function(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   // capa só em imagem (pouco texto nas primeiras páginas): não dá para conferir, vale só a forma
@@ -12585,12 +12920,6 @@ document.addEventListener('DOMContentLoaded', function() {
   bind('partialDonateBtn',  function() { window.showQuotaApoio(); });
   bind('aboutDonateBtn',    function() { openDonateModal(); });
   bind('resultDonateBtn',   function() { track('donate_from_result'); openDonateModal(); });
-  // Opt-in do catálogo: lembra a escolha e avisa no modal quando está desligado
-  var _oi = document.getElementById('opdsOptIn');
-  if (_oi) {
-    try { _oi.checked = localStorage.getItem('epubly_opds_optin') === '1'; } catch (e) {}
-    _oi.addEventListener('change', function () { try { localStorage.setItem('epubly_opds_optin', _oi.checked ? '1' : '0'); } catch (e) {} });
-  }
   // Ideia 9: "Baixar e abrir o e-mail" para o Send to Kindle. mailto: não anexa arquivo (limite
   // dos navegadores), então baixa o EPUB e abre o e-mail com destinatário e assunto prontos.
   var _ke = document.getElementById('kindleEmail');
@@ -12744,14 +13073,14 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal" style="max-width:440px;">
     <button class="modal-close" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 id="donateTitleH" data-i18n="donateTitle">Apoyar Epubly</h2>
-    <p class="donate-why" id="donateWhy" data-i18n="donateWhy" hidden>Las páginas gratis de este mes se acabaron. Puedes añadir páginas extra ahora. Si prefieres esperar, las gratis vuelven el día 1.</p>
+    <p class="donate-why" id="donateWhy" data-i18n="donateWhy" hidden>La donación ayuda a mantener el sitio.</p>
     <p class="m-intro" data-i18n="donateIntro">Epubly es gratis y lo mantiene una persona. El apoyo de quienes lo usan paga el OCR de los PDF escaneados y el mantenimiento del sitio.</p>
 
     <!-- ANTES: só doação livre. AGORA (11/12/2026): apoio que vira páginas de OCR, pago pelo
          Mercado Pago (Pix ou cartão), com o preço definido no Worker. A doação livre continua abaixo. -->
     <div class="apoio" id="apoioBox" style="display:none;">
       <h3 data-i18n="apoioTitle">Dona por Mercado Pago (Brasil)</h3>
-      <p data-i18n="apoioIntro">Pix o tarjeta, desde R$ 5. Las donaciones desde R$ 10 se convierten en páginas de OCR sin vencimiento. El PDF de texto siempre es gratis.</p>
+      <p data-i18n="apoioIntro">Pix o tarjeta, desde R$ 5. La donación ayuda a mantener el sitio.</p>
       <!-- ANTES: pacotes R$ 5 / 10 / 25 com páginas fixas. AGORA: valores a partir de R$ 10, e as
            páginas vêm do Worker (o triplo do custo do OCR por página; ver apoioPaginas no worker.js). -->
       <div class="apoio-packs">
@@ -12770,8 +13099,8 @@ document.addEventListener('DOMContentLoaded', function() {
          fora do Brasil, Stripe em dólar: US$ 1 dá as mesmas páginas que R$ 1 (ver paginasPorDolar
          no worker.js). O saldo é o mesmo código nos dois. -->
     <div class="apoio apoio-ext" id="stripeBox" style="display:none;">
-      <h3 data-i18n="stripeTitle">Páginas de OCR por Stripe</h3>
-      <p data-i18n="stripeIntro">Tarjeta internacional, Apple Pay o Google Pay, en dólares. Las páginas sirven para PDF escaneados y no vencen. El PDF de texto siempre es gratis.</p>
+      <h3 data-i18n="stripeTitle">Dona con Stripe</h3>
+      <p data-i18n="stripeIntro">Tarjeta internacional, Apple Pay o Google Pay, en dólares. La donación ayuda a mantener el sitio.</p>
       <div class="apoio-packs">
         <!-- ANTES: US$ 3, 5 e 10; no preço novo os dois primeiros davam "≈ 1 livro". AGORA: 5, 10 e 25 (1, 3 e 9 livros). -->
         <button type="button" data-usd="5"><b>US$ 5</b><span class="apoio-pg"></span><small class="apoio-bk"></small></button>
@@ -12781,7 +13110,7 @@ document.addEventListener('DOMContentLoaded', function() {
       <!-- ANTES: só os três botões. AGORA: valor livre de US$ 3 a 100 (o Worker já aceita). -->
       <form class="apoio-outro" id="stripeOutro" novalidate>
         <label for="stripeValor" data-i18n="apoioOther">Otro monto</label>
-        <div class="apoio-campo"><span class="apoio-moeda">US$</span><input type="number" id="stripeValor" min="3" max="100" step="1" inputmode="numeric" placeholder="3"><button type="submit" data-i18n="stripeBuy">Comprar</button></div>
+        <div class="apoio-campo"><span class="apoio-moeda">US$</span><input type="number" id="stripeValor" min="3" max="100" step="1" inputmode="numeric" placeholder="3"><button type="submit" data-i18n="stripeBuy">Donar</button></div>
         <span class="apoio-pg" id="stripeValorPg"></span>
       </form>
       <p id="stripeMsg" role="status" aria-live="polite"></p>

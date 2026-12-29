@@ -1,0 +1,11 @@
+Leitura de PDF escaneado no próprio aparelho: arquivos de terceiros usados por assets/ocr/
+
+tesseract.min.js, worker.min.js   tesseract.js 7.0.0 (Apache-2.0)            https://github.com/naptha/tesseract.js
+tesseract-core*-lstm.wasm.js      tesseract.js-core (Apache-2.0)              https://github.com/naptha/tesseract.js-core
+idiomas/*.traineddata.gz          modelos do Tesseract, 4.0.0_best_int (Apache-2.0)   https://github.com/tesseract-ocr/tessdata_best
+idiomas/dic-pt.txt                118.831 palavras do português com a frequência de cada uma, extraídas do wordfreq 3.1.1
+                                  de Robyn Speer (dados sob CC BY-SA 4.0)      https://github.com/rspeer/wordfreq
+                                  Este arquivo derivado também fica sob CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+segunda/ort*                      onnxruntime-web 1.31.1 (MIT)                https://github.com/microsoft/onnxruntime
+segunda/latino.onnx.gz            PP-OCRv6 pequeno, reconhecedor (Apache-2.0) https://github.com/PaddlePaddle/PaddleOCR
+                                  Alterado: saída reduzida de 18.710 para 174 caracteres (letras.txt) e pesos em 16 bits.

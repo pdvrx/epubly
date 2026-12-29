@@ -7,8 +7,8 @@
 // "grupo" liga a página às equivalentes nos outros idiomas (hreflang).
 'use strict';
 
-const CUSTO_EN = 'PDFs with selectable text are always free. Scanned PDFs get 150 free pages a month in each browser. If you need more in the same month, you can buy extra pages: US$ 10 gives you 570, and they never expire.';
-const CUSTO_ES = 'El PDF de texto siempre es gratis. El PDF escaneado tiene 150 páginas gratis al mes en cada navegador. Si necesitas más en el mismo mes, puedes comprar páginas extra: US$ 10 dan 570 y no vencen.';
+const CUSTO_EN = 'Text and scanned PDFs are both free, with no page limit. Scans are read on your own device. Donations are voluntary.';
+const CUSTO_ES = 'El PDF de texto y el escaneado son gratis, sin límite de páginas. El escaneado se lee en tu propio dispositivo. Las donaciones son voluntarias.';
 
 const EN = [
   {
@@ -58,8 +58,8 @@ const EN = [
   {
     slug: 'scanned-pdf-to-epub', grupo: 'escaneado', imagem: 1,
     titulo: 'Convert a scanned PDF to EPUB',
-    seoTitle: 'Scanned PDF to EPUB, free: 150 pages a month, no sign-up · Epubly',
-    descricao: 'Turn a scanned book, photocopy or photographed pages into an EPUB with real text you can resize, highlight and search. 150 free pages a month, no sign-up.',
+    seoTitle: 'Scanned PDF to EPUB, free: on your device, no sign-up · Epubly',
+    descricao: 'Turn a scanned book, photocopy or photographed pages into an EPUB with real text you can resize, highlight and search. Free, read on your device, no sign-up.',
     resumo: 'Scans, photocopies and photos of a book become text you can resize and search.',
     lede: 'A scanned PDF is a stack of photos. You cannot enlarge the type, highlight a line or search for a word, and a plain converter gives you back an empty book or a book of images. Epubly reads the text in those photos (OCR) and builds an EPUB from it.',
     legenda: 'The photo of the page becomes text: enlarge it, search it, highlight it.',
@@ -85,8 +85,8 @@ const EN = [
   <div><dt>Open-book photos</dt><dd>With two pages per sheet on, each half becomes its own page.</dd></div>
 </dl>
 
-<h2>A 300-page book on the free quota</h2>
-<p>The free quota is 150 scanned pages a month, so a 300-page scan does not fit in one go. Convert the first half now and the second half next month, using the “Pages” field, or buy extra pages. ${CUSTO_EN}</p>
+<h2>A 300-page book</h2>
+<p>There is no page limit. Reading takes longer on a phone, and you can use the “Pages” field to convert the book in parts. ${CUSTO_EN}</p>
 
 <h2>What does not come out well</h2>
 <ul>
@@ -98,7 +98,7 @@ const EN = [
 <h2>Questions</h2>
 <dl class="faq">
   <dt>Where do the scanned pages go?</dt>
-  <dd>The page images are sent to an AI service, OpenRouter, which returns the text. Epubly does not keep the images. Details are on the <a href="/en/privacy/">privacy page</a>.</dd>
+  <dd>They do not leave your device: the reading happens in your browser.</dd>
   <dt>If I convert the same file again, does it count twice?</dt>
   <dd>Not in the same browser. The text of the last 20 PDFs stays saved there, so pages already read do not use your quota again.</dd>
 </dl>`,
@@ -256,8 +256,8 @@ const ES = [
   {
     slug: 'pdf-escaneado-a-epub', grupo: 'escaneado', imagem: 1,
     titulo: 'Convertir un PDF escaneado a EPUB',
-    seoTitle: 'PDF escaneado a EPUB gratis: 150 páginas al mes, sin registro · Epubly',
-    descricao: 'Convierte un libro escaneado, fotocopias o fotos de páginas en un EPUB con texto que puedes agrandar, subrayar y buscar. 150 páginas gratis al mes, sin registro.',
+    seoTitle: 'PDF escaneado a EPUB gratis: en tu dispositivo, sin registro · Epubly',
+    descricao: 'Convierte un libro escaneado, fotocopias o fotos de páginas en un EPUB con texto que puedes agrandar, subrayar y buscar. Gratis, se lee en tu dispositivo, sin registro.',
     resumo: 'Escaneos, fotocopias y fotos de un libro se vuelven texto que puedes agrandar y buscar.',
     lede: 'Un PDF escaneado es una pila de fotos: no puedes agrandar la letra, subrayar ni buscar una palabra. Epubly lee el texto de esas fotos, un proceso llamado OCR, y arma un EPUB que se ajusta a la pantalla.',
     legenda: 'La foto de la página se vuelve texto: puedes agrandarlo, buscar y subrayar.',
@@ -295,7 +295,7 @@ const ES = [
 <h2>Preguntas frecuentes</h2>
 <dl class="faq">
   <dt>¿A dónde van las páginas escaneadas?</dt>
-  <dd>Las imágenes se envían a un servicio de IA, OpenRouter, que devuelve el texto. Epubly no guarda las imágenes.</dd>
+  <dd>No salen de tu dispositivo: la lectura se hace en el navegador.</dd>
   <dt>¿Tengo que instalar algo?</dt>
   <dd>No. Funciona en el navegador, en el computador y en el celular, sin registro.</dd>
 </dl>`,
@@ -390,19 +390,19 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
 <h2>Your PDF</h2>
 <dl class="casos">
   <div><dt>Text PDF</dt><dd><p>A PDF where you can select the words. It is read in your browser, and the file is not sent.</p></dd></div>
-  <div><dt>Scanned PDF</dt><dd><p>The page images go through Epubly's server, on Cloudflare, to OpenRouter, which passes them to the company running the reading model. The first choice is DeepInfra; if it fails, another company connected to OpenRouter answers.</p><p>Epubly does not keep the images and does not send your file name or IP address along with them. What those services keep depends on their own rules (<a href="https://openrouter.ai/privacy" rel="noopener">OpenRouter policy</a>). Take that into account if the document is confidential.</p></dd></div>
-  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, by the same route, to locate the chapters. This also applies to text PDFs.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>Pages are read on your own device. The images are not sent to Epubly or to other companies.</p></dd></div>
+  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, through Epubly's server and OpenRouter, to locate the chapters. This also applies to text PDFs.</p></dd></div>
   <div><dt>KOReader catalog</dt><dd><p>Only if you choose to save to the catalog, the EPUB goes to Epubly's server with its title, author and page count. The file is deleted after 24 hours. Anyone with your personal address can see the books.</p></dd></div>
 </dl>
 
 <h2>What stays in your browser</h2>
-<p>The text read from the scanned pages of the last 20 PDFs, so they do not use your quota again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
+<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
 
 <h2>What the server records</h2>
 <dl class="casos">
-  <div><dt>Page quota</dt><dd><p>To count the free pages of the month, the server keeps a random identifier for your browser and your IP address (or its range), each with the number of pages read. Both are deleted 40 days after the last use.</p></dd></div>
+<div><dt>AI usage</dt><dd><p>To limit the use of AI in the chapter search, the server may keep a random identifier for your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
   <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and payment attempts, deleted after 24 hours.</p></dd></div>
-  <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, pages and balance code: for 30 days if the payment is not completed, for 400 days if it is. The page balance is kept with no time limit, tied only to the code.</p></dd></div>
+  <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, and the code tied to the payment: for 30 days if the payment is not completed, for 400 days if it is.</p></dd></div>
 </dl>
 
 <h2>Other services the site uses</h2>
@@ -422,7 +422,7 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
 
 <h2>How to delete your data</h2>
 <p>In your browser settings, find site data and delete the entry for <strong>epubly.app</strong>. That removes the saved text, the catalog address and your choices. On the server, counters and catalog books are deleted within the periods above.</p>
-<p>If you have extra pages, first write down the code shown under “Support”. Without it, the balance cannot be recovered.</p>
+
 
 <h2>Contact</h2>
 <p>Questions and requests about your data: <a href="${CONTATO}" rel="noopener">github.com/pdvrx/epubly/issues</a>. Messages there are public, so do not include personal data.</p>`,
@@ -444,17 +444,17 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
 <h2>Limits</h2>
 <dl class="casos">
   <div><dt>Text PDF</dt><dd><p>No quota. This is a PDF where you can select the words.</p></dd></div>
-  <div><dt>Scanned PDF</dt><dd><p>150 free pages a month in each browser. People sharing an internet connection also share a cap of 600 free pages a month. On very busy days, free reading may stop until the next day.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>No quota. Reading uses your device, so the time depends on it.</p></dd></div>
   <div><dt>Tables and formulas</dt><dd><p>They go into the EPUB as images.</p></dd></div>
   <div><dt>What does not work</dt><dd><p>Password-protected PDFs do not open. Handwriting and very blurry pages come out with errors.</p></dd></div>
 </dl>
 
-<h2>Extra pages</h2>
+<h2>Donations</h2>
 <ul>
-  <li>Outside Brazil, you can buy extra pages in US dollars, from US$ 3 to US$ 100, by card, through Stripe: US$ 10 gives you 570. In Brazil, donations go through Mercado Pago, in reais.</li>
-  <li>The number of pages is shown before you pay.</li>
-  <li>Extra pages never expire and are used only after the month's free pages run out. A page that fails to be read is not deducted.</li>
-  <li>The balance is tied to a code, with no name or account. Keep the code: whoever has it can use the balance, and without it the balance cannot be recovered.</li>
+<li>Outside Brazil, you can donate in US dollars, from US$ 3 to US$ 100, by card, through Stripe.</li>
+
+
+
 </ul>
 
 <h2>Code and contact</h2>

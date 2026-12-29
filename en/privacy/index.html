@@ -63,19 +63,19 @@
 <h2>Your PDF</h2>
 <dl class="casos">
   <div><dt>Text PDF</dt><dd><p>A PDF where you can select the words. It is read in your browser, and the file is not sent.</p></dd></div>
-  <div><dt>Scanned PDF</dt><dd><p>The page images go through Epubly's server, on Cloudflare, to OpenRouter, which passes them to the company running the reading model. The first choice is DeepInfra; if it fails, another company connected to OpenRouter answers.</p><p>Epubly does not keep the images and does not send your file name or IP address along with them. What those services keep depends on their own rules (<a href="https://openrouter.ai/privacy" rel="noopener">OpenRouter policy</a>). Take that into account if the document is confidential.</p></dd></div>
-  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, by the same route, to locate the chapters. This also applies to text PDFs.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>Pages are read on your own device. The images are not sent to Epubly or to other companies.</p></dd></div>
+  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, through Epubly's server and OpenRouter, to locate the chapters. This also applies to text PDFs.</p></dd></div>
   <div><dt>KOReader catalog</dt><dd><p>Only if you choose to save to the catalog, the EPUB goes to Epubly's server with its title, author and page count. The file is deleted after 24 hours. Anyone with your personal address can see the books.</p></dd></div>
 </dl>
 
 <h2>What stays in your browser</h2>
-<p>The text read from the scanned pages of the last 20 PDFs, so they do not use your quota again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
+<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
 
 <h2>What the server records</h2>
 <dl class="casos">
-  <div><dt>Page quota</dt><dd><p>To count the free pages of the month, the server keeps a random identifier for your browser and your IP address (or its range), each with the number of pages read. Both are deleted 40 days after the last use.</p></dd></div>
+<div><dt>AI usage</dt><dd><p>To limit the use of AI in the chapter search, the server may keep a random identifier for your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
   <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and payment attempts, deleted after 24 hours.</p></dd></div>
-  <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, pages and balance code: for 30 days if the payment is not completed, for 400 days if it is. The page balance is kept with no time limit, tied only to the code.</p></dd></div>
+  <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, and the code tied to the payment: for 30 days if the payment is not completed, for 400 days if it is.</p></dd></div>
 </dl>
 
 <h2>Other services the site uses</h2>
@@ -95,7 +95,7 @@
 
 <h2>How to delete your data</h2>
 <p>In your browser settings, find site data and delete the entry for <strong>epubly.app</strong>. That removes the saved text, the catalog address and your choices. On the server, counters and catalog books are deleted within the periods above.</p>
-<p>If you have extra pages, first write down the code shown under “Support”. Without it, the balance cannot be recovered.</p>
+
 
 <h2>Contact</h2>
 <p>Questions and requests about your data: <a href="https://github.com/pdvrx/epubly/issues" rel="noopener">github.com/pdvrx/epubly/issues</a>. Messages there are public, so do not include personal data.</p>

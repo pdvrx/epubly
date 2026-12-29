@@ -63,19 +63,19 @@
 <h2>O seu PDF</h2>
 <dl class="casos">
   <div><dt>PDF de texto</dt><dd><p>É o PDF em que dá para selecionar as palavras. Ele é lido no seu navegador, e o arquivo não é enviado.</p></dd></div>
-  <div><dt>PDF escaneado</dt><dd><p>As imagens das páginas passam pelo servidor do Epubly, na Cloudflare, e seguem para a OpenRouter, que as entrega à empresa que roda o modelo de leitura. A primeira opção é a DeepInfra; se ela falhar, outra empresa ligada à OpenRouter atende.</p><p>O Epubly não guarda as imagens nem envia junto o nome do arquivo ou o seu endereço IP. O que esses serviços guardam depende das regras deles (<a href="https://openrouter.ai/privacy" rel="noopener">política da OpenRouter</a>). Se o documento é sigiloso, leve isso em conta.</p></dd></div>
-  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, pelo mesmo caminho, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
+<div><dt>PDF escaneado</dt><dd><p>As páginas são lidas no seu próprio aparelho. As imagens não são enviadas ao Epubly nem a outras empresas.</p></dd></div>
+  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, passando pelo servidor do Epubly e pela OpenRouter, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
   <div><dt>Catálogo do KOReader</dt><dd><p>Só se você mandar guardar no catálogo, o EPUB vai para o servidor do Epubly com título, autor e número de páginas. O arquivo é apagado depois de 24 horas. Quem tiver o seu endereço pessoal vê os livros.</p></dd></div>
 </dl>
 
 <h2>O que fica no seu navegador</h2>
-<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não gastar a sua cota de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
+<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não ler tudo de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
 
 <h2>O que o servidor registra</h2>
 <dl class="casos">
-  <div><dt>Cota de páginas</dt><dd><p>Para contar as páginas grátis do mês, o servidor guarda um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), cada um com o número de páginas lidas. Os dois são apagados 40 dias depois do último uso.</p></dd></div>
+<div><dt>Uso da IA</dt><dd><p>Para limitar o uso da IA na busca de capítulos, o servidor pode guardar um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), apagados 40 dias depois do último uso.</p></dd></div>
   <div><dt>Limites diários</dt><dd><p>Para evitar abuso, o IP também entra em contadores de conversões, envios ao catálogo e tentativas de doação, apagados em 24 horas.</p></dd></div>
-  <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, páginas e código do saldo: por 30 dias se o pagamento não for concluído, por 400 dias se for. O saldo de páginas fica guardado sem prazo, ligado só ao código.</p></dd></div>
+  <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, e o código ligado ao pagamento: por 30 dias se o pagamento não for concluído, por 400 dias se for.</p></dd></div>
 </dl>
 
 <h2>Outros serviços que o site usa</h2>
@@ -95,7 +95,7 @@
 
 <h2>Como apagar os seus dados</h2>
 <p>Nas configurações do navegador, procure os dados de sites e apague os de <strong>epubly.app</strong>. Isso remove os textos salvos, o endereço do catálogo e as suas escolhas. No servidor, os contadores e os livros do catálogo são apagados nos prazos acima.</p>
-<p>Se você tem páginas extras, anote antes o código que aparece em “Apoiar”. Sem ele, não dá para recuperar o saldo.</p>
+
 
 <h2>Contato</h2>
 <p>Dúvidas e pedidos sobre os seus dados: <a href="https://github.com/pdvrx/epubly/issues" rel="noopener">github.com/pdvrx/epubly/issues</a>. As mensagens ali são públicas, então não inclua dados pessoais.</p>

@@ -71,7 +71,7 @@ const GUIAS = [
     slug: 'pdf-escaneado-para-epub', grupo: 'escaneado',
     titulo: 'Converter PDF escaneado para EPUB',
     seoTitle: 'Converter PDF escaneado para EPUB com OCR · Epubly',
-    descricao: 'Transforme PDF escaneado, xerox ou foto de livro em EPUB com texto que se ajusta à tela do Kindle, Kobo ou celular. 150 páginas grátis por mês, sem cadastro.',
+    descricao: 'Transforme PDF escaneado, xerox ou foto de livro em EPUB com texto que se ajusta à tela do Kindle, Kobo ou celular. Grátis, lido no seu aparelho, sem cadastro.',
     resumo: 'Xerox, scan e foto de livro viram EPUB com texto que dá para aumentar, grifar e buscar.',
     imagem: par('escaneado', 'A foto da página vira texto: dá para aumentar a letra, buscar e grifar.'),
     lede: 'PDF escaneado é uma pilha de fotos de páginas: não dá para aumentar a letra, grifar nem buscar. O Epubly lê o texto dessas fotos, processo chamado de OCR, e monta um EPUB que se ajusta à tela.',
@@ -99,7 +99,7 @@ const GUIAS = [
 </dl>
 
 <h2>Quanto custa</h2>
-<p>PDF escaneado tem <strong>150 páginas grátis por mês</strong>. Para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras, que não vencem: R$ 10 dão 570 páginas. PDF de texto é sempre gratuito.</p>
+<p>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</p>
 
 <h2>O que ainda não sai bem</h2>
 <ul>
@@ -111,13 +111,13 @@ const GUIAS = [
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
   <dt>Para onde vão as páginas escaneadas?</dt>
-  <dd>As imagens das páginas são enviadas a um serviço de IA, a OpenRouter, que lê o texto e devolve. O Epubly não guarda as imagens. Os detalhes estão na página de <a href="/privacidade/">privacidade</a>.</dd>
+  <dd>Não saem do seu aparelho: a leitura é feita no próprio navegador. Os detalhes estão na página de <a href="/privacidade/">privacidade</a>.</dd>
   <dt>Meu PDF fica guardado em algum lugar?</dt>
-  <dd>O arquivo não. O texto lido por OCR fica salvo no seu próprio navegador, dos últimos 20 PDFs, para você não gastar a cota de novo se reconverter. Limpar os dados do site apaga esses textos.</dd>
+  <dd>O arquivo não. O texto lido por OCR fica salvo no seu próprio navegador, dos últimos 20 PDFs, para não ler tudo de novo se reconverter. Limpar os dados do site apaga esses textos.</dd>
   <dt>Preciso instalar algum programa?</dt>
   <dd>Não. O site funciona no computador e no celular, sem cadastro.</dd>
   <dt>Dá para converter só um trecho?</dt>
-  <dd>Sim. Informe as páginas no campo “Páginas” antes de converter. Só elas contam na cota.</dd>
+  <dd>Sim. Informe as páginas no campo “Páginas” antes de converter.</dd>
 </dl>`,
   },
   {
@@ -155,7 +155,7 @@ const GUIAS = [
   <dt>E se o PDF for escaneado?</dt>
   <dd>O Epubly lê o texto das imagens, processo chamado de OCR, e monta o EPUB do mesmo jeito. Veja <a href="/pdf-escaneado-para-epub/">como converter PDF escaneado</a>.</dd>
   <dt>Custa alguma coisa?</dt>
-  <dd>PDF de texto é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
+  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
 </dl>`,
   },
   {
@@ -188,7 +188,7 @@ const GUIAS = [
   <dt>Funciona com PDF escaneado?</dt>
   <dd>Sim. O Epubly lê o texto das imagens, processo chamado de OCR. Veja <a href="/pdf-escaneado-para-epub/">como funciona com PDF escaneado</a>.</dd>
   <dt>Custa alguma coisa?</dt>
-  <dd>PDF de texto é sempre gratuito. PDF escaneado tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
+  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
 </dl>`,
   },
   {
@@ -259,7 +259,7 @@ const GUIAS = [
   <dt>Grifos e anotações funcionam?</dt>
   <dd>Sim. No EPUB dá para grifar, anotar e buscar palavras no e-reader.</dd>
   <dt>Quanto custa?</dt>
-  <dd>PDF de texto, em que dá para selecionar as palavras, é sempre gratuito. Xerox escaneada tem 150 páginas grátis por mês; para converter mais no mesmo mês, uma doação a partir de R$ 10 libera páginas extras.</dd>
+  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
   <dt>E tabela, gráfico e fórmula?</dt>
   <dd>Entram como imagem no EPUB.</dd>
 </dl>`,
@@ -280,19 +280,19 @@ const LEGAIS = [
 <h2>O seu PDF</h2>
 <dl class="casos">
   <div><dt>PDF de texto</dt><dd><p>É o PDF em que dá para selecionar as palavras. Ele é lido no seu navegador, e o arquivo não é enviado.</p></dd></div>
-  <div><dt>PDF escaneado</dt><dd><p>As imagens das páginas passam pelo servidor do Epubly, na Cloudflare, e seguem para a OpenRouter, que as entrega à empresa que roda o modelo de leitura. A primeira opção é a DeepInfra; se ela falhar, outra empresa ligada à OpenRouter atende.</p><p>O Epubly não guarda as imagens nem envia junto o nome do arquivo ou o seu endereço IP. O que esses serviços guardam depende das regras deles (<a href="https://openrouter.ai/privacy" rel="noopener">política da OpenRouter</a>). Se o documento é sigiloso, leve isso em conta.</p></dd></div>
-  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, pelo mesmo caminho, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
+<div><dt>PDF escaneado</dt><dd><p>As páginas são lidas no seu próprio aparelho. As imagens não são enviadas ao Epubly nem a outras empresas.</p></dd></div>
+  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, passando pelo servidor do Epubly e pela OpenRouter, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
   <div><dt>Catálogo do KOReader</dt><dd><p>Só se você mandar guardar no catálogo, o EPUB vai para o servidor do Epubly com título, autor e número de páginas. O arquivo é apagado depois de 24 horas. Quem tiver o seu endereço pessoal vê os livros.</p></dd></div>
 </dl>
 
 <h2>O que fica no seu navegador</h2>
-<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não gastar a sua cota de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
+<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não ler tudo de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
 
 <h2>O que o servidor registra</h2>
 <dl class="casos">
-  <div><dt>Cota de páginas</dt><dd><p>Para contar as páginas grátis do mês, o servidor guarda um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), cada um com o número de páginas lidas. Os dois são apagados 40 dias depois do último uso.</p></dd></div>
+<div><dt>Uso da IA</dt><dd><p>Para limitar o uso da IA na busca de capítulos, o servidor pode guardar um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), apagados 40 dias depois do último uso.</p></dd></div>
   <div><dt>Limites diários</dt><dd><p>Para evitar abuso, o IP também entra em contadores de conversões, envios ao catálogo e tentativas de doação, apagados em 24 horas.</p></dd></div>
-  <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, páginas e código do saldo: por 30 dias se o pagamento não for concluído, por 400 dias se for. O saldo de páginas fica guardado sem prazo, ligado só ao código.</p></dd></div>
+  <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, e o código ligado ao pagamento: por 30 dias se o pagamento não for concluído, por 400 dias se for.</p></dd></div>
 </dl>
 
 <h2>Outros serviços que o site usa</h2>
@@ -312,7 +312,7 @@ const LEGAIS = [
 
 <h2>Como apagar os seus dados</h2>
 <p>Nas configurações do navegador, procure os dados de sites e apague os de <strong>epubly.app</strong>. Isso remove os textos salvos, o endereço do catálogo e as suas escolhas. No servidor, os contadores e os livros do catálogo são apagados nos prazos acima.</p>
-<p>Se você tem páginas extras, anote antes o código que aparece em “Apoiar”. Sem ele, não dá para recuperar o saldo.</p>
+
 
 <h2>Contato</h2>
 <p>Dúvidas e pedidos sobre os seus dados: <a href="${CONTATO}" rel="noopener">github.com/pdvrx/epubly/issues</a>. As mensagens ali são públicas, então não inclua dados pessoais.</p>`,
@@ -334,18 +334,18 @@ const LEGAIS = [
 <h2>Limites</h2>
 <dl class="casos">
   <div><dt>PDF de texto</dt><dd><p>Sem cota. É o PDF em que dá para selecionar as palavras.</p></dd></div>
-  <div><dt>PDF escaneado</dt><dd><p>150 páginas grátis por mês em cada navegador. Quem divide a mesma internet também divide um teto de 600 páginas grátis por mês. Em dias de muito uso, a leitura gratuita pode parar até o dia seguinte.</p></dd></div>
+<div><dt>PDF escaneado</dt><dd><p>Sem cota. A leitura usa o processador do seu aparelho, então o tempo depende dele.</p></dd></div>
   <div><dt>Tabelas e fórmulas</dt><dd><p>Entram no EPUB como imagem.</p></dd></div>
   <div><dt>O que não funciona</dt><dd><p>PDF com senha não abre. Manuscritos e páginas muito borradas saem com erros.</p></dd></div>
 </dl>
 
-<h2>Doações e páginas extras</h2>
+<h2>Doações</h2>
 <ul>
-  <li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago. Elas pagam a leitura dos PDFs escaneados e a manutenção do site.</li>
-  <li>Fora do Brasil, dá para comprar páginas extras em dólar, de US$ 3 a US$ 100, com cartão, pelo Stripe: US$ 10 dão 570.</li>
-  <li>A partir de R$ 10, a doação libera páginas extras para PDF escaneado: R$ 10 dão 570. O número aparece antes de você pagar.</li>
-  <li>As páginas extras não vencem e só são usadas depois que as grátis do mês acabam. Página que falha na leitura não é descontada.</li>
-  <li>O saldo fica ligado a um código, sem nome nem conta. Guarde o código: quem tem ele usa o saldo, e sem ele não dá para recuperar.</li>
+<li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago, e ajudam a manter o site.</li>
+<li>Fora do Brasil, dá para doar em dólar, de US$ 3 a US$ 100, com cartão, pelo Stripe.</li>
+
+
+
 </ul>
 
 <h2>Código e contato</h2>

@@ -29,11 +29,11 @@ Há um passo a passo para cada caso: [Kindle](https://epubly.app/pdf-no-kindle/)
 
 ## Quanto custa
 
-PDF digital é sempre gratuito. O OCR do PDF escaneado usa um modelo pago e sai por volta de R$ 1 a cada 150 páginas. Cada navegador tem 150 páginas grátis por mês; acima disso, as páginas vêm de doações. Ao fim de cada conversão com OCR, o site mostra quanto ela custou.
+PDF digital e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no próprio aparelho.
 
 ## Privacidade
 
-O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, as imagens das páginas vão para o serviço de OCR, que não as guarda. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas. Não existe cadastro.
+O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, é lido no próprio navegador, sem enviar as imagens. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas. Não existe cadastro.
 
 ## O que ainda não sai bem
 
@@ -47,9 +47,9 @@ O site inteiro é um único `index.html`, sem etapa de build.
 
 No PDF digital, o [pdf.js](https://mozilla.github.io/pdf.js/) entrega cada trecho de texto com a sua posição na página. O Epubly junta esses trechos em linhas e as linhas em blocos (título, parágrafo, nota, citação), decide a ordem de leitura e monta o sumário. Para o sumário, ele usa primeiro o sumário impresso ou os marcadores do PDF; só quando não há nenhum dos dois é que pede ajuda a um modelo, mandando um resumo do texto de cada página.
 
-No PDF escaneado, as páginas viram imagem e vão em lotes para um modelo de visão (Qwen3-VL, pela OpenRouter). O texto de cada página lida fica guardado no navegador (IndexedDB), então converter o mesmo PDF de novo não gasta mais nada.
+No PDF escaneado, a leitura é feita no próprio aparelho (`assets/ocr`, com Tesseract e um segundo leitor em ONNX). O texto lido fica guardado no navegador (IndexedDB), então converter o mesmo PDF de novo é mais rápido.
 
-Um Cloudflare Worker fica no meio do caminho. Ele guarda a chave da API, confere e limita os pedidos de OCR (por navegador, por IP e com um teto diário para todo mundo), mantém o contador e serve o catálogo OPDS. O código do Worker não está neste repositório.
+Um Cloudflare Worker atende a busca de capítulos por IA (PDF sem sumário), os pagamentos e o catálogo OPDS. O código do Worker não está neste repositório.
 
 O EPUB é montado e compactado no próprio navegador.
 
@@ -70,11 +70,11 @@ O EPUB é montado e compactado no próprio navegador.
 python -m http.server 8000
 ```
 
-Depois abra `http://localhost:8000`. PDF digital funciona assim mesmo. O OCR depende do Worker.
+Depois abra `http://localhost:8000`. PDF digital funciona assim mesmo. A leitura de escaneados também funciona localmente.
 
 ## Apoio
 
-O Epubly é mantido por uma pessoa. As doações pagam o OCR e a manutenção do site. No Brasil, dá para doar pelo Mercado Pago (Pix ou cartão); de fora, pelo Stripe. É só clicar em **Apoiar** no site.
+O Epubly é mantido por uma pessoa. As doações ajudam na manutenção do site. No Brasil, dá para doar pelo Mercado Pago (Pix ou cartão); de fora, pelo Stripe. É só clicar em **Apoiar** no site.
 
 ## Licença
 
@@ -88,11 +88,11 @@ Epubly turns PDFs into reflowable EPUB 3 files in your browser, for a Kindle, a 
 
 When a PDF has selectable text, Epubly reads it locally with pdf.js. It groups the text into lines and blocks (headings, body, footnotes, block quotes), works out the reading order on two-column pages and builds a table of contents. It takes the table of contents from the printed one or from the PDF's bookmarks. Only when neither exists does it send the start and end of each page to a model once, to find chapter breaks.
 
-Scanned pages are rendered as images and sent in small batches to a vision model (Qwen3-VL via OpenRouter), through a Cloudflare Worker that holds the API key and enforces limits. Pages that have been read are cached in IndexedDB, so converting the same file again costs nothing.
+Scanned pages are read on your own device (`assets/ocr`). Pages that have been read are cached in IndexedDB, so converting the same file again is faster.
 
 The output is an EPUB 3 file with a working table of contents and linked footnotes, checked automatically before you download it. You can send it to KOReader through a personal OPDS feed (kept for 24 hours, no account needed) or to a Kindle by e-mail.
 
-OCR costs about US$0.001 per page. Each browser gets 150 free scanned pages a month, and donations pay for the rest. The PDF file itself never leaves your browser. Scanned page images go to the OCR service and aren't stored.
+Text and scanned PDFs are free, with no page limit. The PDF and its page images are not sent for reading. Donations are voluntary.
 
 Tables and formulas come out as images, handwriting doesn't work, and password-protected PDFs won't open.
 
