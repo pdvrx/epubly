@@ -191,7 +191,7 @@ function documento(doc, lido) {
   function ligar(alvo, extra) { return new Proxy(alvo, { get: function (t, k) { if (k in extra) return extra[k]; var v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } }); }
   return ligar(doc, { getPage: async function (n) {
     var pg = await doc.getPage(n), f = lido.folhas[n]; if (lido.giro && lido.giro[n]) girar(pg, lido.giro[n]);
-    return ligar(pg, { _ocr: { lombada: f ? f.lombada : null, figuras: function () { return recortar(pg, f ? f.regioes : []); } },
+    return ligar(pg, { _ocr: { lombada: f ? f.lombada : null, folios: f ? f.folios : null, figuras: function () { return recortar(pg, f ? f.regioes : []); } },
       getTextContent: function () { return Promise.resolve({ items: (f ? f.itens : []).map(function (t) { return Object.assign({}, t, { transform: t.transform.slice() }); }), styles: {} }); },
       commonObjs: ligar(pg.commonObjs, { has: function (id) { return id in FONTES || pg.commonObjs.has(id); }, get: function (id, cb) { if (id in FONTES) { if (cb) cb(FONTES[id]); return FONTES[id]; } return cb ? pg.commonObjs.get(id, cb) : pg.commonObjs.get(id); } }) });
   } });

@@ -1548,7 +1548,7 @@ var I18N = {
     localCheck: 'Conferindo as palavras',
     localDone: 'Leitura feita neste aparelho: {n} em {t}',
     localFixed: '{n} palavras corrigidas pelo dicionário (acentos e letras trocadas)',
-    localFailed: 'Não foi possível ler as folhas {p} neste aparelho. Elas ficaram fora do EPUB.', localMissing: 'Atenção: {n} linha(s) aparecem na imagem mas não foram lidas (folha {p}). Confira esse trecho no original.',
+    localFailed: 'Não foi possível ler as folhas {p} neste aparelho. Elas ficaram fora do EPUB.', pagesMissing: 'Atenção: o PDF não tem a(s) página(s) {p} do livro (depois da folha {f}). Se não forem páginas em branco, faltou escanear.', localMissing: 'Atenção: {n} linha(s) aparecem na imagem mas não foram lidas (folha {p}). Confira esse trecho no original.',
     estLocal: 'dá para ler neste aparelho, de graça',
     doubtT: '{n} palavras em dúvida',
     doubtT1: '1 palavra em dúvida',
@@ -1767,7 +1767,7 @@ var I18N = {
     localCheck: 'Checking the words',
     localDone: 'Read on this device: {n} in {t}',
     localFixed: '{n} words corrected with the dictionary (accents and swapped letters)',
-    localFailed: 'Sheets {p} could not be read on this device. They were left out of the EPUB.', localMissing: 'Attention: {n} line(s) show in the image but could not be read (sheet {p}). Check that passage in the original.',
+    localFailed: 'Sheets {p} could not be read on this device. They were left out of the EPUB.', pagesMissing: 'Attention: the PDF does not have page(s) {p} of the book (after sheet {f}). Unless they are blank pages, they were not scanned.', localMissing: 'Attention: {n} line(s) show in the image but could not be read (sheet {p}). Check that passage in the original.',
     estLocal: 'can be read on this device, free',
     doubtT: '{n} words in doubt',
     doubtT1: '1 word in doubt',
@@ -1986,7 +1986,7 @@ var I18N = {
     localCheck: 'Revisando las palabras',
     localDone: 'Leído en este aparato: {n} en {t}',
     localFixed: '{n} palabras corregidas con el diccionario (acentos y letras cambiadas)',
-    localFailed: 'No se pudieron leer las hojas {p} en este aparato. Quedaron fuera del EPUB.', localMissing: 'Atención: {n} línea(s) aparecen en la imagen pero no se leyeron (hoja {p}). Revisa ese pasaje en el original.',
+    localFailed: 'No se pudieron leer las hojas {p} en este aparato. Quedaron fuera del EPUB.', pagesMissing: 'Atención: el PDF no tiene la(s) página(s) {p} del libro (después de la hoja {f}). Si no son páginas en blanco, faltó escanearlas.', localMissing: 'Atención: {n} línea(s) aparecen en la imagen pero no se leyeron (hoja {p}). Revisa ese pasaje en el original.',
     estLocal: 'se puede leer en este aparato, gratis',
     doubtT: '{n} palabras en duda',
     doubtT1: '1 palabra en duda',
@@ -3069,7 +3069,7 @@ $('processBtn').addEventListener('click', async function () {
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
-        _folhaLida = isLocal; _tituloAParte = {};
+        _folhaLida = isLocal; _tituloAParte = {}; _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
         results = await extractDigitalText(srcDoc, false, twoColumns, cleanText, selectedPages, function(i, t) {
           if (isLocal) setProgress(80 + (i / t) * 6, T.stRead);
           else setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
@@ -5369,6 +5369,7 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       // silenciosamente mesmo os dois textos parecendo idênticos na tela.
       // Confirmado com PDF real: "referências" extraído não batia com o
       // literal 'referências' no código por causa disso.
+      _leg: its[0].leg || 0,   // legenda embaixo do desenho, reconhecida pela leitura no aparelho
       _subHead: its[0].tit || 0,   // título na letra do texto, já reconhecido pela leitura no aparelho (montagem.js); em PDF digital é sempre 0
       y:y, items:its, text:text.trim().normalize('NFC'), fontSize:fs,
       xMin:xMin, xMax:xMax, xCenter:xCenter, pageWidth:W,
@@ -5908,6 +5909,7 @@ function makeParagraphBreaker(lines) {
   Object.keys(gapsBy).forEach(function(k) { if (gapsBy[k].length >= 2) spacing[k] = mode(gapsBy[k]); });
   function xmode(fn) { var h = {}; lines.forEach(function(l) { if (!l.isCentered) { var k = Math.round(fn(l) / 4) * 4; h[k] = (h[k] || 0) + 1; } }); return mode(Object.keys(h).reduce(function(a, k) { for (var j = 0; j < h[k]; j++) a.push(+k); return a; }, [])); }
   var bodyLeft = xmode(function(l) { return l.xMin; }), bodyRight = xmode(function(l) { return l.xMax; });
+  var _mf = _margemDeFora(lines, bodyLeft, bodyRight, +mode(lines.map(fk))); if (_mf) { bodyLeft = _mf[0]; bodyRight = _mf[1]; }
   return function(prev, cur) {
     if (cur._joinPrev) return false;   // só havia uma frase de destaque no meio (pullQuotesOut)
     var gap = prev.y - cur.y;
@@ -5923,6 +5925,73 @@ function makeParagraphBreaker(lines) {
   };
 }
 
+// ANTES (folha lida no aparelho): em página tomada por citação longa na letra do corpo, a margem mais comum era a da CITAÇÃO, e o recuo de parágrafo do texto sumia
+// ("…da política e da moral. Mesmo aqueles que, sob o nome do relativismo"). AGORA: se há quatro linhas ou mais, iguais entre si, mais largas dos dois lados, a margem é a delas
+// ANTES (folha lida no aparelho): lista de referências, com o autor na margem e o resto recuado, era lida ao contrário: a linha recuada virava parágrafo novo e a referência
+// seguinte colava na anterior. AGORA: a página (ou o pedaço dela) em que os itens começam na mesma margem, em maiúscula, e quase todos têm ano, é lista: cada autor abre um item
+var _ANO_REF = /(?:^|[^\d])(?:1[5-9]|20)\d{2}[a-z]?(?!\d)|\((?:orgs?|eds?|coords?|a publicar|no prelo|s\.\s?d)\b|\bs\.\s?d\.|\bop\. ?cit/i;
+var _AUTOR_REF = /^[*“"'‘]*(?:\[?\d{1,3}[\].)]\s*)?(?:[A-ZÀ-Þ][A-ZÀ-Þ'’-]{2,}(?:\s[A-ZÀ-Þ'’-]{2,})*(?:,|\s+[A-ZÀ-Þ]\.|\s+\(|\s+E\s|\.\s)|(?:(?:de|da|do|dos|van|von|der|la|le|di|del)\s)*[A-ZÀ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s(?:de|da|do|dos|e|y|van|von)?\s?[A-ZÀ-Þ][A-Za-zÀ-ÿ'’-]+)?,\s*[A-ZÀ-Þ](?:\.|[a-zà-ÿ]+)|[—–_]{1,}\s?[.,(\s])/;
+// ANTES (folha lida no aparelho): a ficha catalográfica saía picada e fora de ordem ("Latour, Bruno" / "simétrica / Bruno Latour tradução" / … / "L383j; Jamais fomos modernos").
+// AGORA: do "Catalogação na fonte" ao fim da página, um parágrafo por bloco, na ordem impressa, com os códigos da margem à parte
+function marcarFicha(lines, bodyFs) {
+  var i0 = lines.findIndex(function(l) { return /cataloga[çc][ãa]o[\s-]*na[\s-]*(?:fonte|publica)|dados internacionais de cataloga|ficha catalogr[áa]fica|cataloging[\s-]in[\s-]publication/i.test(l.text); }); if (i0 < 0) return;
+  var R = lines.slice(i0); if (!R.some(function(l) { return /\bISBN\b|\bCDD\b|\bCDU\b|\bLC\b/.test(l.text); }) || R.length < 5) return;
+  var P = R.filter(function(l) { return l.text.length > 12 && l.fontSize < bodyFs * 0.95; }); if (P.length < 3) P = R;
+  var h = {}, M = 0, mb = 0; P.forEach(function(l) { var k = Math.round(l.xMin / 5) * 5; h[k] = (h[k] || 0) + 1; if (h[k] > mb) { mb = h[k]; M = l.xMin; } });
+  var g = []; for (var i = 1; i < R.length; i++) { var d = R[i - 1].y - R[i].y; if (d > R[i].fontSize * 0.7) g.push(d); } g.sort(function(a, b) { return a - b; }); var passo = g[Math.floor(g.length * 0.3)] || bodyFs * 1.3;
+  // código da margem lido na mesma linha do texto ("L383j;  Jamais fomos modernos"): vai para antes do bloco dele
+  var ab = 0; for (var q = 0; q < R.length; q++) { if (q && (R[q - 1].y - R[q].y > passo * 1.35 || Math.abs(R[q - 1].fontSize - R[q].fontSize) > 1.6)) ab = q; var c = R[q], pr = c.items && c.items[0]; if (!pr || c.items.length < 2 || c.xMin > M - bodyFs * 1.5) continue;
+    var cod = String(pr.str || '').trim(); if (cod.length > 12 || !/\d/.test(cod) || c.text.indexOf(cod) !== 0 || c.items[1].transform[4] < M - bodyFs) continue;
+    var nova = Object.assign({}, c, { text: cod.replace(/[;:,]$/, ''), textIt: null, items: [pr], y: R[ab].y + 0.1, xMax: pr.transform[4] + pr.width, _ficha: 3 }); c.text = c.text.slice(cod.length).trim(); c.textIt = null; c.xMin = c.items[1].transform[4]; c.items = c.items.slice(1);
+    lines.splice(lines.indexOf(R[ab]), 0, nova); }
+  var ant = null; R.forEach(function(l) {
+    var t = l.text.replace(/^[\u00b9]\s*(?=[A-ZÀ-Þ])/, '1. ').replace(/(^|\s)(\d),\s(?=[A-ZÀ-Þ])/g, '$1$2. ').replace(/\bIL\. (?=[A-ZÀ-Þ])/g, 'II. ').replace(/\bIIL\. (?=[A-ZÀ-Þ])/g, 'III. '); if (t !== l.text) { l.text = t; l.textIt = null; }
+    l._ficha = 1; if (l.xMin < M - bodyFs * 1.5 && l.text.length < 14) { l._ficha = 3; return; }   // "L383j", na margem
+    if (ant && ant.y - l.y < passo * 1.35 && Math.abs(ant.fontSize - l.fontSize) < 1.6 && !/^(?:ISBN|CDD|CDU|Bibliografia|Inclui)\b/i.test(l.text)) l._ficha = 2; ant = l; });
+}
+// ANTES (folha lida no aparelho): sumário centralizado, com o número da página em cima ou embaixo do nome ("19 / 2. CONSTITUIÇÃO / 53 / 3. REVOLUÇÃO"), virava um parágrafo só, e
+// os capítulos do livro eram adivinhados ("O grande distanciamento…" abria capítulo). AGORA: uma linha por item; os capítulos saem do sumário
+function marcarSumario(lines, nums, bodyFs) {
+  var N = nums.filter(function(l) { return /^\s*\d{1,3}\s*$/.test(l.text); }).sort(function(a, b) { return b.y - a.y; }); if (N.length < 3) return;
+  for (var i = 1; i < N.length; i++) if (+N[i].text <= +N[i - 1].text) return;
+  if (lines.filter(function(l) { return l.text.length > 75; }).length > 1) return;
+  var sup = function(t) { return t.replace(/[\u00b9\u00b2\u00b3\u2070-\u2079]/g, function(c) { return String(SUP_DIGITS.indexOf(c)); }); }, esp = 0, ini = -1, it = [];
+  lines.forEach(function(l, k) { var m = /^(\d{1,2}|[SsIl])\s*[.)–—-]?\s*(?=[A-ZÀ-Þ])(\S.*)$/.exec(sup(l.text).trim()), n = m && (/^\d/.test(m[1]) ? +m[1] : m[1].toUpperCase() === 'S' && esp === 4 ? 5 : esp === 0 ? 1 : 0); if (m && n === esp + 1) { if (ini < 0) ini = k; esp = n; it.push({ l: l, t: n + '. ' + m[2] }); } else if (ini >= 0) it.push({ l: l, t: l.text }); });
+  if (esp < 3 || it.length > N.length + 4) return;
+  // o número pertence ao nome de que está mais perto, sempre do mesmo lado
+  var cima = 0, baixo = 0; it.forEach(function(o) { var a = N.filter(function(q) { return q.y > o.l.y; }).pop(), b = N.filter(function(q) { return q.y < o.l.y; })[0]; if (a && b) { if (a.y - o.l.y < o.l.y - b.y) cima++; else baixo++; } });
+  it.forEach(function(o, k) { var a = N.filter(function(q) { return q.y > o.l.y && (!k || q.y < it[k - 1].l.y); }).pop(), b = N.filter(function(q) { return q.y < o.l.y && (k + 1 >= it.length || q.y > it[k + 1].l.y); })[0], q = cima >= baixo ? a : b;
+    o.l.text = o.t + (q ? ' ' + q.text.trim() : ''); o.l.textIt = null; o.l._toc = 1; });
+}
+function marcarReferencias(lines, bodyFs, W) {
+  var L = lines.filter(function(l) { return l.items && !l._tableReg && String(l.text || '').trim().length > 1; }); if (L.length < 4) return;
+  var tol = bodyFs * 0.65, minusc = function(t) { return /^[*“"'‘(]*[a-zà-öø-ÿ]/.test(t); };
+  // margem dos itens: a que tem mais linhas com cara de autor
+  var A = L.filter(function(l) { return _AUTOR_REF.test(l.text); }), M = null, mn = 0;
+  A.forEach(function(l) { var n = A.filter(function(o) { return Math.abs(o.xMin - l.xMin) < tol; }).length; if (n > mn) { mn = n; M = l.xMin; } });
+  if (mn < 3) return;
+  var na = function(l) { return Math.abs(l.xMin - M) < tol; }, rec = function(l) { return l.xMin - M >= tol && l.xMin - M < bodyFs * 9; };
+  var recuadas = L.filter(rec).length, pendurada = recuadas >= 2 && L.filter(function(l, i) { return rec(l) && i && !minusc(l.text) && _AUTOR_REF.test(l.text) && /[.)]$/.test(L[i - 1].text); }).length < recuadas * 0.35;
+  var ini = [], fecha = function(t) { return /[.)\]\d”"»]\**$/.test(String(t || '').trim()); };
+  L.forEach(function(l, i) {
+    if (!na(l) || minusc(l.text)) return; if (l.fontSize > bodyFs * 1.12 && !_ANO_REF.test(l.text) && l.text.length < 60) return;
+    var autor = _AUTOR_REF.test(l.text); if (pendurada ? autor || /^[*“"]*[A-ZÀ-Þ\d]/.test(l.text) : autor && (!i || fecha(L[i - 1].text) || L[i - 1].y - l.y > bodyFs * 2.2)) ini.push(i); });
+  if (ini.length < 3) return;
+  // itens com ano; o que vier antes do primeiro autor de verdade fica de fora
+  while (ini.length && !_AUTOR_REF.test(L[ini[0]].text)) ini.shift();
+  var itens = ini.map(function(a, k) { var z = k + 1 < ini.length ? ini[k + 1] : L.length; if (k + 1 === ini.length) { z = a + 1; while (z < L.length && z - a < 7 && !(L[z].fontSize > bodyFs * 1.12) && (pendurada ? rec(L[z]) : na(L[z]) || rec(L[z])) && L[z - 1].y - L[z].y < bodyFs * 2.4) z++; } return [a, z]; });
+  var ano = itens.filter(function(it) { return _ANO_REF.test(L.slice(it[0], it[1]).map(function(l) { return l.text; }).join(' ')); }).length, aut = itens.filter(function(it) { return _AUTOR_REF.test(L[it[0]].text); }).length, compridos = itens.filter(function(it) { return it[1] - it[0] > 9; }).length;
+  if (itens.length < 3 || ano < itens.length * 0.7 || aut < itens.length * 0.6 || compridos > itens.length * 0.2) return;
+  itens.forEach(function(it, k) { for (var q = it[0]; q < it[1]; q++) { if (q > it[0] && L[q].fontSize > bodyFs * 1.12 && L[q].text.length < 60 && !_ANO_REF.test(L[q].text) && L[q - 1].y - L[q].y > bodyFs * 1.8) break; L[q]._ref = q === it[0] ? 1 : 2; } });
+  // a página começa no meio de um item: linhas recuadas antes do primeiro autor
+  if (pendurada) for (var c = ini[0] - 1; c >= 0 && rec(L[c]) && L[c].fontSize < bodyFs * 1.12; c--) L[c]._ref = c && rec(L[c - 1]) ? 2 : 3;
+}
+function _margemDeFora(lines, left, right, fs) {
+  if (!_folhaLida || left == null || right == null) return null;
+  var c = lines.filter(function(l) { return Math.abs(l.fontSize - fs) < 0.6 && left - l.xMin > fs * 1.2 && l.xMax - right > fs * 0.8; }), melhor = null;
+  c.forEach(function(l) { var g = c.filter(function(o) { return Math.abs(o.xMin - l.xMin) < 3 && Math.abs(o.xMax - l.xMax) < 3; }); if (g.length >= 4 && (!melhor || g.length > melhor.length)) melhor = g; });
+  return melhor ? [Math.min.apply(null, melhor.map(function(l) { return l.xMin; })), Math.max.apply(null, melhor.map(function(l) { return l.xMax; }))] : null;
+}
 // ANTES: isCentered (groupIntoLines) é só "meio da linha a menos de 15% do meio da página".
 // Em livro de margens simétricas TODA linha justificada passa nisso — e também a recuada e a
 // curta de fim de parágrafo. Aí a margem do corpo (que ignora linhas centralizadas) caía para 0,
@@ -5949,6 +6018,13 @@ function fixJustifiedCentered(lines, docBodyFs) {
     });
   }
   if (bf != null) fixFont(bf);
+  // ANTES (folha lida no aparelho): página quase toda de citação fazia o texto comum passar por centralizado, e a última linha do parágrafo um pouco à esquerda da margem
+  // (folha torta, risco a lápis) também: o parágrafo de baixo colava nela ("…tenha perdido tudo. Após esta dupla digressão"). AGORA: quatro linhas ou mais com as mesmas
+  // duas bordas são texto alinhado, e quem começa nessa borda, ou logo antes, não é centralizado
+  if (_folhaLida) {
+    var iguais = lines.filter(function(l) { return lines.filter(function(o) { return Math.abs(o.xMin - l.xMin) < 3 && Math.abs(o.xMax - l.xMax) < 3 && Math.abs(o.fontSize - l.fontSize) < 0.8; }).length >= 4; });
+    lines.forEach(function(l) { if (l.isCentered && iguais.some(function(o) { return Math.abs(o.fontSize - l.fontSize) < 0.8 && o.xMin - l.xMin < l.fontSize && l.xMin - o.xMin <= 4; })) l.isCentered = false; });
+  }
   if (docBodyFs != null && Math.abs(docBodyFs - bf) >= 0.6) fixFont(docBodyFs);
 }
 
@@ -5991,6 +6067,10 @@ var _playLatch = 0;   // páginas seguintes ainda lidas como teatro (ver _tagPla
 // ≥ 25% das páginas amostradas (mín. 3) é mobília de página e sai antes da classificação.
 var _tituloAParte = {};     // títulos que a posição na folha mostrou serem separados do de cima (ver mergeWrappedSections)
 var _parteProcesso = /^(?:RELATORA?|REQUERENTES?|REQUERID[OA]S?|REQ[TD][EO]S?\.|IMPETRANTES?|IMPETRAD[OA]S?|IMPTES?\.|IMPD[OA]S?\.|AUTORIDADE COATORA|COATORA?|RECORRENTES?|RECORRID[OA]S?|AGRAVANTES?|AGRAVAD[OA]S?|APELANTES?|APELAD[OA]S?|EMBARGANTES?|EMBARGAD[OA]S?|PACIENTES?|AUTOR(?:A|AS|ES)?|R[ÉE]US?|ADVOGAD[OA]S?|ADV[AO]?S?\.|PROCURADOR(?:A|ES)?|INTERESSAD[OA]S?|ORIGEM)\s*(?::|\bMIN\b)\s*\.?\s*\S/i;
+// Como cada página começa e termina (leitura no aparelho): 'ini' = 1ª linha de texto sem recuo, 'fim' = última linha até a margem direita. Num livro que marca
+// parágrafo com recuo, uma página depois da outra assim é o MESMO parágrafo, mesmo começando em maiúscula ("Hieron defende / Siracusa com a ajuda de máquinas").
+var _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
+function _chaveVirada(t, fim) { t = String(t || '').replace(/[*\s\-]+/g, ''); return fim ? t.slice(-24) : t.slice(0, 24); }
 var _folhaLida = false;     // as páginas vêm da leitura no aparelho (assets/ocr), não de um PDF digital
 var _docFurniture = null;   // { chave normalizada: [{ y, fs }, ...] }
 function _furnKey(t) {
@@ -6452,6 +6532,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   _marginLines.forEach(function(l) { var _xrk = Math.round(l.xMax / 4) * 4; _xrHist[_xrk] = (_xrHist[_xrk] || 0) + 1; });
   var bodyRight = W, _xrBest = 0;
   Object.keys(_xrHist).forEach(function(k) { if (_xrHist[k] > _xrBest) { _xrBest = _xrHist[k]; bodyRight = parseFloat(k); } });
+  if (_folhaLida) { marcarReferencias(lines, bodyFs, W); marcarFicha(lines, bodyFs); marcarSumario(lines, _loneNums, bodyFs); }
+  var _mfora = _margemDeFora(lines, bodyLeft, bodyRight, bodyFs); if (_mfora) { bodyLeft = _mfora[0]; bodyRight = _mfora[1]; }
 
   // Subtítulo na MESMA letra do corpo, sem negrito, separado só pelo espaço ("O tipo da política pública", "Incrementalismo",
   // Sociologias 2006). ANTES: parágrafo solto, ou colado no anterior, e fora do sumário. AGORA: linha curta na margem, sem
@@ -6942,6 +7024,23 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
 
+    if (_folhaLida && line._toc) { pushBlock('toc', line); current._toc = 1; return; }
+    if (current && current._toc) { blocks.push(current); _flushTable(); current = null; }
+    if (_folhaLida && line._ficha) {
+      if (line._ficha === 2 && current && current._ficha === 1) appendLine(line); else { pushBlock('body', line); current._ficha = line._ficha; }
+      return;
+    }
+    if (current && current._ficha) { blocks.push(current); _flushTable(); current = null; }
+    if (_folhaLida && line._ref) {
+      if (line._ref === 2 && current && current._ref) appendLine(line); else { pushBlock('body', line); current._ref = line._ref; if (line._ref === 3) _viradas.ini[_chaveVirada(line.text)] = 'ref'; }
+      return;
+    }
+    if (current && current._ref) { blocks.push(current); _flushTable(); current = null; }
+    if (_folhaLida && line._leg) {
+      if (current && current._leg === line._leg) appendLine(line); else { pushBlock('legenda', line); current._leg = line._leg; }
+      return;
+    }
+    if (current && current._leg) { blocks.push(current); _flushTable(); current = null; }
     // ANTES (folha lida no aparelho): sumário de artigo na 1ª página saía aos pedaços, com "4. Natureza jurídica…" virando título. AGORA: um item por parágrafo
     if (_folhaLida && isFirstPage) {
       var _smAnt = lines[_li - 1], _smN = /^(?:\d{1,2}\s*[.)\-–—]?\s+|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]{1,2}\s+)[A-ZÀ-Þ]/.test(t);
@@ -7576,6 +7675,16 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   blocks.forEach(function(b) { if (b.type === 'footnote' && b.text) b.text = b.text.replace(/^(\*{0,3})(\d{1,3}) \. /, '$1$2. '); });
   blocks._tableRegions = _tableRegions;
   blocks._inReferences = _inReferences;
+  if (_folhaLida && !_inReferences && !blocks.some(function(b) { return b._ref; })) {
+    var _vb = blocks.filter(function(b) { return b.type !== 'footnote' && b.type !== 'legenda'; });
+    _vb.forEach(function(b, i) {
+      if (b.type !== 'body' || !b.lines || !b.lines.length || Math.abs(b.lines[0].fontSize - bodyFs) > 0.8) return;
+      var l0 = b.lines[0], l1 = b.lines[1], lz = b.lines[b.lines.length - 1], rec = l0.xMin - bodyLeft > bodyFs * 0.9, solta = l1 && l1.xMin - l0.xMin > bodyFs * 0.7;
+      if (l1 && i) { if (rec && l1.xMin - bodyLeft < bodyFs * 0.6) _viradas.com++; else if (!rec) _viradas.sem++; }
+      if (!i && !rec && !solta && l0.xMin - bodyLeft > -bodyFs * 2 && (!l1 || bodyRight - l0.xMax < bodyFs * 1.5) && String(l0.text).length > 25) _viradas.ini[_chaveVirada(l0.text)] = 1;
+      if (i === _vb.length - 1 && bodyRight - lz.xMax < bodyFs * 1.2 && String(lz.text).length > 25) _viradas.fim[_chaveVirada(lz.text, true)] = 1;
+    });
+  }
   return blocks;
 }
 
@@ -7641,6 +7750,7 @@ function blocksToText(blocks) {
       case 'toc':      out.push('\xA7TOCLINE\xA7'+t); break;   // entrada de sumário impresso: nunca vira título
       case 'footnote': out.push('\xA7FOOTNOTE\xA7'+t); break;
       case 'quote':    out.push('\xA7QUOTE\xA7'+t); break;
+      case 'legenda':  out.push('\xA7LEGENDA\xA7'+t); break;
       case 'verse':    out.push('\xA7VERSE\xA7'+t); break;      // estrofe: versos separados por VERSE_BR
       case 'fala':     out.push('\xA7FALA\xA7'+t); break;       // teatro: nome do personagem + fala
       case 'rubrica':  out.push('\xA7RUBRICA\xA7'+t); break;    // teatro: indicação de cena entre parênteses
@@ -9963,7 +10073,7 @@ function stripInteriorRunningHeaders(pages) {
 // maioria), não inventa: fica o número da folha. Não usa rede.
 async function assignPrintedPages(pages, doc) {
   if (!doc || !pages || !pages.length) return pages;
-  var cache = {}, votes = {}, nObs = 0, obs = {};
+  var cache = {}, votes = {}, nObs = 0, obs = {}, cands = {};
   for (var i = 0; i < pages.length; i++) {
     var p = pages[i];
     if (!p || !p.pageNum) continue;
@@ -9971,35 +10081,89 @@ async function assignPrintedPages(pages, doc) {
       if (!cache[p.pageNum]) {
         var pg = await doc.getPage(p.pageNum), vp = pg.getViewport({ scale: 1 });
         var _pi = (await pg.getTextContent()).items, _py = _pi.filter(function(it) { return String(it.str || '').trim(); }).map(function(it) { return it.transform[5]; });
-        cache[p.pageNum] = { W: vp.width, H: vp.height, items: _pi, yTop: Math.max.apply(null, _py), yBot: Math.min.apply(null, _py) };
+        cache[p.pageNum] = { fol: pg._ocr && pg._ocr.folios, W: vp.width, H: vp.height, items: _pi, yTop: Math.max.apply(null, _py), yBot: Math.min.apply(null, _py) };
       }
       var c = cache[p.pageNum], sf = isFinite(p.splitFrac) ? p.splitFrac : 0.5;
       var xa = p.side === 'dir' ? sf * c.W : 0, xb = p.side === 'esq' ? sf * c.W : c.W;
       var best = null;
+      // página lida no aparelho: o número vem anotado da leitura, antes de o cabeçalho ser tirado
+      if (c.fol) { var _f = c.fol.length > 1 && p.side ? c.fol[p.side === 'dir' ? 1 : 0] : [].concat.apply([], c.fol); if (_f && _f.length) { cands[i] = _f; nObs++; _f.forEach(function(o, q) { if (_f.some(function(z, r) { return r < q && z.v === o.v; })) return; var k = o.v - i; votes[k] = (votes[k] || 0) + 1; }); } continue; }
       c.items.forEach(function(it) {
         var s = String(it.str || '').trim(), x = it.transform[4], top = (c.H - it.transform[5]) / c.H;
         // v2 item 4: fólio grudado no rodapé corrente no mesmo item ("Jamais Fomos Modernos 103")
         var _tail = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .,;:'’-]{3,60}\s(\d{1,4})$/.exec(s);
         if (_tail) s = _tail[1];
+        // o mesmo na página par: "148 Bruno Latour"
+        else if ((_tail = /^(\d{1,4})\s[A-ZÀ-Ý][A-Za-zÀ-ÿ .,;:'’-]{3,60}$/.exec(s)) && Math.min(top, 1 - top) < 0.10 && (it.transform[5] >= c.yTop - 2 || it.transform[5] <= c.yBot + 2)) s = _tail[1];
         if (!/^\d{1,4}$/.test(s) || x < xa || x >= xb) return;
         var edge = Math.min(top, 1 - top);
         // ANTES: 9%. O fólio da Civitas (página pequena, 425×624) fica a 9,4% do topo e o EPUB saía com páginas 1–19 em vez de 360–378.
         // AGORA também: número na PRIMEIRA ou na ÚLTIMA linha de texto da folha, até 25% da borda (revista pequena impressa no meio
         // de um A4: fólio a 20% do topo, Sociologias 2006, saía 1–27 em vez de 20–45). O voto de deslocamento descarta o acaso.
         if (edge > 0.10 && !(edge <= 0.25 && (it.transform[5] >= c.yTop - 2 || it.transform[5] <= c.yBot + 2))) return;
-        if (!best || edge < best.edge) best = { v: +s, edge: edge, y: it.transform[5] };
+        if (!best || edge < best.edge) best = { v: +s, edge: edge, y: it.transform[5], c: 0 };
       });
       if (best && best.v > 0) { obs[i] = best; nObs++; var k = best.v - i; votes[k] = (votes[k] || 0) + 1; }
     } catch (e) { /* página sem camada de texto */ }
   }
   var off = null, top = 0;
   Object.keys(votes).forEach(function(k) { if (votes[k] > top) { top = votes[k]; off = +k; } });
-  if (off === null || top < 2 || top < nObs * 0.5) return pages;
+  if (off === null || top < 2) return pages;
+  // dois números na mesma página (cabeçalho e pé): vale o que concorda com mais páginas
+  Object.keys(cands).forEach(function(k) { var o = cands[k].slice().sort(function(a, b) { return (votes[b.v - k] || 0) - (votes[a.v - k] || 0) || b.c - a.c; })[0]; obs[k] = { v: o.v, c: o.c, y: Math.round(o.y * 500), edge: 0 }; });
+  // ANTES: um deslocamento só para o livro inteiro. PDF em que falta uma folha (Latour: do 23 pula para o 26) saía com todas as
+  // páginas de antes do pulo com o número errado. AGORA: um deslocamento por trecho. Trocar de trecho custa mais que aceitar um
+  // número mal lido, então só troca onde duas ou mais páginas concordam com o número novo.
+  var _dupla = pages.some(function(p) { return p && (p.side === 'esq' || p.side === 'dir'); });
+  function _fis(p) { return p ? (_dupla ? p.pageNum * 2 + (p.side === 'dir' ? 1 : 0) : p.pageNum) : 0; }
+  function _pulo(i) { var a = pages[i - 1], b = pages[i]; return a && b && a.pageNum && b.pageNum ? Math.max(0, _fis(b) - _fis(a) - 1) : 0; }   // folhas que ficaram de fora entre as duas (em branco, ou não escolhidas)
+  var ops = Object.keys(votes).filter(function(k) { return votes[k] >= 2; }).map(Number);
+  // no fim do livro não há três páginas para confirmar: vale um número só, lido com nota alta, que pula uma ou duas folhas inteiras
+  var _fimI = pages.length - 6, _passo = _dupla ? 2 : 1;
+  Object.keys(obs).forEach(function(k) { var o = obs[k].v - k, d = o - off; if (+k >= _fimI && obs[k].c >= 95 && d > 0 && d <= 4 && d % _passo === 0 && ops.indexOf(o) < 0) ops.push(o); });
+  function _troca(o2, o) { return o > o2 ? 1.8 : 2.6; }   // PDF pula folha muito mais do que volta
+  var ant = ops.map(function() { return { c: 0, v: null }; }), trilha = [];
+  for (var t = 0; t < pages.length; t++) {
+    var gap = t ? _pulo(t) : 0;
+    var ag = ops.map(function(o, j) {
+      var c = ant[j].c, de = j; if (t) ops.forEach(function(o2, j2) { if (j2 === j) return; var cc = ant[j2].c + (gap && o - o2 === gap ? 0.4 : _troca(o2, o)); if (cc < c) { c = cc; de = j2; } });
+      return { c: c + (!obs[t] || obs[t].v - t === o ? 0 : t >= _fimI && obs[t].c >= 95 ? 1.9 : 1), v: de };
+    });
+    trilha.push(ag); ant = ag;
+  }
+  var j0 = 0; for (var q = 1; q < ops.length; q++) if (ant[q].c < ant[j0].c) j0 = q;
+  var desl = []; for (var u = pages.length - 1; u >= 0; u--) { desl[u] = ops[j0]; j0 = trilha[u][j0].v; }
+  var bate = Object.keys(obs).filter(function(k) { return obs[k].v - k === desl[k]; }).length;
+  if (bate < nObs * 0.5) return pages;
+  // a troca cai no lugar certo: entre a última página que confirma o trecho velho e a primeira do novo, na virada de folha,
+  // de preferência onde o texto se interrompe
+  var faltam = [];
+  for (var w = 1; w < pages.length; w++) {
+    if (desl[w] === desl[w - 1]) continue;
+    var va = desl[w - 1], vn = desl[w], ini = w - 1, fim = w;
+    while (ini > 0 && !(obs[ini] && obs[ini].v - ini === va) && desl[ini - 1] === va) ini--;
+    while (fim < pages.length - 1 && !(obs[fim] && obs[fim].v - fim === vn) && desl[fim + 1] === vn) fim++;
+    var onde = w, nota = -1;
+    for (var x = ini + 1; x <= fim; x++) {
+      var A = pages[x - 1] || {}, B = pages[x] || {}, ta = String(A.text || '').replace(/\s+$/, ''), tb = String(B.text || '').replace(/^\s+/, ''), n = 0;
+      if (A.pageNum !== B.pageNum) n += 2;
+      if (_pulo(x)) n += 3;
+      if (/[A-Za-zÀ-ÿ,]-?$/.test(ta) !== /^[a-zà-ÿ]/.test(tb)) n += 1;
+      if (n > nota) { nota = n; onde = x; }
+    }
+    for (var y = ini + 1; y <= fim; y++) desl[y] = y < onde ? va : vn;
+    // números que pularam sem que nenhuma folha do PDF tenha ficado de fora: faltam páginas no próprio PDF
+    var fa = ini + va, fd = fim + vn, falta = (fd - fa) - (_fis(pages[fim]) - _fis(pages[ini]));
+    if (falta > 0 && falta <= 40 && obs[ini] && obs[fim] && obs[ini].v === fa && obs[fim].v === fd && pages[onde].pageNum - pages[onde - 1].pageNum <= 1)
+      faltam.push({ de: onde - 1 + va + 1, ate: onde + vn - 1, folha: pages[onde - 1].pageNum });
+    w = Math.max(w, fim);
+  }
+  if (faltam.length && typeof T !== 'undefined' && T.pagesMissing) addLog(T.pagesMissing.replace('{p}', faltam.map(function(f) { return f.de === f.ate ? f.de : f.de + '–' + f.ate; }).join(', ')).replace('{f}', compactPageList(faltam.map(function(f) { return f.folha; }))), 'warn');
   // folha final tirada de outro ponto da revista (página dos Abstracts, 368 depois da 45): vale o fólio dela, se está na
   // mesma altura dos outros e é maior que o esperado
-  var _z = pages.length - 1, _oz = obs[_z], _same = _oz && Object.keys(obs).some(function(k) { return +k < _z && obs[k].v === +k + off && Math.abs(obs[k].y - _oz.y) <= 1; });
+  var _z = pages.length - 1, _oz = obs[_z], _same = _oz && Object.keys(obs).some(function(k) { return +k < _z && obs[k].v === +k + desl[k] && Math.abs(obs[k].y - _oz.y) <= 1; });
   return pages.map(function(p, i) {
-    var n = i + off;
+    var n = i + desl[i];
     if (i === _z && _same && _oz.v > n) n = _oz.v;
     return (p && n >= 1) ? Object.assign({}, p, { printedPage: n }) : p;
   });
@@ -11227,7 +11391,51 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       prev = j;
     }
   }
-  return out;
+  // "seus “macro”-" no fim da linha + "argumentos": o hífen é da palavra composta, sem espaço
+  return _folhaLida ? colarFrasesCortadas(out, hyphVocab).map(function(p) { return /”- [a-zà-ÿ]/.test(p.text || '') ? Object.assign({}, p, { text: p.text.replace(/([A-Za-zÀ-ÿ]”)- (?=[a-zà-ÿ]{4,})/g, '$1-') }) : p; }) : out;
+}
+
+// ANTES (leitura no aparelho): nota de rodapé, tabela, legenda ou cabeçalho sujo entre as duas metades deixava a frase partida
+// ("é mantida a idéia, em" [nota 12] / "ambos os casos…"). AGORA: parágrafo que começa em minúscula volta para o último que ficou
+// sem ponto, pulando só o que não é texto corrido (nota, legenda, figura, sobra curta).
+var _FIM_FRASE = /[.!?…:;]["”’')\]»]*\**(?:[⁰¹²³⁴-⁹]+)?\**$/;
+function colarFrasesCortadas(pages, vocab) {
+  var P = []; pages.forEach(function(p, pi) { String(p.text || '').split(/\n\s*\n/).forEach(function(t) { if (t.trim()) P.push({ pi: pi, t: t.trim(), q: /^\xA7QUOTE\xA7/.test(t.trim()) }); }); });
+  P.forEach(function(x) { x.c = x.q ? x.t.replace(/^\xA7QUOTE\xA7/, '') : x.t; x.m = /^[\xA7<\[]/.test(x.c); x.fig = isFigSkipPara(x.t);
+    x.nota = /^\**(?:\d{1,3}|[*†‡]|[⁰¹²³⁴-⁹]+)[\s.)–—-]/.test(x.c) || /^\**(?:fonte|nota|obs|foto|source)s?\b/i.test(x.c);
+    x.ref = /^\**[A-ZÀ-Þ][A-ZÀ-Þ'’-]{2,},?\s.{0,60}\(?\d{4}/.test(x.c) || /\bp{1,2}\.\s?\d+\s?[-–]\s?\d+\.?$/.test(x.c); });
+  var mudou = false;
+  for (var i = 1; i < P.length; i++) {
+    var b = P[i];
+    // referência que continua na outra página
+    if (!b.m && !b.fig && _viradas.ini[_chaveVirada(b.c)] === 'ref' && P[i - 1].pi < b.pi) { var kr = i - 1; while (kr > 0 && (P[kr].nota || P[kr].fig) && P[kr].pi >= b.pi - 1) kr--; if (P[kr].pi >= b.pi - 2 && !P[kr].m) { var jr = _mendHyphenMarks(P[kr].c, b.c); P[kr].c = P[kr].t = /[A-Za-zÀ-ÿ]-$/.test(jr[0]) ? fixHyphensStr(jr[0] + '\n' + jr[1], vocab) : jr[0] + ' ' + jr[1]; P.splice(i, 1); i--; mudou = true; continue; } }
+    // parágrafo que atravessa a página começando em maiúscula, parêntese ou aspas: vale o desenho da página (ver _viradas)
+    if (_viradas.com >= 8 && _viradas.com > _viradas.sem * 3 && !b.m && !b.fig && !b.ref && !b.q && P[i - 1].pi < b.pi && !/^[*“"(‘]*[a-zà-öø-ÿ]/.test(b.c) && _viradas.ini[_chaveVirada(b.c)]) {
+      var ka = i - 1; while (ka >= 0 && i - ka < 7 && (P[ka].fig || P[ka].nota)) ka--;
+      var Z = P[ka]; if (Z && Z.pi === b.pi - 1 && !Z.m && !Z.ref && !Z.q && _viradas.fim[_chaveVirada(Z.c, true)]) { Z.c = Z.t = Z.c + ' ' + b.c; P.splice(i, 1); i--; mudou = true; }
+      continue;
+    }
+    if (b.m || b.fig || b.ref || !/^[*“"(‘]*[a-zà-öø-ÿ]/.test(b.c) || b.c.length < 8 || /^\**(?:[a-z]|[ivxlc]+)[).]\s/i.test(b.c) || /^\**(?:https?:|www\.|e-?mail|op\. ?cit|in:|apud |ibid)/i.test(b.c) || /^\**[eo]\s[A-ZÀ-Þ]/.test(b.c)) continue;
+    var alvo = -1, nota = -1;
+    for (var j = i - 1; j >= 0 && j >= i - 7; j--) {
+      var a = P[j]; if (a.fig) continue; if (a.m) break;
+      if (_FIM_FRASE.test(a.c)) { if (a.nota || a.c.length < 60) continue; break; }
+      if (a.ref) break;
+      if (a.nota) { if (nota < 0) nota = j; continue; }
+      if (a.c.length >= 40 || /[A-Za-zÀ-ÿ]-\**$/.test(a.c) || j === i - 1 && a.c.length >= 25 && /[a-zà-ÿ,]\**$/.test(a.c)) { alvo = j; break; }
+    }
+    if (alvo < 0 && nota === i - 1) alvo = nota;
+    if (alvo < 0) continue;
+    // "o princípio de" + "fazendo o V da vitória" (legenda de foto) e "202-632-5200" + "coletados": não é a mesma frase
+    if (alvo < i - 1 || P[alvo].pi === b.pi) { if (/\b(?:de|do|da|dos|das|em|no|na|com|por|pela|pelo|para|o|a|os|as|um|uma)\**$/i.test(P[alvo].c) && /^[*“"(‘]*[a-zà-ÿ]{2,}ndo\s/.test(b.c)) continue; if (/\d\**$/.test(P[alvo].c)) continue; }
+    // metade de palavra seguida de palavra inteira ("entusi-" + "para"): falta um pedaço no meio, não junta
+    var hA = /([A-Za-zÀ-ÿ]+)-\**$/.exec(P[alvo].c), hB = /^[*“"(‘]*([a-zà-öø-ÿ]+)/.exec(b.c);
+    if (hA && hB && vocab && !vocab[(hA[1] + hB[1]).toLowerCase()] && !vocab[(hA[1] + '-' + hB[1]).toLowerCase()] && ((vocab[hB[1].toLowerCase()] || 0) >= 2 || hB[1].length >= 3 && /^(?:with|para|sendo|quote|hardly|critic|como|pela|pelo|from|that|this)$/i.test(hB[1]))) continue;
+    var A = P[alvo], mk = _mendHyphenMarks(A.c, b.c), junto = /[A-Za-zÀ-ÿ]-$/.test(mk[0]) ? fixHyphensStr(mk[0] + '\n' + mk[1], vocab) : mk[0] + (/[”’")]-$/.test(mk[0]) ? '' : ' ') + mk[1];
+    A.q = A.c.length >= b.c.length ? A.q : b.q; A.c = junto; A.t = (A.q ? '\xA7QUOTE\xA7' : '') + junto; P.splice(i, 1); i--; mudou = true;
+  }
+  if (!mudou) return pages;
+  return pages.map(function(p, pi) { return Object.assign({}, p, { text: P.filter(function(x) { return x.pi === pi; }).map(function(x) { return x.t; }).join('\n\n') }); });
 }
 
 // Tira o negrito/itálico que envolve a linha INTEIRA ("**1 INTRODUÇÃO**" → "1 INTRODUÇÃO").
@@ -11558,12 +11766,12 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
     // ─�� Paragrafo de texto comum ───────────────────────────────────────────────
     if (plain) { html += '<p>' + parseInlineMarkup(para) + '</p>\n'; return; }
     if (looksLikeStandaloneHeading(para, hasNext)) {
-      html += '<h2 class="section-head">' + _supHtml(esc(stripEmphasisWrap(para.replace(/\s+/g, ' ').trim())) ) + '</h2>\n';   // título em negrito vem como **...**
+      html += '<h2 class="section-head">' + _supHtml(esc(_noMarks(stripEmphasisWrap(para.replace(/\s+/g, ' ').trim()))) ) + '</h2>\n';   // título em negrito vem como **...**
       return;
     }
     var hb = splitHeadingAndBody(para);
     if (hb) {
-      html += '<h2 class="section-head">' + _supHtml(esc(stripEmphasisWrap(hb.heading)) ) + '</h2>\n';
+      html += '<h2 class="section-head">' + _supHtml(esc(_noMarks(stripEmphasisWrap(hb.heading))) ) + '</h2>\n';
       html += '<p>' + parseInlineMarkup(hb.body) + '</p>\n';
     } else {
       html += '<p>' + parseInlineMarkup(para) + '</p>\n';

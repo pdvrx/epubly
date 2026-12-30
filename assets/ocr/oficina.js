@@ -1,6 +1,6 @@
 /* Epubly · OCR no aparelho · Web Worker que faz as contas pesadas fora da tela.
    Uma folha passa por: preparar -> (reconhecedor) -> conferir -> (releitura) -> chamadas -> (algarismos) -> fechar -> (segundo leitor) -> segunda. */
-importScripts('preparo.js', 'leitura.js', 'segunda.js', 'dicionario.js', 'montagem.js');
+importScripts('preparo.js', 'leitura.js', 'segunda.js', 'dicionario.js', 'revisao.js', 'montagem.js');
 var P = self.EpublyPreparo, L = self.EpublyLeitura, D = self.EpublyDicionario, M = self.EpublyMontagem, S = self.EpublySegunda;
 var paginas = {}, dic = null, estado = null;
 function conhece(w) { return dic.conhece(w); }
