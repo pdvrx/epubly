@@ -35,6 +35,13 @@ function revisar(pgs, dic, u) {
   // a última linha do texto de uma página continua na primeira da seguinte
   LL.forEach(function (o, i) { if (o.de) { o.dl = o.de; return; } var z = o.l.p[o.l.p.length - 1]; for (var k = i + 1; k < LL.length && k < i + 60; k++) { var q = LL[k]; if (q.pg === o.pg) continue; if (q.an || !q.corpo || q.l.p.length < 2) continue; if (z && /[A-Za-zÀ-ÿ]-$/.test(z.t) ? /^[a-zà-ÿ]/.test(q.l.p[0].t) : true) { o.dl = q.l; if (!q.al) q.al = o.l; } break; } });
   LL.forEach(function (o) { o.al = o.an || o.al || null; });
+  // ANTES: a emenda "nacional- / desenvolvimentismo." deixava vazia a linha de baixo, e a regra seguinte que olhasse para ela parava a conversão
+  // inteira. AGORA: antes de cada regra as linhas vazias saem da lista, e as vizinhas passam a apontar para a próxima que tem texto
+  LL.forEach = function (fn) {
+    var n = LL.length, i; for (i = n - 1; i >= 0; i--) if (!LL[i].l.p.length) LL.splice(i, 1);
+    if (LL.length < n) for (i = 0; i < LL.length; i++) ['de', 'an', 'dl', 'al'].forEach(function (k) { var o = LL[i], q; for (var g = 0; g < 5 && o[k] && !o[k].p.length; g++) o[k] = (q = porLinha.get(o[k])) && q[k] || null; });
+    Array.prototype.forEach.call(LL, fn);
+  };
 
   function por(w, t, regra, duv) { if (w.t === t) return; if (w.antesRev == null) w.antesRev = w.t; w.t = t; feitas++; (conta[regra] = conta[regra] || []).push(w.antesRev + ' → ' + (t || '∅')); if (duv) w.sus = regra; else { w.dv = null; w.c = Math.max(w.c, 85); } w.ok = true; }
   // máquina de escrever: "especia - / lizados". ANTES o hífen solto ficava no texto; AGORA volta para a palavra
@@ -107,6 +114,10 @@ function revisar(pgs, dic, u) {
     var larg = LL.slice(Math.max(0, i - 12), i + 13).filter(function (q) { return q.pg === o.pg && Math.min(q.l.b.x1, l.b.x1) > Math.max(q.l.b.x0, l.b.x0); }).map(function (q) { return q.l.b.x1; }).sort(function (x, y) { return x - y; }); o.dirCol = larg[Math.floor(larg.length * 0.8)] || l.b.x1;
     if (novo || !a || !a.par) { o.par = { ls: [] }; par.push(o.par); } else o.par = a.par; o.par.ls.push(o);
   });
+  par.forEach = function (fn) {   // a mesma proteção: a sujeira tirada pode ter sido a linha inteira
+    for (var i = par.length - 1; i >= 0; i--) { var ls = par[i].ls; if (ls.some(function (o) { return !o.l.p.length; })) { par[i].ls = ls.filter(function (o) { return o.l.p.length; }); if (!par[i].ls.length) par.splice(i, 1); } }
+    Array.prototype.forEach.call(par, fn);
+  };
   par.forEach(function (g) { g.w = []; g.ls.forEach(function (o) { o.l.p.forEach(function (w, i) { g.w.push({ w: w, o: o, i: i, ini: !i, fim: i === o.l.p.length - 1 }); }); }); });
   function tirar(x, regra) { var P = x.o.l.p, k = P.indexOf(x.w), c = x.o.l.p; if (k < 0) return; c = c.slice(Math.max(0, k - 4), k).map(function (w) { return w.t; }).join(' ') + ' ⟦' + x.w.t + '⟧ ' + c.slice(k + 1, k + 4).map(function (w) { return w.t; }).join(' '); P.splice(k, 1); (conta[regra] = conta[regra] || []).push(c + ' → ∅'); feitas++; }
 

@@ -1121,10 +1121,11 @@ function itensDeLista(pgs) {
   });
 }
 // "pareceu-" no fim da linha e "-me" no começo da outra: o hífen repetido é regra de quebra, não faz parte da palavra
+// ANTES: quando "-me" era a linha inteira, ela ficava vazia e a volta seguinte parava a conversão. AGORA: linha vazia é pulada (!a)
 function juntarHifen(pgs, duv) {
   var pend = duv.map(function (d) { return d.w; });
   pgs.forEach(function (pg) { var L = linhasEmOrdem(pg); L.forEach(function (l, i) {
-    var q = L[i + 1], a = l.p[l.p.length - 1], z = q && q.p[0]; if (!z || a.nota || z.nota || pend.indexOf(a) >= 0 || pend.indexOf(z) >= 0) return;
+    var q = L[i + 1], a = l.p[l.p.length - 1], z = q && q.p[0]; if (!a || !z || a.nota || z.nota || pend.indexOf(a) >= 0 || pend.indexOf(z) >= 0) return;
     if (/[A-Za-zÀ-ÿ]-$/.test(a.t) && /^-[A-Za-zÀ-ÿ]/.test(z.t)) { a.t += z.t.slice(1); q.p.shift(); if (q.p[0]) q.p[0].b = { x0: z.b.x0, y0: q.p[0].b.y0, x1: q.p[0].b.x1, y1: q.p[0].b.y1 }; } });   // a linha continua começando na margem
     pg.l = pg.l.filter(function (l) { return l.p.length; }); });
 }
@@ -1265,7 +1266,9 @@ function montar(folhas, dic) {
     var fim = i === l.p.length - 1 && /[A-Za-zÀ-ÿ]-$/.test(w.t) && linhaDeBaixo(L, k), ini = !i && L.filter(function (o, j) { return j !== k && /[A-Za-zÀ-ÿ]-$/.test(o.p[o.p.length - 1].t) && Math.abs(o.b.y0 - l.b.y0) < l.hx * 5 && linhaDeBaixo(L, j) === l; })[0];
     preferirOutra(w, l.p[i - 1], l.p[i + 1], dic, livro, ini ? miolo(ini.p[ini.p.length - 1].t.slice(0, -1)) : '', fim ? miolo(fim.p[0].t) : ''); }); }); });
   // revisão final, com o livro inteiro à vista (revisao.js)
-  var rev = Revisao ? Revisao.revisar(pgs, dic, { linhas: linhasEmOrdem, vizinhas: vizinhas, lingua: lingua, distancia: distancia, tirarPrimeira: tirarPrimeira }) : { feitas: 0 }; fix += rev.feitas; pgs.forEach(caixas);
+  // ANTES: um erro aqui parava a conversão inteira, com todas as folhas já lidas. AGORA: o livro sai assim mesmo, só sem o resto da revisão
+  var rev = { feitas: 0 }; try { if (Revisao) rev = Revisao.revisar(pgs, dic, { linhas: linhasEmOrdem, vizinhas: vizinhas, lingua: lingua, distancia: distancia, tirarPrimeira: tirarPrimeira }); } catch (e) { console.error('revisão final interrompida', e); }
+  fix += rev.feitas; pgs.forEach(caixas);
   pgs.forEach(function (p) { p.l = p.l.filter(function (l) { l.p = l.p.filter(function (w) { return w.nota || w.t; }); return l.p.length; }); });
   pgs.forEach(function (p) { var ordem = linhasEmOrdem(p); p.l.forEach(function (l) { l.p.forEach(function (w, i) {
     if (w.dv && w.dv.replace(/[^A-Za-zÀ-ÿ\d]/g, '') === w.t.replace(/[^A-Za-zÀ-ÿ\d]/g, '')) w.dv = null;   // o dicionário já resolveu
