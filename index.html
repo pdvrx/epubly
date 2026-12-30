@@ -195,13 +195,9 @@ button { cursor: pointer; }
 /* Com o PDF no aparelho, os textos ao lado saem e o aparelho cresce para as configurações
    ficarem confortáveis de ler (o guia de passos volta quando a pessoa troca de arquivo). */
 main.has-file .tool .lede { display: none; }
-/* 28/12/2026: o guia de passos sumia justamente quando orientaria. Onde sobra largura, ele fica à esquerda
-   e o aparelho continua no centro; nas outras telas, a barra do aparelho diz o passo ("Passo 2 de 4"). */
-@media (min-width: 1201px) {
-  main.has-file .tool .lede { display: block; }
-  main.has-file .lede h1, main.has-file .lede > p { display: none; }
-  main.has-file .guide { margin-top: 0; }
-}
+/* ANTES (28/12/2026): em tela larga o guia de passos continuava à esquerda do aparelho.
+   AGORA (30/12/2026, pedido do Pedro): com o PDF dentro, só o aparelho fica na página, em qualquer
+   largura; o passo atual aparece na barra do próprio aparelho ("Passo 2 de 4"). */
 /* nomes para a View Transition da entrada do PDF (ver o carregamento do arquivo no script) */
 .tool .device { view-transition-name: device; }
 .lede h1 { view-transition-name: lede-h1; }
@@ -211,9 +207,6 @@ main.has-file .tool .lede { display: none; }
 ::view-transition-old(lede-h1), ::view-transition-old(lede-p), ::view-transition-old(lede-guide) { animation: ledeOut .3s ease-in both; }
 @keyframes ledeOut { to { opacity: 0; transform: translateX(-24px); } }
 main.has-file .tool .wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-@media (min-width: 1201px) {
-  main.has-file .tool .wrap { grid-template-columns: minmax(240px, 1fr) auto minmax(0, 1fr); gap: 40px; justify-items: stretch; }
-}
 main.has-file .device { margin-top: 0; }
 /* ANTES: a altura da tela e a largura do aparelho eram independentes, e com PDF o aparelho
    ficava largo e achatado. AGORA a largura sai da altura da tela (3:4, como um Kindle): o
