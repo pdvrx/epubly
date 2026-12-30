@@ -178,8 +178,11 @@ button { cursor: pointer; }
 /* ANTES: a mesa terminava logo abaixo do aparelho e o Manual aparecia na primeira tela. AGORA
    (pedido do Pedro): no desktop a mesa ocupa a tela toda e o rodapé fica preso embaixo dela;
    ao rolar, o rodapé volta para o fim da página (classe foot-docked, ligada pelo script do aparelho). */
+/* 30/12/2026: a faixa de idioma no topo ("Switch to English") não entrava na conta, e em tela baixa o
+   rodapé preso encostava no aparelho e no guia. --faixa desconta essa altura do aparelho e da mesa. */
+body:has(#langOferta:not([hidden])) { --faixa: 56px; }
 @media (min-width: 1001px) and (min-height: 700px) {
-  .tool { min-height: calc(100svh - 60px); padding: 20px 0 88px; display: flex; align-items: center; }
+  .tool { min-height: calc(100svh - 60px - var(--faixa, 0px)); padding: 20px 0 88px; display: flex; align-items: center; }
   .tool .wrap { width: 100%; }
   main.has-file .tool { padding-bottom: 32px; }
   body.foot-docked:not(:has(main.has-file)) .foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 20px 0; background: transparent; }
@@ -213,9 +216,9 @@ main.has-file .device { margin-top: 0; }
    aparelho cresce inteiro, sem esticar. */
 @media (min-width: 641px) {
   /* 252 = barra 60 + folga 20 + bordas do aparelho 84 + rodapé preso 88 */
-  .tool .device { --sh: clamp(480px, calc(100svh - 252px), 640px); width: min(100%, calc(var(--sh) * .75 + 48px)); }
+  .tool .device { --sh: clamp(440px, calc(100svh - 252px - var(--faixa, 0px)), 640px); width: min(100%, calc(var(--sh) * .75 + 48px)); }
   /* com PDF, o rodapé deixa de ficar preso (vai para o fim) e a tela ganha essa altura */
-  main.has-file .tool .device { --sh: clamp(520px, calc(100svh - 196px), 880px); }
+  main.has-file .tool .device { --sh: clamp(520px, calc(100svh - 196px - var(--faixa, 0px)), 880px); }
   .device .screen { height: var(--sh); min-height: 0; }
 }
 .lede h1 { font: 600 clamp(2rem, 1.2rem + 2.2vw, 3.25rem)/1.06 var(--f-read); letter-spacing: -.02em; max-width: 15ch; text-wrap: balance; }
@@ -234,6 +237,13 @@ main.has-file .device { margin-top: 0; }
 }
 .guide b { display: block; color: var(--desk-ink); font-weight: 700; font-size: 1rem; }
 .guide span { display: block; font-size: .875rem; margin-top: 2px; }
+/* 30/12/2026: em tela baixa os passos ficam mais juntos, para o guia caber inteiro acima do rodapé */
+@media (min-width: 1001px) and (max-height: 820px) {
+  .guide { margin-top: 24px; }
+  .guide li { padding: 9px 0 9px 52px; }
+  .guide li::before { top: 8px; }
+  .guide li:not(:last-child)::after { top: 45px; bottom: -3px; }
+}
 main:not(.has-file) .guide [data-step="1"],
 main.has-file:not(:has(#progressSection.show)) .guide [data-step="2"],
 main:has(#progressSection.show):not(:has(#resultSection[style*="flex"])) .guide [data-step="3"],
@@ -13386,8 +13396,12 @@ var mo=new MutationObserver(function(){var v=view();if(v!==last){
   // ao entrar um PDF (solto em qualquer lugar da página), volta para o aparelho
   if(last==='home'&&v==='book'&&window.scrollY>0)window.scrollTo({top:0,behavior:'smooth'});
   last=v;if(body)body.scrollTop=0;flash()}});
-function dock(){document.body.classList.toggle('foot-docked',window.scrollY<24)}
-dock();window.addEventListener('scroll',dock,{passive:true});
+// ANTES: no topo da página o rodapé ficava sempre preso no pé da tela, mesmo sem espaço, por cima do aparelho.
+// AGORA (30/12/2026): só fica preso quando sobra folga embaixo do aparelho e do guia; senão vai para o fim da página.
+function cabe(){var w=document.querySelector('.foot .wrap'),b=0;if(!w)return true;['.tool .device','.tool .guide'].forEach(function(q){var e=document.querySelector(q);if(e)b=Math.max(b,e.getBoundingClientRect().bottom+window.scrollY)});return window.innerHeight-20-w.offsetHeight-b>=10}
+function dock(){document.body.classList.toggle('foot-docked',window.scrollY<24&&cabe())}
+dock();window.addEventListener('scroll',dock,{passive:true});window.addEventListener('resize',dock);
+if(window.ResizeObserver){var ro=new ResizeObserver(dock);['.tool','.foot','#langOferta'].forEach(function(q){var e=document.querySelector(q);if(e)ro.observe(e)})}
 [main,prog,res].forEach(function(el){if(el)mo.observe(el,{attributes:true,attributeFilter:['class','style']})});
 }catch(e){}})();
 </script>
