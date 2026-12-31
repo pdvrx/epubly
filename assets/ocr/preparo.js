@@ -36,8 +36,39 @@ function limparFundo(g, W, H) {
       out[i] = r <= 0 ? 0 : r >= 1 ? 255 : (r * 255) | 0;
     }
   }
+  reforcarTinta(out, W, H);
   out.papel = { t: p, w: w, h: h, B: B };   // o tom do papel, bloco a bloco: diz se a "palavra" lida está no papel ou na borda escura da foto
   return out;
+}
+// ANTES: a conta da tinta era uma só para a folha: preto perto de 18% do papel. Nota de rodapé impressa em tinta clara (60% do papel) ficava quase branca, um terço das letras sumia como sujeira
+// e a nota saía ilegível ou virava figura ("O cogumelo no fim do mundo"). AGORA: onde só há tinta clara em volta, ela é escurecida até o preto; texto já escuro e sombra do verso
+// da folha ficam como estão, e também a sombra da dobra do livro, que pinta o bloco quase todo (letra cobre menos de um quarto dele)
+function reforcarTinta(g, W, H) {
+  var B = 16, N = 32, w = Math.ceil(W / B), h = Math.ceil(H / B), q = new Float32Array(w * h * N), k, x, y, i;
+  for (y = 0, i = 0; y < H; y++) { var l = (y / B | 0) * w; for (x = 0; x < W; x++, i++) if (g[i] < 232) q[(l + (x / B | 0)) * N + (g[i] >> 3)]++; }
+  function soma(a, passo, lim, n, r) {   // soma corrida dos vizinhos, por faixa de tom
+    var o = new Float32Array(a.length);
+    for (var u = 0; u < n; u++) for (var k = 0; k < N; k++) { var b = lim(u), s = 0, j; for (j = 0; j < Math.min(r, b.n); j++) s += a[(b.i + j * passo) * N + k];
+      for (j = 0; j < b.n; j++) { if (j + r < b.n) s += a[(b.i + (j + r) * passo) * N + k]; if (j - r - 1 >= 0) s -= a[(b.i + (j - r - 1) * passo) * N + k]; o[(b.i + j * passo) * N + k] = s; } }
+    return o;
+  }
+  q = soma(q, 1, function (u) { return { i: u * w, n: w }; }, h, 5); q = soma(q, w, function (u) { return { i: u, n: h }; }, w, 1);
+  var m = new Float32Array(w * h), cheio = new Uint8Array(w * h), area = 11 * 3 * B * B, algum = false, d, t;
+  for (i = 0; i < w * h; i++) { t = 0; for (k = 0; k < N; k++) t += q[i * N + k]; if (t > area * 0.28) for (x = i % w, d = Math.max(0, x - 6); d <= Math.min(w - 1, x + 6); d++) cheio[i - x + d] = 1; }
+  for (i = 0; i < w * h; i++) {
+    t = 0; for (k = 0; k < N; k++) t += q[i * N + k];
+    m[i] = 1; if (t < area * 0.02 || cheio[i] || i < w * h * 0.04 || i > w * h * 0.96 || i % w < w * 0.03 || i % w > w * 0.97) continue;
+    var c = t * 0.08; for (k = 0; k < N && (c -= q[i * N + k]) > 0; k++);
+    var tom = k * 8 + 4; if (tom < 120 || tom > 180) continue;   // já é escura, ou é clara demais: sombra do verso
+    m[i] = Math.min(3, 235 / (255 - tom)); algum = true;
+  }
+  if (!algum) return;
+  // só vale faixa deitada, de várias palavras seguidas em tinta clara: a dobra e a beirada são faixas em pé, e escurecê-las mudava o lugar do corte entre as duas páginas
+  var m0 = m.slice(); algum = false; for (i = 0; i < w * h; i++) if (m0[i] > 1) { var li = i - i % w, lg = 0; for (d = Math.max(li, i - 16); d <= Math.min(li + w - 1, i + 16); d++) if (m0[d] > 1) lg++; if (lg < 17) m[i] = 1; else algum = true; }
+  if (!algum) return;
+  var m1 = m.slice(); for (i = 0; i < w * h; i++) if (m0[i] > 1 && m1[i] === 1) for (d = -5; d < 6; d++) if (m1[i + d * w] > 1) { m[i] = m0[i]; break; }   // a última linha da nota, curta, encostada na faixa
+  m = media(media(m, w, h, 1, true), w, h, 1, false);
+  for (y = 0, i = 0; y < H; y++) { l = (y / B | 0) * w; for (x = 0; x < W; x++, i++) if (g[i] < 255) { var f = m[l + (x / B | 0)]; if (f > 1) { var v = 255 - (255 - g[i]) * f; g[i] = v < 0 ? 0 : v; } } }
 }
 function filtro(a, w, h, r, horiz, f, ini) {
   var o = new Float32Array(a.length);

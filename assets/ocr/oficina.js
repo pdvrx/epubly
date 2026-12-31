@@ -43,6 +43,7 @@ var OPS = {
     if (trs.length) {
       var recs = trs.map(function (t) { return S.recortar(q.g, q.w, q.h, r.l[t.li], t); }); q.altas = S.altas(q.g, q.w, q.h, r.l, trs);   // e cada chamada de nota sozinha, ampliada
       q.r = r; q.trs = trs; return { recortes: recs.concat(q.altas.map(function (a) { return S.recortarNota(q.g, q.w, q.h, a); }), [].concat.apply([], q.per.map(function (l) { return l.ts.map(function (t) { return S.recortar(q.g, q.w, q.h, l, t); }); }))) }; }
+    try { S.seculos(r.l, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] século pulado:', x); }
     delete paginas[m.id]; return r;
   },
   segunda: function (m) {
@@ -53,7 +54,7 @@ var OPS = {
       t.alvo.forEach(function (i) { var w = l.p[i]; if (w.dv) s.dis++; });
     });
     if (m.lidos && q.per.length) { var ip = q.trs.length + q.altas.length, n0 = r.l.length; q.per.forEach(function (l) { var k = l.ts.length; try { if (S.lerPerdida(l, m.lidos.slice(ip, ip + k), r.l, dic)) r.l.push(l); } catch (x) { console.warn('[Epubly] linha pulada:', x); } ip += k; }); if (r.l.length > n0) r.l.sort(function (a, b) { return a.b.y1 - b.b.y1; }); }
-    r.l.forEach(S.porNotas); r.l = r.l.filter(function (l) { return l.p.length; });
+    r.l.forEach(S.porNotas); r.l = r.l.filter(function (l) { return l.p.length; }); try { S.seculos(r.l, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] século pulado:', x); }
     // ANTES: só a palavra pedida ao segundo leitor ganhava a posição na folha. AGORA: toda palavra que saiu da votação com dúvida; sem posição ela não tem recorte e não entra na conferência
     r.l.forEach(function (l) { l.p.forEach(function (w) { if (w.nota || w.f || !w.b || !(w.dv || w.c < 92 || dic && self.EpublyRevisao.curta(w.t, dic))) return; var a = q.paraFolha(w.b.x0, w.b.y0), z = q.paraFolha(w.b.x1, w.b.y1); w.f = [Math.round(a[0]), Math.round(a[1]), Math.round(z[0]), Math.round(z[1])]; }); });
     r.s2 = s; return r;

@@ -319,6 +319,23 @@ function romano(T, P) {
   var RE = /^([(“"]*)([1IlL!|\]\[H]+)((?:\.\d{1,2})?)([.,;:)”"]*)$/, a = RE.exec(T.replace(/ /g, '')), b = RE.exec(P.replace(/ /g, '')); if (!a || !b || b[2].indexOf('I') < 0 && !/^[1Il]*[\]\[|!]+$/.test(a[2])) return null;
   function n(s) { return s.replace(/H/g, '11').length; } var k = Math.max(n(a[2]), n(b[2])); return k > 3 ? null : a[1] + 'III'.slice(0, k) + (b[3] || a[3]) + a[4];
 }
+// ANTES: "século XVIII" em versalete saía "século xvi": os traços do fim se encostam pelas serifas e os leitores contam de menos (o erro não dá para notar lendo). AGORA: depois de "século",
+// os traços de pé são contados na imagem, no meio da altura da letra, e o número sai em maiúsculas; "século 11" em algarismos fica
+var ROMANOS = 'I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ');
+function seculos(ls, g, W, H) {
+  var n = 0; ls.forEach(function (l, il) { l.p.forEach(function (w, i) {
+    var a = /^([(“"]*)([xviXVI1lÍíìÌ|!]{1,6})([.,;:!?)”"’\]]*)$/.exec(w.t); if (!a || w.nota || /^\d+$/.test(a[2])) return; var q = l.p[i - 1] || (ls[il - 1] && !i ? ls[il - 1].p[ls[il - 1].p.length - 1] : null), z = q && /^(?:e|a|y|ou|and|ao?|até|o|al)$/.test(q.t) ? l.p[i - 2] : null;
+    if (!q || !(/^[(“"]*(?:s[ée]c(?:ulos?|s?\.)|siglos?)$/i.test(q.t) || z && z.sec || q.sec && /,$/.test(q.t))) return;
+    var t = a[2].toUpperCase().replace(/[1LÍÌ|!]/g, 'I'), pe = w.b.y1, h = 0, x0 = Math.max(0, Math.round(w.b.x0) - 1), x1 = Math.min(W, Math.round(w.b.x1) + 1), y, x, L = [], r = [];
+    for (y = Math.max(0, Math.round(w.b.y0) - 1); y < Math.min(H, w.b.y1 + 1); y++) { var c = 0; for (x = x0; x < x1; x++) if (g[y * W + x] < 128) c++; L.push(c); }
+    var mx = Math.max.apply(null, L), de = 0, ate = L.length - 1; while (de < ate && L[de] < mx * 0.3) de++; while (ate > de && L[ate] < mx * 0.3) ate--; h = ate - de + 1; de += Math.max(0, Math.round(w.b.y0) - 1); if (h < 8) return;
+    // traço de pé: a mesma mancha estreita, na mesma coluna, do terço de cima ao de baixo da letra
+    var faixas = [0.3, 0.4, 0.5, 0.6, 0.7].map(function (f) { y = Math.round(de + h * f); var o = [], ini = -1; for (x = x0; x <= x1; x++) { var tinta = x < x1 && g[y * W + x] < 128; if (tinta && ini < 0) ini = x; if (!tinta && ini >= 0) { o.push([(ini + x - 1) / 2, x - ini]); ini = -1; } } return o; });
+    faixas[2].forEach(function (m) { if (m[1] > h * 0.4) { r.push(0); return; } var px = faixas.map(function (o) { var b = null; o.forEach(function (k) { if (Math.abs(k[0] - m[0]) < h * 0.13 && (!b || Math.abs(k[0] - m[0]) < Math.abs(b[0] - m[0]))) b = k; }); return b; }); r.push(px.every(Boolean) && Math.abs(px[4][0] - px[0][0]) < h * 0.1 ? 1 : 0); });
+    var fim = 0; while (fim < r.length && r[r.length - 1 - fim]) fim++; var base = t.replace(/I+$/, ''), k = t.length - base.length; if (base && /[XV]$/.test(base) && fim > k && fim < 4 && ROMANOS.indexOf(base + 'III'.slice(0, fim)) >= 0) t = base + 'III'.slice(0, fim);
+    if (ROMANOS.indexOf(t) < 0) return; w.sec = 1; if (a[1] + t + a[3] !== w.t) { w.t = a[1] + t + a[3]; n++; } w.c = Math.max(w.c, 92); delete w.dv; }); });
+  ls.forEach(function (l) { l.p.forEach(function (w) { delete w.sec; }); }); return n;
+}
 function diferenca(a, b) { var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length] / Math.max(a.length, b.length, 1); }
 function sem(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
@@ -622,6 +639,6 @@ function porNotas(l) {
   });
   l.p = o;
 }
-var api = { perdidas: perdidas, lerPerdida: lerPerdida, ALT: ALT, semFantasmas: semFantasmas, soNoPapel: soNoPapel, escolher: escolher, recortar: recortar, altas: altas, chamadas: chamadas, recortarNota: recortarNota, decifrar: decifrar, alinhar: alinhar, chance: chance, sinais: sinais, noAlto: noAlto, voto: voto, miolo: miolo, comum: comum, sem: sem, motivo: motivo, fundir: fundir, aplicar: aplicar, porNotas: porNotas };
+var api = { perdidas: perdidas, lerPerdida: lerPerdida, ALT: ALT, semFantasmas: semFantasmas, soNoPapel: soNoPapel, escolher: escolher, recortar: recortar, altas: altas, chamadas: chamadas, recortarNota: recortarNota, decifrar: decifrar, alinhar: alinhar, chance: chance, sinais: sinais, noAlto: noAlto, voto: voto, miolo: miolo, comum: comum, sem: sem, motivo: motivo, fundir: fundir, aplicar: aplicar, porNotas: porNotas, seculos: seculos };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublySegunda = api;
 })(typeof self !== 'undefined' ? self : this);

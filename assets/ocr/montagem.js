@@ -1243,6 +1243,7 @@ function tirarBordas(pgs, M, dic) {
   var ord = function (v) { return v.sort(function (a, b) { return a - b; }); }; ini = ini.length > 3 ? ord(ini)[ini.length >> 2] : 2; fim = fim.length > 3 ? ord(fim)[Math.floor(fim.length * 0.75)] : -1;
   // ANTES: cabeçalho só contava como repetido se lido igualzinho; "Peoples’ History" / "Peoples History" ficavam no texto.
   // AGORA: valem as páginas vizinhas com texto quase igual, ou parecido e no mesmo lugar da folha
+  var grandes = {}; pgs.forEach(function (pg) { pg.l.forEach(function (l) { if (l.fs < M.corpo * 1.25 || l.p.length > 14) return; var t = l.p.map(function (w) { return w.nota ? '' : w.t; }).join(' ').toUpperCase().normalize('NFD').replace(/[^A-Z]/g, ''); if (t.length > 3) grandes[t] = 1; }); });
   lista.forEach(function (o, i) {
     var n = (vistos[o.k] || []).filter(function (q) { return !outrosNumeros(q.nm, o.nm); }).length; if (n < 4 && o.k.length >= 9 && !/^\W*(?:cap[íi]t|parte|livro|anexo|ap[êe]nd|quadro|tabela|gr[áa]f|fig|mapa)/i.test(o.t)) {   // "TABELA XXIV" não é repetição de "TABELA XXIII"
       var v = 1; for (var j = Math.max(0, i - 24); j < Math.min(lista.length, i + 25); j++) { var q = lista[j]; if (q === o || q.pe !== o.pe || q.k.length < 9) continue;
@@ -1256,6 +1257,10 @@ function tirarBordas(pgs, M, dic) {
     // e com o mesmo começo dele, é rodapé; o risco solto entre ele e o texto sai junto
     if (n < 4 && o.pe && o.k.length > 9) { var ro = lista.filter(function (q) { return q !== o && q.pe && (vistos[q.k] || []).length >= 4 && q.k.length >= 9 && Math.abs(q.y - o.y) < 0.02 && o.k.slice(0, Math.max(9, Math.ceil(q.k.length * 0.6))) === q.k.slice(0, Math.max(9, Math.ceil(q.k.length * 0.6))); })[0];
       if (ro) { n = 5; o.fixo = o.longe = true; if (o.viz.n < 12 && !/[a-zà-ÿ]{4}/i.test(o.viz.p.map(function (w) { return w.t; }).join(' '))) o.ls = o.ls.concat([o.viz]); } }
+    // ANTES: o nome curto do capítulo no rodapé ("ACASO", "RUÍNA") não contava como repetido, por ter menos de 8 letras, e virava título no sumário em toda página.
+    // AGORA: vale quando sai igualzinho, na mesma altura da folha, em 3 páginas ou mais (2, se o número da página está ao lado), longe do texto; ou quando é o título impresso em letra grande noutra folha
+    if (n < 4 && o.longe && o.k.length >= 5 && o.k.length < 9 && !/[.,;:]/.test(o.t) && !/^\W*(?:cap|parte?\b|livro|book|anexo|quadro|tabela|table|fig|mapa|se[cç]|t[ií]tulo|total|notas?\b|notes?\b|fontes?\b)/i.test(o.t) && lista.filter(function (q) { return q.k === o.k && q.longe && Math.abs(q.y - o.y) < 0.008; }).length >= (/^\d{1,4}\s|\s\d{1,4}$/.test(o.t) ? 2 : 3)) { n = 5; o.fixo = true; }
+    if (n < 4 && o.pe && o.longe && o.k.length >= 5 && grandes[o.k.slice(o.k.indexOf('1') + 1)] && o.l.fs < M.corpo * 1.1) { n = 5; o.fixo = true; }
     o.vez = n; });
   lista.forEach(function (o) {
     var l = o.l, repete = o.fixo || o.vez >= 2 && o.k.length >= 9 && l.fs <= M.corpo * (o.vez >= 4 ? 1.2 : o.vez >= pgs.length * 0.35 && o.longe && o.y < 0.08 ? 1.25 : 1.08);   // artigo de poucas folhas: o cabeçalho aparece duas ou três vezes
@@ -1264,6 +1269,10 @@ function tirarBordas(pgs, M, dic) {
     if (!o.longe && !o.pe && repete && o.vez >= 3 && l.fs < M.corpo * 0.8 && o.viz.fs < M.corpo * 0.8 && o.viz.n < 60) {
       var yv = (o.viz.base[0] + o.viz.base[1]) / 2, abaixo = o.pg.l.filter(function (q) { return (q.base[0] + q.base[1]) / 2 > yv + 4; }).map(function (q) { return (q.base[0] + q.base[1]) / 2; });
       if (abaixo.length && Math.min.apply(null, abaixo) - yv > o.pg.hx * o.pg.esc * 3.5) { o.ls = o.ls.concat([o.viz]); o.longe = true; } }
+    // ANTES: "Capítulo 9", "Capítulo 10"… no alto da folha de abertura contavam como o mesmo cabeçalho repetido, e o rótulo sumia do livro. AGORA: com o título em letra maior logo embaixo, fica
+    if (!o.pe && o.viz.fs > M.corpo * 1.2 && o.viz.fs > l.fs * 1.1 && /^\W*(?:cap[íi]tulo|chapter|parte|part|livro|book)\b\W*(?:\d{1,3}|[IVXLC]{1,7})?\W*$/i.test(o.t)) return;
+    // ANTES: nota de uma linha com as mesmas palavras em duas páginas ("5. Idem, ibidem, p. 12" e "8. Idem, ibidem, p. 15") era tomada por rodapé repetido e sumia. AGORA: fica
+    if (o.pe && o.vez < 4 && !o.fixo) { var nn = /^(\d{1,3})[.)]\s/.exec(o.t); if (/\b(?:ibid(?:em)?|idem|op\.? ?cit|apud)\b/i.test(o.t) || nn && !lista.some(function (q) { return q !== o && q.pg !== o.pg && q.k === o.k && q.t.indexOf(nn[0]) === 0; })) return; }
     if (o.pe && o.vez < 4 && !o.fixo && (PE_DE_VERDADE.test(o.t) || o.ls.some(function (q) { return q.p[0] && (q.p[0].nota && /^[*†‡]/.test(q.p[0].antes || '') || /^[*†‡]/.test(q.p[0].t)); }))) return;
     if (!o.fixo && o.vez < 4 && (o.pe ? o.y < fim + 0.004 && !/^\d{1,4}\s|\s\d{1,4}$/.test(o.t) || linhasEmOrdem(o.pg).length < 13 : o.y > ini + 0.02)) return;
     if (o.longe && repete || sozinho) { var dono = null, num = null; o.ls.forEach(function (q) { q.p.forEach(function (w, i) { if (!num && !w.nota && /^\d{1,4}$/.test(w.t) && (i === 0 || i === q.p.length - 1)) { num = w; dono = q; } }); });

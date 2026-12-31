@@ -6,7 +6,7 @@
 var BASE = (function () { var s = document.currentScript && document.currentScript.src || location.href; return s.replace(/assets\/ocr\/[^\/]*$/, ''); })();
 var LINGUA = { pt: 'por', en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', la: 'lat' };
 var DICIONARIO = { por: 'pt', eng: 'en', spa: 'es', fra: 'fr' };   // vendor/ocr/idiomas/dic-*.txt: só baixa o da língua do livro
-var VERSAO = 'local12';   // suba quando a leitura guardada mudar de formato ou de resultado
+var VERSAO = 'local13';   // suba quando a leitura guardada mudar de formato ou de resultado
 
 function suporta() {
   try { return typeof WebAssembly === 'object' && typeof Worker === 'function' && typeof MessageChannel === 'function' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { return false; }

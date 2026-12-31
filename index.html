@@ -11174,6 +11174,27 @@ function subsecoesDentroDoCapitulo(map, valid) {
 // ANTES (leitura no aparelho): rubrica, furo e canto de folha lidos como letra viravam um parágrafo de uma ou duas letras ("L.", "NX", "— ”") entre dois parágrafos inteiros. AGORA: sai, se o de cima
 // terminou e o de baixo começa outra frase. Ficam: algarismo romano, item "a)", iniciais "J. P.", "(...)", asteriscos, palavra de título ("DO" entre duas linhas de título), resposta de quadro ("No" depois de "?")
 // e a letra de índice remissivo (A, B, C…)
+// Folha lida no aparelho: "Capítulo 3" numa linha e o título noutra.
+// ANTES: viravam duas entradas no sumário ("Capítulo 3" e, embaixo, "Alguns problemas com escala"), e o número mal lido deixava só "Capítulo". AGORA: uma entrada só
+// ("Capítulo 3. Alguns problemas com escala"), e o número que falta é completado quando os vizinhos não deixam dúvida (8, ?, 10)
+function juntarRotulos(chapters) {
+  var RO = /^(cap[íi]tulo|chapter|parte|part|livro|book)(?:\s+(\d{1,3}|[IVXLC]{1,7}))?\s*[.:—–-]?$/i, HS = /<h2 class="section-head">([\s\S]*?)<\/h2>/g;
+  var ROM = 'I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI XXII XXIII XXIV XXV'.split(' '), tipos = {};
+  function puro(h) { return String(h || '').replace(/<a [^>]*class="noteref"[^>]*>[\s\S]*?<\/a>|<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+  function anota(t, por) { var m = RO.exec(puro(t)); if (!m) return; var k = m[1].toLowerCase().replace('í', 'i'), r = m[2] && !/\d/.test(m[2]) ? ROM.indexOf(m[2].toUpperCase()) + 1 : 0; (tipos[k] = tipos[k] || []).push({ nome: m[1], v: m[2] ? r || +m[2] || 0 : 0, rom: !!r, por: por }); }
+  chapters.forEach(function(c) { if (c.kind === 'front' || c.kind === 'back') return;
+    anota(c.title, function(n) { c.title = n; }); var m; HS.lastIndex = 0; while ((m = HS.exec(c.html))) (function(velho, vez) { anota(m[1], function(n) { var k = 0; c.html = c.html.replace(HS, function(x, y) { return y === velho && k++ === vez ? '<h2 class="section-head">' + n + '</h2>' : x; }); }); })(m[1], 0); });
+  Object.keys(tipos).forEach(function(k) { var L = tipos[k], rom = L.some(function(o) { return o.rom; }) || !L.some(function(o) { return o.v; }) && /^part/.test(k), i = 0;
+    while (i < L.length) { if (L[i].v) { i++; continue; } var j = i; while (j < L.length && !L[j].v) j++; var a = i ? L[i - 1].v : 0, b = j < L.length ? L[j].v : 0;
+      if (b ? b - a - 1 === j - i : a > 0 && j - i === 1) for (var q = i; q < j; q++) { var v = a + 1 + q - i; if (v < 26 || !rom) L[q].por(L[q].nome + ' ' + (rom ? ROM[v - 1] : v)); } i = j; } });
+  var PB = '((?:\\s*<span epub:type="pagebreak"[^>]*><\\/span>)*)\\s*', ini = new RegExp('^' + PB + '<(h2|p)(?: class="section-head")?>([\\s\\S]*?)<\\/\\2>\\s*'), par = new RegExp('<h2 class="section-head">([^<]*)<\\/h2>' + PB + '<(h2|p)(?: class="section-head")?>([\\s\\S]*?)<\\/\\3>(?=\\s*(<[a-z0-9]+)?)', 'g');
+  // o título pode ter saído como parágrafo ("Ciência como tradução"): curto, com maiúscula e sem ponto no fim
+  function titulo(tag, h) { var t = puro(h); return t.length > 1 && !RO.test(t) && (tag === 'h2' || t.length < 80 && /^[“"«(]?[A-ZÀ-Þ]/.test(t) && !/[.,;:]$/.test(t)); }
+  function junta(r, t) { return r.replace(/[\s.:—–-]+$/, '') + '. ' + t; }
+  chapters.forEach(function(c) { if (c.kind === 'front' || c.kind === 'back') return;
+    if (RO.test(puro(c.title))) { var m = ini.exec(c.html); if (m && titulo(m[2], m[3])) { var ro = puro(c.title); c.title = junta(ro, puro(m[3])); c.titHtml = ro.replace(/[\s.:—–-]+$/, '') + '<br/>' + m[3]; c.html = m[1] + '\n' + c.html.slice(m[0].length); } }
+    c.html = c.html.replace(par, function(x, r, pb, tag, h) { return RO.test(puro(r)) && titulo(tag, h) ? '<h2 class="section-head">' + junta(puro(r), h) + '</h2>' + pb : x; }); });
+}
 function tirarSobrasDeLetra(chapters, puro) {
   var RE = /<(p|h[1-6]|blockquote|li|figure|div|table)( [^>]*)?>([\s\S]*?)<\/\1>\n?/g, letras = {}, sobra = function(t) { return /^[^\wÀ-ÿ()\[\]*•…]*[A-Za-zÀ-ÿ]{1,2}[^\wÀ-ÿ()\[\]*•…]*$/.test(t) && !/^(?:[IVX]{1,2}|[A-Z]\.\s?[A-Z])[.]?$/.test(t) || /^[—–_“”"'’‘|~^=:;,\s]+$/.test(t); };
   var L = chapters.map(function(c) { var v = [], m; RE.lastIndex = 0; while ((m = RE.exec(c.html))) v.push({ i: m.index, n: m[0].length, tag: m[1], at: m[2] || '', t: puro(m[3]).replace(/\s+/g, ' ').trim(), inte: m[0] }); v.forEach(function(b) { if (/^[A-Z]\.?$/.test(b.t)) letras[b.t[0]] = 1; }); return v; });
@@ -12252,7 +12273,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     }
   });
 
-  if (_folhaLida) tirarSobrasDeLetra(chapters, _plainHtml);
+  if (_folhaLida) { juntarRotulos(chapters); tirarSobrasDeLetra(chapters, _plainHtml); }
 
   // ── Opção B: índice hierárquico — coletar seções (§SECTION§ → <h2 section-head>)
   //    como subníveis com link, sem quebrar em novos capítulos. ──
@@ -12704,11 +12725,16 @@ function _frontText(pages) {
 function _normPublisher(s) {
   return String(s || '').replace(/^Ed\.?\s+(?=\S)/, 'Editora ').replace(/\s+/g, ' ').replace(/[\s.,;:]+$/, '').trim();
 }
+// ANTES: a obra citada numa nota do prefácio ("Durham: Duke University Press, 2002") virava a editora e o ano do livro, e a ficha no fim do volume não era olhada.
+// AGORA: nota de rodapé não conta, e sem imprenta no começo vale a folha do fim que tem a ficha catalográfica
+function _semNotas(ps) { return ps.map(function(p) { return { text: String(p && p.text || '').split('\n').filter(function(l) { return !/^\s*\xA7FOOTNOTE\xA7/.test(l); }).join('\n') }; }); }
 function extractBookMeta(pages) {
-  var txt = _frontText(pages), meta = {};
+  pages = pages || [];
+  var txt = _frontText(_semNotas(pages)), meta = {}, fim = pages.length > 40 ? _semNotas(pages.slice(-6).filter(function(p) { return /cataloga[çc][ãa]o|\bCIP\b|\bCD[DU]\b/i.test(p && p.text || '') && /ISBN|\bCD[DU]\b|bibliotec[áa]ri/i.test(p.text); })) : [];
   // imprenta: "— Rio de Janeiro : Ed. 34, 1994". Prefere a da ficha (precedida de travessão/ponto)
   // e editora com cara de editora; "Título original: …, 1991" perde.
   var re = new RegExp('(^|[.\\-–—]\\s*)([A-ZÀ-Þ][A-Za-zÀ-ÿ\' ]{2,30}?)\\s*:\\s*([^,:;/]{2,45}?),\\s*(?:c\\s*)?(' + _YEAR + ')\\b', 'g'), m, best = null;
+  if (fim.length && !re.test(txt)) txt += ' ' + _frontText(fim); re.lastIndex = 0;
   while ((m = re.exec(txt))) {
     if (/original|copyright|t[ií]tulo/i.test(m[2])) continue;
     var sc = (m[1].trim() ? 2 : 0) + (/^(Ed\.?\s|Editora|Edi[çc][õo]es|Livraria|Companhia|Cia\.|Press|Publish)/i.test(m[3].trim()) ? 2 : 0);
