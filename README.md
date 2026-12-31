@@ -47,7 +47,7 @@ O site inteiro é um único `index.html`, sem etapa de build.
 
 No PDF digital, o [pdf.js](https://mozilla.github.io/pdf.js/) entrega cada trecho de texto com a sua posição na página. O Epubly junta esses trechos em linhas e as linhas em blocos (título, parágrafo, nota, citação), decide a ordem de leitura e monta o sumário. Para o sumário, ele usa primeiro o sumário impresso ou os marcadores do PDF; só quando não há nenhum dos dois é que pede ajuda a um modelo, mandando um resumo do texto de cada página.
 
-No PDF escaneado, a leitura é feita no próprio aparelho (`assets/ocr`, com Tesseract e um segundo leitor em ONNX). O texto lido fica guardado no navegador (IndexedDB), então converter o mesmo PDF de novo é mais rápido.
+No PDF escaneado, a leitura é feita no próprio aparelho (`assets/ocr`, com Tesseract e um segundo leitor de contas próprias, em WebAssembly). O texto lido fica guardado no navegador (IndexedDB), então converter o mesmo PDF de novo é mais rápido.
 
 Um Cloudflare Worker atende a busca de capítulos por IA (PDF sem sumário), os pagamentos e o catálogo OPDS. O código do Worker não está neste repositório.
 

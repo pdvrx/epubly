@@ -1,0 +1,22 @@
+diff --git a/src/pnmio.c b/src/pnmio.c
+index a3a3e59..a9b51ea 100644
+--- a/src/pnmio.c
++++ b/src/pnmio.c
+@@ -235,7 +235,16 @@ PIX       *pix;
+         /* "raw" format for grayscale */
+         for (i = 0; i < h; i++) {
+             line = data + i * wpl;
+-            if (d != 16) {
++            if (d == 8) {  /* Epubly: the whole row in one read, straight into the pix */
++                if (fread(line, 1, w, fp) != (size_t)w) {
++                    pixDestroy(&pix);
++                    return (PIX *)ERROR_PTR("error in 5", procName, NULL);
++                }
++#ifdef L_LITTLE_ENDIAN
++                for (j = 0; j < wpl; j++)
++                    line[j] = __builtin_bswap32(line[j]);
++#endif
++            } else if (d != 16) {
+                 for (j = 0; j < w; j++) {
+                     if (fread(&val8, 1, 1, fp) != 1) {
+                         pixDestroy(&pix);

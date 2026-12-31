@@ -1,4 +1,4 @@
-/* Epubly · OCR no aparelho · correção de português.
+/* Epubly · OCR no aparelho · correção pelo dicionário (português e, com regras próprias e mais contidas, outras línguas).
    Mexe só em palavra que não existe (ou quase não existe) e que vira palavra comum com UMA troca típica de OCR: acento
    perdido, "ii" por "ü", "c" por "e", "/" por "l", espaço engolido. Na dúvida deixa como está e marca para a pessoa conferir. */
 (function (raiz) {
@@ -7,7 +7,7 @@ var BASE = { 'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'é': 'e', 'ê': 'e', '
 function semAcento(w) { var o = ''; for (var i = 0; i < w.length; i++) o += BASE[w[i]] || w[i]; return o; }
 function carregar(txt) {   // formato: [tamanho do prefixo comum][resto][frequência A-Z, em passos de 0,3 década]
   var F = new Map(), ac = new Map(), i = 0, ant = '', K = '0123456789abcdefghijklmnopqrstuvwxyz', Q = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var re = /([0-9a-z])([a-zà-ÿ]*)([A-Z])/g, m;
+  var re = /([0-9a-z])([a-zß-ÿ]*)([A-Z])/g, m;
   while ((m = re.exec(txt))) { var w = ant.slice(0, K.indexOf(m[1])) + m[2]; F.set(w, -Q.indexOf(m[3]) * 0.3); ant = w; }
   F.forEach(function (f, w) { var b = semAcento(w); if (b === w) return; var v = ac.get(b); if (!v) ac.set(b, [w]); else v.push(w); });
   return { F: F, ac: ac };
@@ -23,7 +23,8 @@ var PREFIXO = /^(?:auto|inter|intra|sub|sobre|contra|micro|macro|neo|pos|pre|ant
 // segunda metade que costuma ser terminação de palavra derivada (fisicalista, diferencialmente)
 var SUFIXO = /^(?:mente|mental|mentais|listas?|istas?|ismos?|idades?|dade|dades|logos?|logia|logias|grafia|grafias|ções|ção|ação|ações|mento|mentos|dor|dores|doras?|vel|veis|rias?|rios?|ndo|ram|rem|mos|ria|riam|cional|cionais|ado|ada|ados|adas|ar|er|ir|es|os|as)$/;
 function noLivro_(livro, w) { return livro ? (livro.get(w) || 0) >= 2 || livro.get(w + 's') || livro.get(w.replace(/s$/, '')) > 1 : false; }
-function criar(D) {
+function criar(D, lg) {
+  if (lg && lg !== 'pt') return outra(D, lg);
   function f(w) { var v = D.F.get(w); return v == null ? MIN : v; }
   // forma acentuada muito mais comum que a lida
   function acentuar(w, conf) {
@@ -32,7 +33,8 @@ function criar(D) {
     v.forEach(function (a) { if (a === w) return; var x = f(a); if (x > bf) { seg = bf; bf = x; best = a; } else if (x > seg) seg = x; });
     if (!best || bf - fw < 0.85 || bf - seg < 0.75) return null;
     // só acrescenta acento (não tira nem troca), salvo se a palavra lida não existe
-    for (var i = 0; i < w.length; i++) if (w[i] !== best[i] && BASE[w[i]] && fw > MIN) return null;
+    // ANTES: "tambêm", que aparece em textos da internet, passava por palavra. AGORA: o acento errado é trocado quando a forma certa é 300 vezes mais comum ("fenómeno" / "fenômeno" fica)
+    for (var i = 0; i < w.length; i++) if (w[i] !== best[i] && BASE[w[i]] && fw > MIN && !(BASE[best[i]] && !/[àèìòù]/.test(w[i]) && bf - fw > 2.5 && !/^[mn][aeiou]/.test(w.slice(i + 1)))) return null;
     if (w.length < 4 && bf - fw < 2) return null;
     if (conf != null && conf >= 78 && PARES.has(w)) return null;
     if (/[aei]ra(?:s|o)?$/.test(w) && best === w.replace(/ra(s|o)?$/, function (_, z) { return 'r' + (z === 'o' ? 'ão' : 'á' + (z || '')); })) return null;   // crescera / crescerá: as duas existem
@@ -146,7 +148,110 @@ function criar(D) {
   // "da critica", "um publico": depois de artigo só cabe o substantivo. A forma com acento, se for ao menos tão comum quanto a lida
   function substantivo(w) { if (w.length < 5 || semAcento(w) !== w || /^(?:metro|metros|forro|domino|camelo|secretaria|maca|cocos?|avos?)$/.test(w)) return null; var v = D.ac.get(w), fw = f(w), best = null, bf = -99; if (!v) return null;
     v.forEach(function (a) { if (a !== w && a.length === w.length && !/[ãõçàü]/.test(a) && !/[áéíóúâêô]$/.test(a) && f(a) > bf) { bf = f(a); best = a; } }); return best && bf - fw >= 0.5 ? best : null; }
-  return { corrigir: corrigir, conhece: conhece, substantivo: substantivo, letraFalhada: letraFalhada, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, MIN: MIN };
+  var eu = { lg: 'pt', corrigir: corrigir, conhece: conhece, substantivo: substantivo, letraFalhada: letraFalhada, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, MIN: MIN };
+  // Livro de antes da reforma de 1931. ANTES: "Ministerio dos Negocios Interiores", "accôrdo", "tambem" e "numero", impressos assim e lidos certo, saíam "Ministério", "acordo",
+  // "também": o livro ficava reescrito na grafia de hoje (100 palavras por capítulo). AGORA: se o próprio livro quase não acentua o meio da palavra, ou dobra as consoantes
+  // ("elle", "commercio"), a grafia dele fica. O dicionário passa a conhecer a forma antiga da palavra de hoje e só põe o til e a cedilha que a leitura perdeu
+  eu.daEpoca = function (folhas) {
+    var semA = 0, comA = 0, dobra = 0, t = 0; folhas.forEach(function (g) { g.paginas.forEach(function (p) { (p.l || []).forEach(function (l) { l.p.forEach(function (w) { if (w.nota || w.dv || w.c < 85) return; var k = w.t.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ]+$/g, '').toLowerCase(); if (!/^[a-zà-ÿ]{4,}$/.test(k)) return; t++;
+      if (MEIO.test(k)) { if (f(k) > -6) comA++; return; } if (semAcento(k) !== k) return; if ((D.ac.get(k) || []).some(function (x) { return MEIO.test(x) && f(x) > -6 && f(x) - f(k) > 2; })) semA++; if (!D.F.has(k) && deHoje(k) !== k && f(deHoje(k)) > -5.5) dobra++; }); }); }); });
+    // na dúvida é moderno: livro de hoje tem acento no meio de 4 a 7 palavras em cada 100; o de época, menos de 2. Livro moderno que transcreve lei de 1912, ou edição nova de texto velho, fica moderno
+    return comA < t * 0.02 && (dobra >= 8 && dobra > t * 0.009 || dobra >= 4 && semA >= 12 && semA > comA * 1.5) ? antiga : eu; };
+  var MEIO = /[áéíóúâêô](?!s?$)/, hoje_ = {};
+  function comAcento(w) { var b = w; (D.ac.get(semAcento(w)) || []).forEach(function (x) { if (f(x) > f(b)) b = x; }); var c = semAcento(w); return f(c) > f(b) ? c : b; }
+  function deHoje(w) { if (hoje_.hasOwnProperty(w)) return hoje_[w]; var b = f(w) > -6 ? w : comAcento(w), c = w.replace(/([bcdfglmnpt])\1/g, '$1').replace(/ph/g, 'f').replace(/th/g, 't').replace(/ch(?=[rl])/g, 'c').replace(/y/g, 'i').replace(/mpt/g, 'nt').replace(/m(?=[qcdtfsvjlnrgz])/g, 'n').replace(/ah(?=[ií])/, 'a').replace(/^h(?=o[mn])/, '').replace(/aes$/, 'ais').replace(/([aeiou])z$/, '$1s'); if (c !== w) { c = comAcento(c); if (f(c) > f(b)) b = c; } return hoje_[w] = b; }
+  // a mudança é só de grafia (acento no meio, consoante dobrada)? Til, cedilha e acento do fim continuam valendo
+  // falta til ou cedilha onde a leitura deu a letra limpa ("condicões", "Justica"), ou sobra um ("lagõas")
+  function faltaTil(w, r) { if (semAcento(r) !== semAcento(w)) return false; for (var i = 0; i < w.length; i++) if (w[i] !== r[i] && (/[ãõç]/.test(w[i]) || /[ãõç]/.test(r[i]) && /[aoc]/.test(w[i]) && !(r[i] === 'ã' && i === w.length - 1))) return true; return false; }
+  function soGrafia(w, r) { return r.length <= w.length && (deHoje(w) === r || semAcento(r) === semAcento(w)) && !faltaTil(w, r); }
+  var antiga = Object.assign({}, eu, { antiga: true, f: function (w) { return Math.max(f(w), f(deHoje(w))); }, conhece: function (p) { return conhece(p) || D.F.has(deHoje(p.toLowerCase())); },
+    substantivo: function () { return null; }, acentuar: function (w, c) { var r = acentuar(w, c); return r && soGrafia(w, r) ? null : r; }, letraFalhada: function (w) { return D.F.has(deHoje(w)) ? null : letraFalhada(w); }, vizinho: function (w) { return D.F.has(deHoje(w)) ? null : vizinho(w); }, colada: function (p) { return D.F.has(deHoje(p.toLowerCase())) ? null : colada(p); },
+    corrigir: function (p, conf, livro) { var w = p.toLowerCase(), r, k; if (/fl/.test(w) && !D.F.has(deHoje(w))) { k = w.replace(/fl/, 'ff'); if (D.F.has(deHoje(k))) return { t: comoEra(p, k), ok: true, troca: true }; }   // "oflicio"
+      if (MEIO.test(w) && livro && !(livro.get(w) > 1) && livro.get(semAcento(w)) > 1) return { t: comoEra(p, semAcento(w)), ok: true };   // "Sáude" num livro que escreve "Saude"
+      r = corrigir(p, conf, livro); k = r.t.toLowerCase(); if (k !== w && !faltaTil(w, k) && (soGrafia(w, k) || conf >= 60 && !D.F.has(w) && f(deHoje(w)) > -6)) return { t: p, ok: true }; return r.ok || !D.F.has(deHoje(w)) ? r : { t: r.t, ok: true }; } });
+  return eu;
+}
+
+// ── Outras línguas ──────────────────────────────────────────────────────────
+// ANTES: livro em inglês, espanhol ou francês não tinha dicionário nenhum: "govemment", "intemal", "bourgéois" e "conffict" passavam direto, e nem iam para o segundo leitor.
+// AGORA: a mesma lista de palavras com frequência, sem as regras do português. Só mexe em palavra que não existe e que vira UMA palavra comum com uma troca típica de leitura
+var ACHADO = {
+  en: /^(.+)'(?:s|d|ll|re|ve|m|t)?$/, fr: /^(?:[ldjmtscn]|qu|jusqu|lorsqu|puisqu|quoiqu|quelqu|presqu)'(.+)$/, it: /^(?:[ldmtscv]|un|gl|qu|all|dall|dell|nell|sull|coll|quest|quell|bell|sant|cent|anch|com|dov|cos|tutt)'(.+)$/ };
+var COLA = {   // palavrinhas que saem grudadas em linha apertada: "ofthe", "tothe". As duas têm que ser daqui
+  en: 'of the to in and that for with by from is was are as at on this which these those his their its not have has had or but he it we they be been were will would can may an a'.split(' '),
+  es: 'de la el los las en que se por con para una un su sus es no lo como del al y a'.split(' '), fr: 'de la le les des du une un et en dans que qui se ne pas par pour sur au aux ce cette est son sa ses ou il elle sont avec'.split(' ') };
+function outra(D, lg) {
+  var cola = new Set(COLA[lg] || []), ABC = (lg === 'en' ? 'etaoinshrdlucmfwypvbgkqjxz' : 'eaisnrtoludcmpgbvhfqyxjkzéèêáíóúñçàâôîûùüäöß').split('');
+  function norma(w) { return w.replace(/[’‘´`]/g, "'").replace(/œ/g, 'oe').replace(/æ/g, 'ae'); }
+  function f(w) { var v = D.F.get(w); if (v == null && /[’‘´`'œæ]/.test(w)) { w = norma(w); v = D.F.get(w); if (v == null) { var m = ACHADO[lg] && ACHADO[lg].exec(w); v = m ? D.F.get(m[1]) : null; } } return v == null ? MIN : v; }
+  // "nonindigenous", "situatedness", "postpositivists": prefixo ou terminação comum com uma palavra que existe
+  var PRE = { en: /^(?:non|un|re|pre|post|anti|inter|intra|trans|sub|super|over|under|counter|multi|micro|macro|neo|semi|pseudo|socio|ethno|geo|bio|psycho|co|de|dis|mis|out|poly|mono|pluri|auto|hyper|meta|proto|infra|ultra|bi|tri)(?=[a-z]{4})/,
+    es: /^(?:auto|inter|intra|sub|sobre|contra|micro|macro|neo|pos|post|pre|anti|multi|semi|super|ultra|socio|etno|geo|des|re|bio|poli|extra|infra|supra|trans|pluri|co|meta|hiper|proto|pseudo)(?=[a-zß-ÿ]{4})/,
+    fr: /^(?:auto|inter|intra|sub|sur|contre|micro|macro|néo|post|pré|anti|multi|semi|super|ultra|socio|ethno|géo|dés|ré|re|bio|poly|extra|infra|supra|trans|pluri|co|méta|hyper|proto|pseudo)(?=[a-zß-ÿ]{4})/ }[lg];
+  var SUF = { en: [[/ness$/, ''], [/lessness$/, 'less'], [/ly$/, ''], [/ily$/, 'y'], [/ability$/, 'able'], [/ibility$/, 'ible'], [/ists?$/, ''], [/isms?$/, ''], [/ists?$/, 'ism'], [/ists?$/, 'y'], [/s$/, ''], [/ies$/, 'y'], [/ed$/, 'e'], [/ed$/, ''], [/ing$/, 'e'], [/ing$/, ''], [/i[sz]ation(?:s|al|ally)?$/, 'ize'], [/i[sz](?:e|es|ed|ing)$/, ''], [/al(?:ly)?$/, ''], [/ical$/, 'ic'], [/icall?y$/, 'ic'], [/hood$/, ''], [/ship$/, '']],
+    es: [[/s$/, ''], [/es$/, ''], [/mente$/, ''], [/amente$/, 'o'], [/as?$/, 'o'], [/os$/, 'o'], [/ismos?$/, 'ista'], [/istas?$/, 'ismo']], fr: [[/s$/, ''], [/e$/, ''], [/es$/, ''], [/ment$/, ''], [/ismes?$/, 'iste'], [/istes?$/, 'isme']] }[lg] || [[/s$/, '']];
+  function deriva(w) {
+    if (w.length < 6) return false; var m = PRE && PRE.exec(w); if (m) { var r = w.slice(m[0].length).replace(/^-/, ''); if (r.length > 3 && (f(r) > -6.3 || r.length > 6 && D.F.has(r))) return true; if (r.length > 6 && semSufixo(r)) return true; } return semSufixo(w); }
+  function semSufixo(w) { return SUF.some(function (s) { if (!s[0].test(w)) return false; var b = w.replace(s[0], s[1]); return b.length > 3 && f(b) > (b.length < 6 ? -5.6 : -6.6); }); }
+  var memo = new Map();
+  function conhece(p) { var w = norma(p.toLowerCase()), v = memo.get(w); if (v != null) return v; v = D.F.has(w) || f(w) > MIN || EXTRA.has(w) || deriva(w); memo.set(w, v); return v; }
+  function comoEra(o, n) { if (o.length > 1 && o === o.toUpperCase()) return n.toUpperCase(); return o[0] !== o[0].toLowerCase() ? n[0].toUpperCase() + n.slice(1) : n; }
+  // em espanhol, francês e italiano: a forma com acento, quando a lida não existe. Em inglês, o contrário: o acento é cisco ("bourgéois", "élse")
+  function acentuar(w) {
+    if (f(w) > MIN) return null; var b = semAcento(w), best = null, bf = -5.9, seg = -99; if (lg === 'en') return b !== w && f(b) > -6.3 ? b : null;
+    (D.ac.get(b) || []).concat(b).forEach(function (a) { if (a === w) return; var x = f(a); if (x > bf) { seg = best ? bf : -99; bf = x; best = a; } else if (x > seg) seg = x; }); return best && bf - seg > 0.7 ? best : null;
+  }
+  // o que o leitor troca, do mais ao menos típico (o número é o desconto). Troca de vogal não entra: "concer" (concern) virava "cancer"
+  var TROCA = [['m', 'rn', 0], ['rn', 'm', 0], ['ii', 'n', 0], ['ii', 'u', 0], ['b', 'h', 0], ['h', 'b', 0.2], ['c', 'e', 0], ['e', 'c', 0], ['tl', 'th', 0], ['ti', 'th', 0.4], ['li', 'h', 0.3], ['vv', 'w', 0], ['cl', 'd', 0.2], ['d', 'cl', 0.4], ['1', 'l', 0], ['1', 'i', 0.2], ['0', 'o', 0], ['5', 's', 0], ['l', 'i', 0], ['i', 'l', 0], ['l', 't', 0.2], ['t', 'l', 0.2], ['f', 't', 0.1], ['t', 'f', 0.1],
+    ['n', 'u', 0], ['u', 'n', 0], ['in', 'm', 0], ['ni', 'm', 0], ['m', 'in', 0.2], ['m', 'ni', 0.2], ['nn', 'm', 0], ['ri', 'n', 0.2], ['ffl', 'fl', 0], ['ff', 'fl', 0], ['fi', 'fl', 0], ['fl', 'fi', 0], ['ff', 'fi', 0.1], ['f', 'fi', 0.3], ['fii', 'fi', 0], ['fli', 'ffi', 0], ['j', 'i', 0.1], ['j', 'l', 0.1], ['y', 'v', 0.3], ['v', 'y', 0.3], ['g', 'q', 0.3], ['q', 'g', 0.2], ['c', 'o', 0.3], ['h', 'li', 0.5], ['ı', 'i', 0], ['hh', 'th', 0.3], ['aa', 'a', 0.3]];
+  // palavra rara que é uma muito comum com a letra típica trocada: "tbe", "thc", "tum", "comer"
+  var DURAS = [['m', 'rn'], ['rn', 'm'], ['b', 'h'], ['c', 'e'], ['u', 'n'], ['n', 'u'], ['tl', 'th'], ['ii', 'n'], ['f', 't'], ['l', 't'], ['i', 'l'], ['l', 'i']];
+  function sosia(w) { var fw = f(w), best = null, bf = -4.4; DURAS.forEach(function (t) { var i = -1; while ((i = w.indexOf(t[0], i + 1)) >= 0) { var c = w.slice(0, i) + t[1] + w.slice(i + t[0].length), x = f(c); if (x > bf && x - fw > 1.4) { bf = x; best = c; } } }); return best; }
+  var CAPITAL = [['b', 'e'], ['t', 'r'], ['j', 'l'], ['f', 'e'], ['f', 'p'], ['g', 'c'], ['l', 'e'], ['i', 'l']];
+  function trocar(w, so, cap) {
+    var vis = {}, best = null, bf = -99, seg = -99; if (cap && w.length > 6) CAPITAL.forEach(function (t) { if (w[0] === t[0] && f(t[1] + w.slice(1)) > -5.6) vis[t[1] + w.slice(1)] = f(t[1] + w.slice(1)); });
+    function passo(v, n, pen) { TROCA.forEach(function (t) { if (so && t[2] > (so > 1 ? 0.1 : 0.3)) return; if (n > 1 && t[2] > 0.1) return; var i = -1; while ((i = v.indexOf(t[0], i + 1)) >= 0) { var c = v.slice(0, i) + t[1] + v.slice(i + t[0].length); if (c === w) continue; var x = f(c), k = pen + t[2]; if (x > MIN) { x -= k; if (vis[c] >= x) continue; vis[c] = x; } else if (n < 2 && w.length > 6) passo(c, 2, 1.2 + t[2]); } }); }
+    passo(w, 1, 0); Object.keys(vis).forEach(function (c) { var x = vis[c]; if (x > bf) { seg = bf; bf = x; best = c; } else if (x > seg) seg = x; });
+    return best && bf > (w.length < 5 ? -4.6 : -5.9) && bf - seg > 0.9 ? best : null;
+  }
+  function vizinho(w) {
+    var best = null, bf = -7.4, seg = -99, visto = {}; function v(c) { if (visto[c]) return; visto[c] = 1; var x = f(c); if (x > bf) { seg = best ? bf : seg; bf = x; best = c; } else if (x > seg) seg = x; }
+    for (var i = 1; i < w.length - 1; i++) { var a = w.slice(0, i), z = w.slice(i + 1); v(a + z); ABC.forEach(function (c) { if (c !== w[i]) v(a + c + z); v(a + c + w[i] + z); }); } return best && bf - seg > 1 ? best : null;
+  }
+  function separar(w) { for (var i = 1, best = null, bs = -99; i < w.length; i++) { var a = w.slice(0, i), b = w.slice(i), x = f(a) + f(b); if (a.length > 2 && b.length > 2 && f(a) > -4.4 && f(b) > -4.4 && x > bs) { bs = x; best = [a, b]; } } return best; }
+  function colada(p) {
+    var w = p.toLowerCase(), r = null; if (w.length < 4 || p.slice(1) !== p.slice(1).toLowerCase() || D.F.has(w)) return null;
+    for (var i = 1; i < w.length; i++) if (cola.has(w.slice(0, i)) && cola.has(w.slice(i))) { if (r) return null; r = [p.slice(0, i), p.slice(i)]; }
+    if (r || conhece(w)) return r;
+    // "ofthose", "thegovernment": artigo ou preposição + palavra comum, em palavra que não existe
+    var m = lg === 'en' ? /^(of|the|to|in|and|for|with|by|from)(.{5,})$/.exec(w) : null; return m && f(m[2]) > -4.6 && !trocar(w) ? [p.slice(0, m[1].length), p.slice(m[1].length)] : null;
+  }
+  // nome com acento em livro inglês ("Guzmán", "León", "República") fica; só perde o acento a palavra com cara de inglesa ("Intérnational")
+  var INGLES = /(?:tions?|tional|ments?|ing|ous|ity|ive|ly|ness|isms?|ists?|ates?|ades?|ents?|ences?|ances?|[ai]ble|ship|ght|ther)$/;
+  function longe(a, b) { var L = [], i, j; for (j = 0; j <= b.length; j++) L[j] = j; for (i = 1; i <= a.length; i++) { var d = L[0]; L[0] = i; for (j = 1; j <= b.length; j++) { var u = L[j]; L[j] = Math.min(L[j] + 1, L[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = u; } } return L[b.length] / Math.max(a.length, b.length); }
+  // ANTES: a correção por letra parecida vinha antes do palpite do outro leitor: "Jegal" (legal) virava "Legal", "wonder- / Ling" (ing) ficava.
+  // AGORA: se a lida não é palavra e a do outro leitor é, vale a dele; se as duas são, vale a dele só quando é bem mais comum ("people fried to" / tried, "The Star" / State), e a outra fica como dúvida; sempre parecidas. antes/depois: a outra metade, em palavra partida na linha
+  // meio: no meio da frase, a capital que só o primeiro leitor viu, com nota baixa, não vale ("and Very few")
+  function outroLeitor(w, antes, depois, meio, livro) {
+    if (!w.dv || w.nota || w.t1 && w.t1 === w.dv) return; var q = /^([^A-Za-zÀ-ÿ0-9]*)([\s\S]*?)([^A-Za-zÀ-ÿ0-9]*)$/.exec(w.t), m = q[2], d = /^[^A-Za-zÀ-ÿ0-9]*([\s\S]*?)[^A-Za-zÀ-ÿ0-9]*$/.exec(w.dv)[1];
+    if (meio && w.c < 80 && /^[A-ZÀ-Þ][a-zà-ÿ]+$/.test(m) && d === m.toLowerCase() && f(d) > -5.5) { w.t1 = w.t; w.t = q[1] + d + q[3]; w.dv = null; return; }
+    if (/^[a-z]*(?:[a-z][A-Z]|[A-Z]{2})[A-Za-z]*[a-z]$/.test(m) && !/^Ma?c/.test(m) && semAcento(d) === m.toLowerCase() && conhece(m)) { w.t1 = w.t; w.t = q[1] + m.toLowerCase() + q[3]; w.dv = null; return; }   // "gloBal", "SOUrces"
+    if (!d || /[^A-Za-zÀ-ÿ'’-]/.test(d) || m.toLowerCase() === d.toLowerCase() || Math.abs(m.length - d.length) > 3 || d.length < 2 && !antes && !depois || longe(semAcento(m.toLowerCase()), semAcento(d.toLowerCase())) > 0.5) return;
+    function sabe(t) { return antes ? conhece(antes + t) : depois ? conhece(t + depois) : t.split('-').every(function (x) { return x.length > 1 ? conhece(x) : /^[aio]$/i.test(x); }); }
+    var km = sabe(m), kd = sabe(d); if (!kd || km && (w.c > 78 || antes || depois || semAcento(m) === semAcento(d) || f(d.toLowerCase()) - f(m.toLowerCase()) < (d.length < 3 ? 1.2 : 0.55) || m[0] !== m[0].toLowerCase() && livro && livro.get(m.toLowerCase()) >= 3) && !(km && w.c <= 78 && /^[A-ZÀ-Þ]/.test(m) && /^[A-ZÀ-Þ]/.test(d) && livro && livro.get(d.toLowerCase()) >= 5 && livro.get(d.toLowerCase()) > (livro.get(m.toLowerCase()) || 0) * 3)) return;   // nome que o livro repete: "May culture" / Maya
+    w.t1 = w.t; w.t = q[1] + d + q[3]; if (km) w.dv = w.t1; else { w.dv = null; w.c = Math.max(w.c, 85); }
+  }
+  function corrigir(p, conf, livro) {
+    var w = p.toLowerCase(), nome = p[0] !== w[0], n = livro ? livro.get(w) || 0 : 0, r;
+    if (lg === 'es' && /^I[a-zà-ÿ]{2}/.test(p) && !conhece(w) && conhece(w.replace(/^i/, 'l'))) return { t: w.replace(/^i/, 'l'), ok: true, troca: true };   // "Ilevar" = "llevar"
+    if (conhece(w)) return { t: p, ok: true };
+    r = acentuar(w); if (r && n < 3 && !(nome && (conf > 80 || lg === 'en' && !INGLES.test(r)))) return { t: comoEra(p, r), ok: true };
+    if (n < 3 && w.length > 3 && !/['’]/.test(w)) {
+      r = trocar(w, conf >= 95 ? 2 : conf >= 88 ? 1 : 0, nome && conf < 93); if (r && (!nome || conf < 92 || /rn/.test(r) && !/rn/.test(w)) && f(r) > (conf >= 92 ? -5.4 : -5.9)) return { t: p[0] === 'J' && r[0] === 'l' && p.slice(1) === w.slice(1) ? r : comoEra(p, r), ok: true, troca: true }; }   // "at the Jevel of": o J era um l
+    if (/['’]/.test(w) && conf < 90) { var ap = /^(.{4,})(['’](?:s|t|d|ll|re|ve|m)?)$/.exec(p); if (ap && lg === 'en') { r = corrigir(ap[1], conf, livro); if (r.troca) return { t: r.t + ap[2], ok: true, troca: true }; } }
+    return { t: p, ok: n >= 3 };
+  }
+  return { lg: lg, corrigir: corrigir, outroLeitor: outroLeitor, conhece: conhece, substantivo: function () { return null; }, letraFalhada: function () { return null; }, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, sosia: sosia, MIN: MIN };
 }
 var api = { carregar: carregar, criar: criar, semAcento: semAcento };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublyDicionario = api;

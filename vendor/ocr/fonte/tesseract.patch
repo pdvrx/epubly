@@ -1,0 +1,1340 @@
+diff --git a/src/api/jsonrenderer.cpp b/src/api/jsonrenderer.cpp
+index ba51303..2c24bb3 100644
+--- a/src/api/jsonrenderer.cpp
++++ b/src/api/jsonrenderer.cpp
+@@ -57,7 +57,7 @@ static void AddBaselineCoordsToJson(const tesseract::ResultIterator* it, tessera
+     return;
+   }
+ 
+-  json_str << ",\n              \"baseline\": { " << "\"x0\": " << x1 << ", \"y0\": " << y1 << ", \"x1\": " << x2 << ", \"y1\": " << y2 << " }";
++  json_str << ",\"baseline\": { " << "\"x0\": " << x1 << ", \"y0\": " << y1 << ", \"x1\": " << x2 << ", \"y1\": " << y2 << " }";
+ }
+ 
+ /**
+@@ -69,6 +69,8 @@ static void AddBaselineCoordsToJson(const tesseract::ResultIterator* it, tessera
+  * STL removed from original patch submission and refactored by rays.
+  * Returned string must be freed with the delete [] operator.
+  */
++// Epubly: only what the site reads (boxes, baselines, row height, words and symbols with their confidences). The text of
++// blocks, paragraphs and lines, the alternative choices and the font attributes were built for every page and thrown away.
+ char *TessBaseAPI::GetJSONText(int page_number) {
+   return GetJSONText(nullptr, page_number);
+ }
+@@ -91,7 +93,7 @@ char* TessBaseAPI::GetJSONText(ETEXT_DESC* monitor, int page_number) {
+   std::stringstream json_str;
+   json_str.imbue(std::locale::classic());
+   json_str.precision(8);
+-  json_str << "{\n  \"page_id\": " << page_number + 1 << ",\n  \"blocks\": [";
++  json_str << "{\"page_id\": " << page_number + 1 << ",\"blocks\": [";
+ 
+   bool first_word = true;
+   bool first_block = true;
+@@ -117,75 +119,39 @@ char* TessBaseAPI::GetJSONText(ETEXT_DESC* monitor, int page_number) {
+ 
+       if (!first_block) json_str << ",";
+       first_block = false;
+-      json_str << "\n    {\n      \"bbox\": ";
++      json_str << "{\"bbox\": ";
+       AddBoxToJson(res_it.get(), tesseract::RIL_BLOCK, json_str);
+ 
+-      if (recognition_done_) {
+-        const std::unique_ptr<const char[]> grapheme(
+-            res_it->GetUTF8Text(tesseract::RIL_BLOCK));
+-        json_str << ",\n      \"text\": \"" << JsonEscape(grapheme.get()).c_str() << "\"";
+-        json_str << ",\n      \"confidence\": " 
+-                << static_cast<int>(res_it->Confidence(tesseract::RIL_BLOCK));
+-      } else {
+-        json_str << ",\n      \"text\": null";
+-        json_str << ",\n      \"confidence\": null";
+-      }
+-
+-      json_str << ",\n      \"blocktype\": " 
++      json_str << ",\"blocktype\": " 
+               << static_cast<int>(res_it->BlockType());
+ 
+-      json_str << ",\n      \"paragraphs\": [";
++      json_str << ",\"paragraphs\": [";
+     }
+     if (res_it->IsAtBeginningOf(tesseract::RIL_PARA)) {
+ 
+-      json_str << "\n        {\n          \"bbox\": ";
++      json_str << "{\"bbox\": ";
+       AddBoxToJson(res_it.get(), tesseract::RIL_PARA, json_str);
+ 
+-      if (recognition_done_) {
+-        const std::unique_ptr<const char[]> grapheme(
+-            res_it->GetUTF8Text(tesseract::RIL_PARA));
+-        json_str << ",\n          \"text\": \"" << JsonEscape(grapheme.get()).c_str() << "\"";
+-        json_str << ",\n          \"confidence\": " 
+-                << static_cast<int>(res_it->Confidence(tesseract::RIL_PARA));
+-      } else {
+-        json_str << ",\n          \"text\": null";
+-        json_str << ",\n          \"confidence\": null";
+-      }
+-
+-      json_str << ",\n          \"is_ltr\": " 
+-              << static_cast<int>(res_it->ParagraphIsLtr());
+-
+-      json_str << ",\n          \"lines\": [";
++      json_str << ",\"lines\": [";
+     }
+     if (res_it->IsAtBeginningOf(tesseract::RIL_TEXTLINE)) {
+ 
+-      json_str << "\n            {\n              \"bbox\": ";
++      json_str << "{\"bbox\": ";
+       AddBoxToJson(res_it.get(), tesseract::RIL_TEXTLINE, json_str);
+ 
+-      if (recognition_done_) {
+-        const std::unique_ptr<const char[]> grapheme(
+-            res_it->GetUTF8Text(tesseract::RIL_TEXTLINE));
+-        json_str << ",\n              \"text\": \"" << JsonEscape(grapheme.get()).c_str() << "\"";
+-        json_str << ",\n              \"confidence\": " 
+-                << static_cast<int>(res_it->Confidence(tesseract::RIL_TEXTLINE));
+-      } else {
+-        json_str << ",\n              \"text\": null";
+-        json_str << ",\n              \"confidence\": null";
+-      }
+-
+       float row_height, descenders, ascenders;
+       res_it->RowAttributes(&row_height, &descenders, &ascenders);
+ 
+-      json_str << ",\n              \"rowAttributes\": {";
+-      json_str << "\n                \"rowHeight\": " << row_height;
++      json_str << ",\"rowAttributes\": {";
++      json_str << "\"rowHeight\": " << row_height;
+       // Descenders is reported as a negative within Tesseract internally so we need to flip it.
+       // The positive version is intuitive, and matches what is reported in the hOCR output.
+-      json_str << ",\n                \"descenders\": " << -descenders;
+-      json_str << ",\n                \"ascenders\": " << ascenders;
+-      json_str << "\n              }";
++      json_str << ",\"descenders\": " << -descenders;
++      json_str << ",\"ascenders\": " << ascenders;
++      json_str << "}";
+ 
+       AddBaselineCoordsToJson(res_it.get(), tesseract::RIL_TEXTLINE, json_str);
+-      json_str << ",\n              \"words\": [";
++      json_str << ",\"words\": [";
+       first_word = true;
+     }
+ 
+@@ -194,107 +160,71 @@ char* TessBaseAPI::GetJSONText(ETEXT_DESC* monitor, int page_number) {
+     bool last_word_in_block = res_it->IsAtFinalElement(RIL_BLOCK, RIL_WORD);
+ 
+     if (!first_word) json_str << ",";
+-    json_str << "\n                {\n                  \"bbox\": ";
++    json_str << "{\"bbox\": ";
+     AddBoxToJson(res_it.get(), tesseract::RIL_WORD, json_str);
+ 
+     if (recognition_done_) {
+       const std::unique_ptr<const char[]> grapheme_word(
+         res_it->GetUTF8Text(tesseract::RIL_WORD));
+-      json_str << ",\n                  \"text\": \"" << JsonEscape(grapheme_word.get()).c_str() << "\",";
+-      json_str << "\n                  \"confidence\": " << static_cast<int>(res_it->Confidence(tesseract::RIL_WORD));
++      json_str << ",\"text\": \"" << JsonEscape(grapheme_word.get()).c_str() << "\",";
++      json_str << "\"confidence\": " << static_cast<int>(res_it->Confidence(tesseract::RIL_WORD));
+     } else {
+-      json_str << ",\n                  \"text\": null,";
+-      json_str << "\n                  \"confidence\": null";
++      json_str << ",\"text\": null,";
++      json_str << "\"confidence\": null";
+     }
+ 
+-    tesseract::WordChoiceIterator wc(*res_it);
+-    int wc_cnt = 0;
+-    json_str << ",\n                  \"choices\": [";
+-    do {
+-      const char *choice = wc.GetUTF8Text();
+-      if (choice != nullptr) {
+-        if (wc_cnt > 0) json_str << ",";
+-        wc_cnt++;
+-        json_str << "\n                    {\n";
+-        json_str << "                      \"text\": \"" << JsonEscape(choice).c_str() << "\",";
+-        json_str << "\n                      \"confidence\": " << static_cast<int>(wc.Confidence());
+-        json_str << "\n                   }";
+-      }
+-    } while (recognition_done_ && wc.Next());
+-    if (wc_cnt > 0) {
+-      json_str << "\n                  ]";
+-    } else {
+-      json_str << "]";
+-    }
+-
+-    bool bold, italic, underlined, monospace, serif, smallcaps;
+-    int pointsize, font_id;
+-    const char* font_name =
+-        res_it->WordFontAttributes(&bold, &italic, &underlined, &monospace,
+-                                   &serif, &smallcaps, &pointsize, &font_id);
+-    json_str << ",\n                  \"font_name\": \"" << (font_name ? font_name : "") << "\"";
+-
+     // Add symbols array
+     // This needs to happen last, as it will advance the iterator to the next word.
+-    json_str << ",\n                  \"symbols\": [";
++    json_str << ",\"symbols\": [";
+     
+     bool first_char = true;
+     do {
+       if (!first_char) json_str << ",";
+-      json_str << "\n";
+-      json_str << "                    {\n";
+-      json_str << "                      \"bbox\": ";
++      json_str << "{\"bbox\": ";
+       AddBoxToJson(res_it.get(), tesseract::RIL_SYMBOL, json_str);
+ 
+       if (recognition_done_) {
+         const std::unique_ptr<const char[]> grapheme(
+             res_it->GetUTF8Text(tesseract::RIL_SYMBOL));
+-        json_str << ",\n                      \"text\": \"" << JsonEscape(grapheme.get()).c_str() << "\"";
+-        json_str << ",\n                      \"confidence\": " 
++        json_str << ",\"text\": \"" << JsonEscape(grapheme.get()).c_str() << "\"";
++        json_str << ",\"confidence\": " 
+                 << static_cast<int>(res_it->Confidence(tesseract::RIL_SYMBOL));
+       } else {
+-        json_str << ",\n                      \"text\": null";
+-        json_str << ",\n                      \"confidence\": null";
++        json_str << ",\"text\": null";
++        json_str << ",\"confidence\": null";
+       }
+ 
+-      json_str << ",\n                      \"is_superscript\": "
+-              << static_cast<int>(res_it->SymbolIsSuperscript());
+-      json_str << ",\n                      \"is_subscript\": "
+-              << static_cast<int>(res_it->SymbolIsSubscript());
+-      json_str << ",\n                      \"is_dropcap\": "
+-              << static_cast<int>(res_it->SymbolIsDropcap());
+-
+-      json_str        << "\n                    }";
++      json_str        << "}";
+       first_char = false;
+       
+       res_it->Next(tesseract::RIL_SYMBOL);
+     } while (!res_it->Empty(tesseract::RIL_BLOCK) && 
+              !res_it->IsAtBeginningOf(tesseract::RIL_WORD));
+ 
+-    json_str << "\n                  ]";
+-    json_str << "\n                }";
++    json_str << "]";
++    json_str << "}";
+     first_word = false;
+ 
+     // Close any ending block/paragraph/textline.
+     if (last_word_in_line) {
+-      json_str << "\n              ]\n            }";
++      json_str << "]}";
+       if (!last_word_in_para) {
+         json_str << ",";
+       }
+     }
+     if (last_word_in_para) {
+-      json_str << "\n          ]\n        }";
++      json_str << "]}";
+       if (!last_word_in_block) {
+         json_str << ",";
+       }
+     }
+     if (last_word_in_block) {
+-      json_str << "\n      ]\n    }";
++      json_str << "]}";
+     }
+ 
+   }
+ 
+-  json_str << "\n  ]\n}\n";
++  json_str << "]\n}\n";
+ 
+   const std::string &text = json_str.str();
+   char *result = new char[text.length() + 1];
+@@ -312,7 +242,7 @@ TessJsonRenderer::TessJsonRenderer(const char *outputbase)
+ }
+ 
+ bool TessJsonRenderer::BeginDocumentHandler() {
+-  AppendString("{\n  \"version\": \"" TESSERACT_VERSION_STR "\",\n");
++  AppendString("{\"version\": \"" TESSERACT_VERSION_STR "\",\n");
+   AppendString("  \"pages\": [\n");
+ 
+   return true;
+diff --git a/src/arch_sse/intsimdmatrixsse.cpp b/src/arch_sse/intsimdmatrixsse.cpp
+index d4b8598..6682510 100644
+--- a/src/arch_sse/intsimdmatrixsse.cpp
++++ b/src/arch_sse/intsimdmatrixsse.cpp
+@@ -1,7 +1,6 @@
+ ///////////////////////////////////////////////////////////////////////
+-// File:        intsindmatrixsse.cpp
+-// Description: SSE implementation of 8-bit int SIMD matrix multiply.
+-// Author:      Ray Smith
++// File:        intsimdmatrixsse.cpp
++// Description: matrix-vector product for 8-bit data on WebAssembly SIMD (128 bits).
+ //
+ // (C) Copyright 2017, Google Inc.
+ // Licensed under the Apache License, Version 2.0 (the "License");
+@@ -14,246 +13,133 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ ///////////////////////////////////////////////////////////////////////
++// Epubly: rewritten. Weights are interleaved (pairs of inputs, sets of outputs) so there is no horizontal sum and no
++// scalar tail. Two kernels, picked at run time, because the cheap instructions differ between x86 and ARM. All the
++// arithmetic is on integers: same totals, same product with the scale, same results as before.
+ 
+-#if !defined(__SSE4_1__)
+-#  if defined(__i686__) || defined(__x86_64__)
+-#    error Implementation only for SSE 4.1 capable architectures
+-#  endif
+-#else
++#include "intsimdmatrix.h"
+ 
+-#  include "intsimdmatrix.h"
+-
+-#  include <emmintrin.h>
+-#  include <smmintrin.h>
+-#  include <cstdint>
++#include <wasm_simd128.h>
++#include <cmath>
++#include <cstdint>
++#include <cstring>
++#include <limits>
++#include <vector>
+ 
+ namespace tesseract {
+ 
+-// --- SSE backend configuration ---
+-constexpr int kNumOutputsPerRegister   = 1;
+-constexpr int kMaxOutputRegisters      = 1;
+-constexpr int kNumInputsPerRegister    = 1;
+-constexpr int kNumInputsPerGroup       = 2;
+-
+-static inline void IntDotProduct4xSSE_u16_w8(
+-    const int16_t* __restrict u16,
+-    const int8_t*  __restrict w0,
+-    const int8_t*  __restrict w1,
+-    const int8_t*  __restrict w2,
+-    const int8_t*  __restrict w3,
+-    int n,
+-    int32_t& out0, int32_t& out1, int32_t& out2, int32_t& out3) {
+-
+-  int off = 0;
+-  __m128i acc0 = _mm_setzero_si128();
+-  __m128i acc1 = _mm_setzero_si128();
+-  __m128i acc2 = _mm_setzero_si128();
+-  __m128i acc3 = _mm_setzero_si128();
+-
+-  for (; off + 16 <= n; off += 16) {
+-    // Load 16 int16 inputs: split into low/high 8.
+-    __m128i u_lo = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u16 + off));
+-    __m128i u_hi = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u16 + off + 8));
+-
+-    // Load 4 rows of weights
+-    __m128i w0v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w0 + off));
+-    __m128i w1v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w1 + off));
+-    __m128i w2v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w2 + off));
+-    __m128i w3v = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w3 + off));
+-
+-    // Expand low/high 8 bytes -> 8x i16
+-    __m128i w0_lo = _mm_cvtepi8_epi16(w0v);
+-    __m128i w0_hi = _mm_cvtepi8_epi16(_mm_srli_si128(w0v, 8));
+-    __m128i w1_lo = _mm_cvtepi8_epi16(w1v);
+-    __m128i w1_hi = _mm_cvtepi8_epi16(_mm_srli_si128(w1v, 8));
+-    __m128i w2_lo = _mm_cvtepi8_epi16(w2v);
+-    __m128i w2_hi = _mm_cvtepi8_epi16(_mm_srli_si128(w2v, 8));
+-    __m128i w3_lo = _mm_cvtepi8_epi16(w3v);
+-    __m128i w3_hi = _mm_cvtepi8_epi16(_mm_srli_si128(w3v, 8));
+-
+-    // Pmaddwd
+-    acc0 = _mm_add_epi32(acc0, _mm_madd_epi16(u_lo, w0_lo));
+-    acc0 = _mm_add_epi32(acc0, _mm_madd_epi16(u_hi, w0_hi));
+-
+-    acc1 = _mm_add_epi32(acc1, _mm_madd_epi16(u_lo, w1_lo));
+-    acc1 = _mm_add_epi32(acc1, _mm_madd_epi16(u_hi, w1_hi));
+-
+-    acc2 = _mm_add_epi32(acc2, _mm_madd_epi16(u_lo, w2_lo));
+-    acc2 = _mm_add_epi32(acc2, _mm_madd_epi16(u_hi, w2_hi));
+-
+-    acc3 = _mm_add_epi32(acc3, _mm_madd_epi16(u_lo, w3_lo));
+-    acc3 = _mm_add_epi32(acc3, _mm_madd_epi16(u_hi, w3_hi));
+-  }
++constexpr int kNumOutputsPerRegister = 8;
++constexpr int kMaxOutputRegisters = 4;
++constexpr int kNumInputsPerRegister = 16;
++constexpr int kNumInputsPerGroup = 2;
+ 
+-  // horizontal sum helper
+-  auto hsum4 = [](__m128i v) -> int32_t {
+-    __m128i tmp = _mm_shuffle_epi32(v, _MM_SHUFFLE(1,0,3,2));
+-    v = _mm_add_epi32(v, tmp);
+-    tmp = _mm_shuffle_epi32(v, _MM_SHUFFLE(2,3,0,1));
+-    v = _mm_add_epi32(v, tmp);
+-    return _mm_cvtsi128_si32(v);
+-  };
+-
+-  int32_t s0 = hsum4(acc0);
+-  int32_t s1 = hsum4(acc1);
+-  int32_t s2 = hsum4(acc2);
+-  int32_t s3 = hsum4(acc3);
+-
+-  // scalar tail
+-  for (; off < n; ++off) {
+-    int32_t uval = static_cast<int32_t>(u16[off]);
+-    s0 += uval * static_cast<int32_t>(w0[off]);
+-    s1 += uval * static_cast<int32_t>(w1[off]);
+-    s2 += uval * static_cast<int32_t>(w2[off]);
+-    s3 += uval * static_cast<int32_t>(w3[off]);
++// The NaN made by an invalid operation has the sign bit set on x86 and clear on ARM.
++static bool EhX86() {
++  static const volatile float infinito = std::numeric_limits<float>::infinity();
++  return std::signbit(infinito - infinito);
++}
++static const bool eh_x86 = EhX86();
++
++// result (N/4 registers) += bias * 127, to float, times scale.
++template <int N>
++static inline void Fecha(v128_t *r, const int8_t *wi, const TFloat *scales, TFloat *v) {
++  const v128_t k127 = wasm_i32x4_const_splat(INT8_MAX);
++  for (int o = 0; o < N; o += 8) {
++    v128_t b = wasm_i16x8_load8x8(wi + o);
++    v128_t b0 = wasm_i32x4_mul(wasm_i32x4_extend_low_i16x8(b), k127);
++    v128_t b1 = wasm_i32x4_mul(wasm_i32x4_extend_high_i16x8(b), k127);
++    v128_t f0 = wasm_f32x4_convert_i32x4(wasm_i32x4_add(r[o / 4], b0));
++    v128_t f1 = wasm_f32x4_convert_i32x4(wasm_i32x4_add(r[o / 4 + 1], b1));
++    wasm_v128_store(v + o, wasm_f32x4_mul(f0, wasm_v128_load(scales + o)));
++    wasm_v128_store(v + o + 4, wasm_f32x4_mul(f1, wasm_v128_load(scales + o + 4)));
+   }
+-
+-  out0 = s0; out1 = s1; out2 = s2; out3 = s3;
+ }
+ 
+-// Dot product between pre-expanded u16 (int16) and weights w8 (int8).
+-// n = rounded_num_in (multiple of kNumInputsPerGroup).
+-static inline int32_t IntDotProductSSE_u16(const int16_t* __restrict u16,
+-                                           const int8_t*  __restrict w8,
+-                                           int n) {
+-  int offset = 0;
+-  __m128i acc0 = _mm_setzero_si128();
+-  __m128i acc1 = _mm_setzero_si128();
+-
+-  // Main loop: 16 inputs per iteration.
+-  for (; offset + 16 <= n; offset += 16) {
+-    // Load 16 int16 inputs: split into low/high 8.
+-    __m128i u_lo = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u16 + offset));      // 8x i16
+-    __m128i u_hi = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u16 + offset + 8));  // 8x i16
+-
+-    // Load 16 weight bytes.
+-    __m128i w   = _mm_loadu_si128(reinterpret_cast<const __m128i*>(w8 + offset));
+-    __m128i w_lo = _mm_cvtepi8_epi16(w);                      // low 8 -> 8x i16
+-    __m128i w_hi = _mm_cvtepi8_epi16(_mm_srli_si128(w, 8));   // high 8 -> 8x i16
+-
+-    // Pmaddwd
+-    acc0 = _mm_add_epi32(acc0, _mm_madd_epi16(u_lo, w_lo));
+-    acc1 = _mm_add_epi32(acc1, _mm_madd_epi16(u_hi, w_hi));
++// x86: pmovsxbw + pmaddwd + paddd for each 8 weights. u16: inputs already widened to 16 bits.
++template <int N>
++static void ParteX86(const int8_t *wi, const TFloat *scales, const int16_t *u16, int num_in, TFloat *v) {
++  v128_t r[N / 4];
++#pragma clang loop unroll(full)
++  for (int k = 0; k < N / 4; ++k) r[k] = wasm_i32x4_const_splat(0);
++  for (int j = 0; j < num_in; j += 2) {
++    const v128_t rep = wasm_v128_load32_splat(u16 + j);
++#pragma clang loop unroll(full)
++    for (int k = 0; k < N / 4; ++k) {
++      r[k] = wasm_i32x4_add(r[k], wasm_i32x4_dot_i16x8(wasm_i16x8_load8x8(wi + 8 * k), rep));
++    }
++    wi += 2 * N;
+   }
++  Fecha<N>(r, wi, scales, v);
++}
+ 
+-  __m128i sum = _mm_add_epi32(acc0, acc1);
+-
+-  // Leftover 8 inputs.
+-  if (offset + 8 <= n) {
+-    __m128i u8 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u16 + offset)); // 8x i16
+-    __m128i w8v = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(w8 + offset)); // 8x i8 in low 64b
+-    offset += 8;
+-
+-    __m128i w16 = _mm_cvtepi8_epi16(w8v);
+-    sum = _mm_add_epi32(sum, _mm_madd_epi16(u8, w16));
++// ARM: smull/smull2 on the bytes and sadalp. Two groups of inputs are added in 16 bits first (2 * 127 * 127 < 32768).
++template <int N>
++static void ParteARM(const int8_t *wi, const TFloat *scales, const int8_t *u, int num_in, TFloat *v) {
++  v128_t r[N / 4];
++#pragma clang loop unroll(full)
++  for (int k = 0; k < N / 4; ++k) r[k] = wasm_i32x4_const_splat(0);
++  int j = 0;
++  for (; j + 4 <= num_in; j += 4) {
++    const v128_t ra = wasm_v128_load16_splat(u + j), rb = wasm_v128_load16_splat(u + j + 2);
++#pragma clang loop unroll(full)
++    for (int k = 0; k < N / 4; k += 2) {
++      const v128_t a = wasm_v128_load(wi + 8 * k), b = wasm_v128_load(wi + 2 * N + 8 * k);
++      v128_t lo = wasm_i16x8_add(wasm_i16x8_extmul_low_i8x16(a, ra), wasm_i16x8_extmul_low_i8x16(b, rb));
++      v128_t hi = wasm_i16x8_add(wasm_i16x8_extmul_high_i8x16(a, ra), wasm_i16x8_extmul_high_i8x16(b, rb));
++      r[k] = wasm_i32x4_add(r[k], wasm_i32x4_extadd_pairwise_i16x8(lo));
++      r[k + 1] = wasm_i32x4_add(r[k + 1], wasm_i32x4_extadd_pairwise_i16x8(hi));
++    }
++    wi += 4 * N;
+   }
+-
+-  // Horizontal sum of 4 lanes.
+-  __m128i tmp = _mm_shuffle_epi32(sum, _MM_SHUFFLE(1,0,3,2));
+-  sum = _mm_add_epi32(sum, tmp);
+-  tmp = _mm_shuffle_epi32(sum, _MM_SHUFFLE(2,3,0,1));
+-  sum = _mm_add_epi32(sum, tmp);
+-
+-  int32_t result = _mm_cvtsi128_si32(sum);
+-
+-  // Scalar tail (0–7 inputs).
+-  for (; offset < n; ++offset) {
+-    result += static_cast<int32_t>(u16[offset]) *
+-              static_cast<int32_t>(w8[offset]);
++  if (j < num_in) {
++    const v128_t ra = wasm_v128_load16_splat(u + j);
++    for (int k = 0; k < N / 4; k += 2) {
++      const v128_t a = wasm_v128_load(wi + 8 * k);
++      r[k] = wasm_i32x4_add(r[k], wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_low_i8x16(a, ra)));
++      r[k + 1] = wasm_i32x4_add(r[k + 1], wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_high_i8x16(a, ra)));
++    }
++    wi += 2 * N;
+   }
+-  return result;
+-}
+-
+-// Computes part of matrix.vector v = Wu. Computes 1 result.
+-static inline void PartialMatrixDotVector1_u16(const int8_t* wi,
+-                                               const TFloat* scale,
+-                                               const int16_t* u16,
+-                                               int rounded_num_in,
+-                                               TFloat* v) {
+-  int32_t total = IntDotProductSSE_u16(u16, wi, rounded_num_in);
+-  int32_t bias  = static_cast<int32_t>(wi[rounded_num_in]) * INT8_MAX;
+-  *v = (total + bias) * *scale;
++  Fecha<N>(r, wi, scales, v);
+ }
+ 
+-static void matrixDotVector(int dim1, int dim2,
+-                            const int8_t* wi,
+-                            const TFloat* scales,
+-                            const int8_t* u,
+-                            TFloat* v) {
+-  const int num_out = dim1;
++static void matrixDotVector(int dim1, int dim2, const int8_t *wi, const TFloat *scales, const int8_t *u, TFloat *v) {
+   const int num_in = dim2 - 1;
+-
+-  const int rounded_num_in =
+-      IntSimdMatrix::Roundup(num_in, kNumInputsPerGroup);
+-  const int row_stride = rounded_num_in + 1;
+-
+-  // --- Pre-expand u to int16 once ---
+-  std::vector<int16_t> u16;
+-  u16.resize(rounded_num_in, 0);
+-
+-  int i = 0;
+-  // Vectorized expand in chunks of 16 bytes.
+-  for (; i + 16 <= num_in; i += 16) {
+-    __m128i u8 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(u + i));
+-    __m128i lo = _mm_cvtepi8_epi16(u8);                     // first 8
+-    __m128i hi = _mm_cvtepi8_epi16(_mm_srli_si128(u8, 8));  // next 8
+-    _mm_storeu_si128(reinterpret_cast<__m128i*>(u16.data() + i), lo);
+-    _mm_storeu_si128(reinterpret_cast<__m128i*>(u16.data() + i + 8), hi);
+-  }
+-  // Tail for remaining inputs.
+-  for (; i < num_in; ++i) {
+-    u16[i] = static_cast<int16_t>(u[i]);
+-  }
+-  // Any padded elements [num_in .. rounded_num_in) stay 0.
+-
+-  int out = 0;
+-  
+-  // ---- 4-row fusion ----
+-  for (; out + 3 < num_out; out += 4) {
+-    int32_t s0, s1, s2, s3;
+-    IntDotProduct4xSSE_u16_w8(u16.data(),
+-                              wi + 0*row_stride,
+-                              wi + 1*row_stride,
+-                              wi + 2*row_stride,
+-                              wi + 3*row_stride,
+-                              rounded_num_in,
+-                              s0, s1, s2, s3);
+-
+-    int32_t b0 = wi[0*row_stride + rounded_num_in] * INT8_MAX;
+-    int32_t b1 = wi[1*row_stride + rounded_num_in] * INT8_MAX;
+-    int32_t b2 = wi[2*row_stride + rounded_num_in] * INT8_MAX;
+-    int32_t b3 = wi[3*row_stride + rounded_num_in] * INT8_MAX;
+-
+-    v[0] = (s0 + b0) * scales[0];
+-    v[1] = (s1 + b1) * scales[1];
+-    v[2] = (s2 + b2) * scales[2];
+-    v[3] = (s3 + b3) * scales[3];
+-
+-    wi     += 4 * row_stride;
+-    scales += 4;
+-    v      += 4;
+-  }
+-
+-  // tail (0~3 outputs)
+-  for (; out < num_out; ++out) {
+-    PartialMatrixDotVector1_u16(wi, scales, u16.data(), rounded_num_in, v);
+-    wi += row_stride; ++scales; ++v;
++  const int rounded_num_in = IntSimdMatrix::Roundup(num_in, kNumInputsPerGroup);
++  const int rounded_num_out = IntSimdMatrix::Roundup(dim1, kNumOutputsPerRegister);
++  int falta = rounded_num_out;
++  auto anda = [&](int n) {
++    wi += (rounded_num_in + 1) * n;
++    scales += n;
++    v += n;
++    falta -= n;
++  };
++  if (eh_x86) {
++    int16_t pilha[1024];
++    std::vector<int16_t> monte;
++    int16_t *u16 = pilha;
++    if (rounded_num_in + 16 > 1024) {
++      monte.resize(rounded_num_in + 16);
++      u16 = monte.data();
++    }
++    for (int i = 0; i < rounded_num_in; i += 8) wasm_v128_store(u16 + i, wasm_i16x8_load8x8(u + i));
++    if (rounded_num_in > num_in) u16[num_in] = 0;
++    while (falta >= 32) { ParteX86<32>(wi, scales, u16, rounded_num_in, v); anda(32); }
++    if (falta >= 16) { ParteX86<16>(wi, scales, u16, rounded_num_in, v); anda(16); }
++    if (falta >= 8) ParteX86<8>(wi, scales, u16, rounded_num_in, v);
++  } else {
++    while (falta >= 32) { ParteARM<32>(wi, scales, u, rounded_num_in, v); anda(32); }
++    if (falta >= 16) { ParteARM<16>(wi, scales, u, rounded_num_in, v); anda(16); }
++    if (falta >= 8) ParteARM<8>(wi, scales, u, rounded_num_in, v);
+   }
+-
+ }
+ 
+ const IntSimdMatrix IntSimdMatrix::intSimdMatrixSSE = {
+     matrixDotVector,
+-    // Number of 32 bit outputs held in each register.
+     kNumOutputsPerRegister,
+-    // Maximum number of registers that we will use to hold outputs.
+     kMaxOutputRegisters,
+-    // Number of 8 bit inputs in the inputs register.
+     kNumInputsPerRegister,
+-    // Number of inputs in each weight group.
+     kNumInputsPerGroup
+ };
+ 
+ } // namespace tesseract.
+-
+-#endif
+diff --git a/src/ccmain/thresholder.cpp b/src/ccmain/thresholder.cpp
+index 3ddf316..9c06d2b 100644
+--- a/src/ccmain/thresholder.cpp
++++ b/src/ccmain/thresholder.cpp
+@@ -22,6 +22,10 @@
+ #endif
+ 
+ #include "otsuthr.h"
++#ifdef __wasm_simd128__
++#  include <wasm_simd128.h>
++#endif
++#include <algorithm>
+ #include "thresholder.h"
+ #include "tprintf.h" // for tprintf
+ 
+@@ -445,7 +449,25 @@ void ImageThresholder::ThresholdRectToPix(Image src_pix, int num_channels, const
+   for (int y = 0; y < rect_height_; ++y) {
+     const uint32_t *linedata = srcdata + (y + rect_top_) * src_wpl;
+     uint32_t *pixline = pixdata + y * wpl;
+-    for (int x = 0; x < rect_width_; ++x) {
++    int x = 0;
++#ifdef __wasm_simd128__
++    // Epubly: grey image, 32 pixels (one word of the 1-bit result) at a time. Leptonica keeps the first pixel in the
++    // highest byte (or bit) of each word, so reversing the order of the words puts pixel 0 in the highest bit.
++    if (num_channels == 1 && rect_left_ == 0 && hi_values[0] >= 0) {
++      const v128_t lim = wasm_i8x16_splat(static_cast<int8_t>(std::min(255, std::max(0, thresholds[0]))));
++      const bool acima = hi_values[0] == 0 ? true : false; // black when (pixel > threshold) == acima
++      for (; thresholds[0] >= 0 && x + 32 <= rect_width_; x += 32) {
++        uint32_t bits = 0;
++        for (int k = 0; k < 2; ++k) {
++          v128_t p = wasm_v128_load(linedata + x / 4 + 4 * k);
++          p = wasm_i32x4_shuffle(p, p, 3, 2, 1, 0);
++          bits = (bits << 16) | wasm_i8x16_bitmask(wasm_u8x16_gt(p, lim));
++        }
++        pixline[x / 32] = acima ? bits : ~bits;
++      }
++    }
++#endif
++    for (; x < rect_width_; ++x) {
+       bool white_result = true;
+       for (int ch = 0; ch < num_channels; ++ch) {
+         int pixel = GET_DATA_BYTE(linedata, (x + rect_left_) * num_channels + ch);
+diff --git a/src/ccstruct/matrix.h b/src/ccstruct/matrix.h
+index a97912a..dc3ac3d 100644
+--- a/src/ccstruct/matrix.h
++++ b/src/ccstruct/matrix.h
+@@ -280,6 +280,13 @@ public:
+   }
+   // Allow access using array[column][row]. NOTE that the indices are
+   // in the same left-to-right order as the () indexing.
++  // Epubly: same address as [column] without the virtual index() call. Only for plain (not band) arrays.
++  T *linha(int column) {
++    return array_ + column * dim2_;
++  }
++  const T *linha(int column) const {
++    return array_ + column * dim2_;
++  }
+   T *operator[](int column) {
+     return &array_[this->index(column, 0)];
+   }
+diff --git a/src/ccstruct/otsuthr.cpp b/src/ccstruct/otsuthr.cpp
+index ddceecf..d5b0be6 100644
+--- a/src/ccstruct/otsuthr.cpp
++++ b/src/ccstruct/otsuthr.cpp
+@@ -149,15 +149,29 @@ void HistogramRect(Image src_pix, int channel, int left, int top, int width, int
+   channel = ClipToRange(channel, 0, num_channels - 1);
+   int bottom = top + height;
+   memset(histogram, 0, sizeof(*histogram) * kHistogramSize);
++  int parcial[4][kHistogramSize] = {};
+   int src_wpl = pixGetWpl(src_pix);
+   l_uint32 *srcdata = pixGetData(src_pix);
+   for (int y = top; y < bottom; ++y) {
+     const l_uint32 *linedata = srcdata + y * src_wpl;
+-    for (int x = 0; x < width; ++x) {
++    int x = 0;
++    if (num_channels == 1 && left == 0) {   // Epubly: the order of the pixels does not matter for a histogram
++      const uint8_t *p = reinterpret_cast<const uint8_t *>(linedata);
++      for (; x + 4 <= width; x += 4) {
++        ++parcial[0][p[x]];
++        ++parcial[1][p[x + 1]];
++        ++parcial[2][p[x + 2]];
++        ++parcial[3][p[x + 3]];
++      }
++    }
++    for (; x < width; ++x) {
+       int pixel = GET_DATA_BYTE(linedata, (x + left) * num_channels + channel);
+       ++histogram[pixel];
+     }
+   }
++  for (int i = 0; i < kHistogramSize; ++i) {
++    histogram[i] += parcial[0][i] + parcial[1][i] + parcial[2][i] + parcial[3][i];
++  }
+ }
+ 
+ // Computes the Otsu threshold(s) for the given histogram.
+diff --git a/src/lstm/convolve.cpp b/src/lstm/convolve.cpp
+index 6cfaa06..03ed042 100644
+--- a/src/lstm/convolve.cpp
++++ b/src/lstm/convolve.cpp
+@@ -61,6 +61,22 @@ void Convolve::Forward(bool debug, const NetworkIO &input, const TransposedArray
+     // Stack x_scale groups of y_scale * ni_ inputs together.
+     int t = dest_index.t();
+     int out_ix = 0;
++    // Epubly: away from the borders every neighbour exists, so the source rows are plain offsets from this one.
++    {
++      const StrideMap &map = output->stride_map();
++      int b = dest_index.index(FD_BATCH), h = dest_index.index(FD_HEIGHT), w = dest_index.index(FD_WIDTH);
++      (void)b;
++      if (h >= half_y_ && h + half_y_ <= dest_index.MaxIndexOfDim(FD_HEIGHT) && w >= half_x_ &&
++          w + half_x_ <= dest_index.MaxIndexOfDim(FD_WIDTH)) {
++        int dy = map.Size(FD_WIDTH);
++        for (int x = -half_x_; x <= half_x_; ++x) {
++          for (int y = -half_y_; y <= half_y_; ++y, out_ix += ni_) {
++            output->CopyTimeStepGeneral(t, out_ix, ni_, input, t + x + y * dy, 0);
++          }
++        }
++        continue;
++      }
++    }
+     for (int x = -half_x_; x <= half_x_; ++x, out_ix += y_scale * ni_) {
+       StrideMap::Index x_index(dest_index);
+       if (!x_index.AddOffset(x, FD_WIDTH)) {
+diff --git a/src/lstm/functions.h b/src/lstm/functions.h
+index 1e71b2f..1cceb9e 100644
+--- a/src/lstm/functions.h
++++ b/src/lstm/functions.h
+@@ -29,6 +29,11 @@
+ #  undef _OPENMP // Disable open mp to get the outputs in sync.
+ #endif
+ 
++#if defined(__wasm_simd128__) && defined(FAST_FLOAT)
++#  include <wasm_simd128.h>
++#  define EPUBLY_SIMD 1
++#endif
++
+ namespace tesseract {
+ 
+ // Size of static tables.
+@@ -167,6 +172,50 @@ inline void FuncInplace(int n, TFloat *inout) {
+     inout[i] = f(inout[i]);
+   }
+ }
++#ifdef EPUBLY_SIMD
++// Epubly: the same table look-up and linear interpolation as Tanh() and Logistic() above, four values at a time.
++// Every operation is the scalar one, in the same order, so results are bit-identical.
++template <bool kLogistic>
++inline v128_t TableFunc4(v128_t x) {
++  const TFloat *table = kLogistic ? LogisticTable : TanhTable;
++  const v128_t one = wasm_f32x4_const_splat(1.0f);
++  v128_t neg = wasm_f32x4_lt(x, wasm_f32x4_const_splat(0.0f));
++  v128_t s = wasm_f32x4_mul(wasm_v128_bitselect(wasm_f32x4_neg(x), x, neg), wasm_f32x4_const_splat(kScaleFactor));
++  v128_t idx = wasm_u32x4_trunc_sat_f32x4(s);
++  v128_t big = wasm_u32x4_ge(idx, wasm_u32x4_const_splat(kTableSize - 1));
++  v128_t ix = wasm_u32x4_min(idx, wasm_u32x4_const_splat(kTableSize - 2));
++  v128_t ab = wasm_v128_load64_zero(table + wasm_u32x4_extract_lane(ix, 0));
++  ab = wasm_v128_load64_lane(table + wasm_u32x4_extract_lane(ix, 1), ab, 1);
++  v128_t cd = wasm_v128_load64_zero(table + wasm_u32x4_extract_lane(ix, 2));
++  cd = wasm_v128_load64_lane(table + wasm_u32x4_extract_lane(ix, 3), cd, 1);
++  v128_t t0 = wasm_i32x4_shuffle(ab, cd, 0, 2, 4, 6);
++  v128_t t1 = wasm_i32x4_shuffle(ab, cd, 1, 3, 5, 7);
++  v128_t r = wasm_f32x4_add(t0, wasm_f32x4_mul(wasm_f32x4_sub(t1, t0), wasm_f32x4_sub(s, wasm_f32x4_convert_i32x4(ix))));
++  r = wasm_v128_bitselect(one, r, big);
++  return wasm_v128_bitselect(kLogistic ? wasm_f32x4_sub(one, r) : wasm_f32x4_neg(r), r, neg);
++}
++template <>
++inline void FuncInplace<FFunc>(int n, TFloat *inout) {
++  int i = 0;
++  for (; i + 4 <= n; i += 4) {
++    wasm_v128_store(inout + i, TableFunc4<true>(wasm_v128_load(inout + i)));
++  }
++  for (; i < n; ++i) {
++    inout[i] = Logistic(inout[i]);
++  }
++}
++template <>
++inline void FuncInplace<GFunc>(int n, TFloat *inout) {
++  int i = 0;
++  for (; i + 4 <= n; i += 4) {
++    wasm_v128_store(inout + i, TableFunc4<false>(wasm_v128_load(inout + i)));
++  }
++  for (; i < n; ++i) {
++    inout[i] = Tanh(inout[i]);
++  }
++}
++#endif
++
+ // Applies Func to u and multiplies the result by v component-wise,
+ // putting the product in out, all of size n.
+ template <class Func>
+@@ -176,6 +225,18 @@ inline void FuncMultiply(const TFloat *u, const TFloat *v, int n, TFloat *out) {
+     out[i] = f(u[i]) * v[i];
+   }
+ }
++#ifdef EPUBLY_SIMD
++template <>
++inline void FuncMultiply<HFunc>(const TFloat *u, const TFloat *v, int n, TFloat *out) {
++  int i = 0;
++  for (; i + 4 <= n; i += 4) {
++    wasm_v128_store(out + i, wasm_f32x4_mul(TableFunc4<false>(wasm_v128_load(u + i)), wasm_v128_load(v + i)));
++  }
++  for (; i < n; ++i) {
++    out[i] = Tanh(u[i]) * v[i];
++  }
++}
++#endif
+ // Applies the Softmax function in-place to inout, of size n.
+ template <typename T>
+ inline void SoftmaxInPlace(int n, T *inout) {
+diff --git a/src/lstm/maxpool.cpp b/src/lstm/maxpool.cpp
+index c097f59..b0ab6a0 100644
+--- a/src/lstm/maxpool.cpp
++++ b/src/lstm/maxpool.cpp
+@@ -37,7 +37,8 @@ bool Maxpool::DeSerialize(TFile *fp) {
+ void Maxpool::Forward(bool debug, const NetworkIO &input, const TransposedArray *input_transpose,
+                       NetworkScratch *scratch, NetworkIO *output) {
+   output->ResizeScaled(input, x_scale_, y_scale_, no_);
+-  maxes_.ResizeNoInit(output->Width(), ni_);
++  bool treina = IsTraining();
++  if (treina) maxes_.ResizeNoInit(output->Width(), ni_);
+   back_map_ = input.stride_map();
+ 
+   StrideMap::Index dest_index(output->stride_map());
+@@ -48,10 +49,10 @@ void Maxpool::Forward(bool debug, const NetworkIO &input, const TransposedArray
+                                dest_index.index(FD_WIDTH) * x_scale_);
+     // Find the max input out of x_scale_ groups of y_scale_ inputs.
+     // Do it independently for each input dimension.
+-    int *max_line = maxes_[out_t];
++    int *max_line = treina ? maxes_[out_t] : nullptr;
+     int in_t = src_index.t();
+     output->CopyTimeStepFrom(out_t, input, in_t);
+-    for (int i = 0; i < ni_; ++i) {
++    for (int i = 0; treina && i < ni_; ++i) {
+       max_line[i] = in_t;
+     }
+     for (int x = 0; x < x_scale_; ++x) {
+diff --git a/src/lstm/networkio.cpp b/src/lstm/networkio.cpp
+index 3cb068c..a7cff8a 100644
+--- a/src/lstm/networkio.cpp
++++ b/src/lstm/networkio.cpp
+@@ -98,9 +98,9 @@ void NetworkIO::ZeroInvalidElements() {
+         StrideMap::Index z_index(y_index);
+         z_index.AddOffset(end_x, FD_WIDTH);
+         if (int_mode_) {
+-          ZeroVector(fill_size, i_[z_index.t()]);
++          ZeroVector(fill_size, i_.linha(z_index.t()));
+         } else {
+-          ZeroVector(fill_size, f_[z_index.t()]);
++          ZeroVector(fill_size, f_.linha(z_index.t()));
+         }
+       } while (y_index.AddOffset(1, FD_HEIGHT));
+     }
+@@ -111,9 +111,9 @@ void NetworkIO::ZeroInvalidElements() {
+       y_index.AddOffset(end_y, FD_HEIGHT);
+       int fill_size = num_features * full_width * (full_height - end_y);
+       if (int_mode_) {
+-        ZeroVector(fill_size, i_[y_index.t()]);
++        ZeroVector(fill_size, i_.linha(y_index.t()));
+       } else {
+-        ZeroVector(fill_size, f_[y_index.t()]);
++        ZeroVector(fill_size, f_.linha(y_index.t()));
+       }
+     }
+   } while (b_index.AddOffset(1, FD_BATCH));
+@@ -290,9 +290,9 @@ void NetworkIO::Copy1DGreyImage(int batch, Image pix, float black, float contras
+ void NetworkIO::SetPixel(int t, int f, int pixel, float black, float contrast) {
+   float float_pixel = (pixel - black) / contrast - 1.0f;
+   if (int_mode_) {
+-    i_[t][f] = ClipToRange<int>(IntCastRounded((INT8_MAX + 1) * float_pixel), -INT8_MAX, INT8_MAX);
++    i_.linha(t)[f] = ClipToRange<int>(IntCastRounded((INT8_MAX + 1) * float_pixel), -INT8_MAX, INT8_MAX);
+   } else {
+-    f_[t][f] = float_pixel;
++    f_.linha(t)[f] = float_pixel;
+   }
+ }
+ 
+@@ -316,7 +316,7 @@ Image NetworkIO::ToPix() const {
+     int im_y = top_im_y;
+     int t = index.t();
+     if (int_mode_) {
+-      const int8_t *features = i_[t];
++      const int8_t *features = i_.linha(t);
+       for (int y = 0; y < num_features; ++y, im_y += im_height) {
+         int pixel = features[y * feature_factor];
+         // 1 or 2 features use greyscale.
+@@ -342,7 +342,7 @@ Image NetworkIO::ToPix() const {
+                     (red << L_RED_SHIFT) | (green << L_GREEN_SHIFT) | (blue << L_BLUE_SHIFT));
+       }
+     } else {
+-      const float *features = f_[t];
++      const float *features = f_.linha(t);
+       for (int y = 0; y < num_features; ++y, im_y += im_height) {
+         float pixel = features[y * feature_factor];
+         // 1 or 2 features use greyscale.
+@@ -381,9 +381,9 @@ void NetworkIO::Print(int num) const {
+     for (int t = 0; t < Width(); ++t) {
+       if (num == 0 || t < num || t + num >= Width()) {
+         if (int_mode_) {
+-          tprintf(" %g", static_cast<float>(i_[t][y]) / INT8_MAX);
++          tprintf(" %g", static_cast<float>(i_.linha(t)[y]) / INT8_MAX);
+         } else {
+-          tprintf(" %g", f_[t][y]);
++          tprintf(" %g", f_.linha(t)[y]);
+         }
+       }
+     }
+@@ -395,9 +395,9 @@ void NetworkIO::Print(int num) const {
+ void NetworkIO::CopyTimeStepFrom(int dest_t, const NetworkIO &src, int src_t) {
+   ASSERT_HOST(int_mode_ == src.int_mode_);
+   if (int_mode_) {
+-    memcpy(i_[dest_t], src.i_[src_t], i_.dim2() * sizeof(i_[0][0]));
++    memcpy(i_.linha(dest_t), src.i_.linha(src_t), i_.dim2() * sizeof(i_.linha(0)[0]));
+   } else {
+-    memcpy(f_[dest_t], src.f_[src_t], f_.dim2() * sizeof(f_[0][0]));
++    memcpy(f_.linha(dest_t), src.f_.linha(src_t), f_.dim2() * sizeof(f_.linha(0)[0]));
+   }
+ }
+ 
+@@ -406,22 +406,22 @@ void NetworkIO::CopyTimeStepGeneral(int dest_t, int dest_offset, int num_feature
+                                     const NetworkIO &src, int src_t, int src_offset) {
+   ASSERT_HOST(int_mode_ == src.int_mode_);
+   if (int_mode_) {
+-    memcpy(i_[dest_t] + dest_offset, src.i_[src_t] + src_offset, num_features * sizeof(i_[0][0]));
++    memcpy(i_.linha(dest_t) + dest_offset, src.i_.linha(src_t) + src_offset, num_features * sizeof(i_.linha(0)[0]));
+   } else {
+-    memcpy(f_[dest_t] + dest_offset, src.f_[src_t] + src_offset, num_features * sizeof(f_[0][0]));
++    memcpy(f_.linha(dest_t) + dest_offset, src.f_.linha(src_t) + src_offset, num_features * sizeof(f_.linha(0)[0]));
+   }
+ }
+ 
+ // Sets the given range to random values.
+ void NetworkIO::Randomize(int t, int offset, int num_features, TRand *randomizer) {
+   if (int_mode_) {
+-    int8_t *line = i_[t] + offset;
++    int8_t *line = i_.linha(t) + offset;
+     for (int i = 0; i < num_features; ++i) {
+       line[i] = IntCastRounded(randomizer->SignedRand(INT8_MAX));
+     }
+   } else {
+     // float mode.
+-    float *line = f_[t] + offset;
++    float *line = f_.linha(t) + offset;
+     for (int i = 0; i < num_features; ++i) {
+       line[i] = randomizer->SignedRand(1.0);
+     }
+@@ -462,7 +462,7 @@ void NetworkIO::ScoresOverRange(int t_start, int t_end, int choice, int null_ch,
+   float ratings[3] = {0.0f, 0.0f, 0.0f};
+   float certs[3] = {0.0f, 0.0f, 0.0f};
+   for (int t = t_start; t < t_end; ++t) {
+-    const float *line = f_[t];
++    const float *line = f_.linha(t);
+     float score = ProbToCertainty(line[choice]);
+     float zero = ProbToCertainty(line[null_ch]);
+     if (t == t_start) {
+@@ -502,7 +502,7 @@ int NetworkIO::BestLabel(int t, int not_this, int not_that, float *score) const
+   ASSERT_HOST(!int_mode_);
+   int best_index = -1;
+   float best_score = -FLT_MAX;
+-  const float *line = f_[t];
++  const float *line = f_.linha(t);
+   for (int i = 0; i < f_.dim2(); ++i) {
+     if (line[i] > best_score && i != not_this && i != not_that) {
+       best_score = line[i];
+@@ -549,7 +549,7 @@ void NetworkIO::SetActivations(int t, int label, float ok_score) {
+   ASSERT_HOST(!int_mode_);
+   int num_classes = NumFeatures();
+   float bad_score = (1.0f - ok_score) / (num_classes - 1);
+-  float *targets = f_[t];
++  float *targets = f_.linha(t);
+   for (int i = 0; i < num_classes; ++i) {
+     targets[i] = bad_score;
+   }
+@@ -564,7 +564,7 @@ void NetworkIO::EnsureBestLabel(int t, int label) {
+     // Output value needs enhancing. Third all the other elements and add the
+     // remainder to best_label.
+     int num_classes = NumFeatures();
+-    float *targets = f_[t];
++    float *targets = f_.linha(t);
+     for (int c = 0; c < num_classes; ++c) {
+       if (c == label) {
+         targets[c] += (1.0 - targets[c]) * (2 / 3.0);
+@@ -591,13 +591,13 @@ float NetworkIO::ProbToCertainty(float prob) {
+ bool NetworkIO::AnySuspiciousTruth(float confidence_thr) const {
+   int num_features = NumFeatures();
+   for (int t = 0; t < Width(); ++t) {
+-    const float *features = f_[t];
++    const float *features = f_.linha(t);
+     for (int y = 0; y < num_features; ++y) {
+       float grad = features[y];
+       if (grad < -confidence_thr) {
+         // Correcting strong output. Check for movement.
+-        if ((t == 0 || f_[t - 1][y] < confidence_thr / 2) &&
+-            (t + 1 == Width() || f_[t + 1][y] < confidence_thr / 2)) {
++        if ((t == 0 || f_.linha(t - 1)[y] < confidence_thr / 2) &&
++            (t + 1 == Width() || f_.linha(t + 1)[y] < confidence_thr / 2)) {
+           return true; // No strong positive on either side.
+         }
+       }
+@@ -609,12 +609,12 @@ bool NetworkIO::AnySuspiciousTruth(float confidence_thr) const {
+ // Reads a single timestep to floats in the range [-1, 1].
+ void NetworkIO::ReadTimeStep(int t, TFloat *output) const {
+   if (int_mode_) {
+-    const int8_t *line = i_[t];
++    const int8_t *line = i_.linha(t);
+     for (int i = 0; i < i_.dim2(); ++i) {
+       output[i] = static_cast<TFloat>(line[i]) / INT8_MAX;
+     }
+   } else {
+-    const float *line = f_[t];
++    const float *line = f_.linha(t);
+     for (int i = 0; i < f_.dim2(); ++i) {
+       output[i] = static_cast<TFloat>(line[i]);
+     }
+@@ -625,12 +625,12 @@ void NetworkIO::ReadTimeStep(int t, TFloat *output) const {
+ void NetworkIO::AddTimeStep(int t, TFloat *inout) const {
+   int num_features = NumFeatures();
+   if (int_mode_) {
+-    const int8_t *line = i_[t];
++    const int8_t *line = i_.linha(t);
+     for (int i = 0; i < num_features; ++i) {
+       inout[i] += static_cast<TFloat>(line[i]) / INT8_MAX;
+     }
+   } else {
+-    const float *line = f_[t];
++    const float *line = f_.linha(t);
+     for (int i = 0; i < num_features; ++i) {
+       inout[i] += line[i];
+     }
+@@ -640,12 +640,12 @@ void NetworkIO::AddTimeStep(int t, TFloat *inout) const {
+ // Adds part of a single timestep to floats.
+ void NetworkIO::AddTimeStepPart(int t, int offset, int num_features, float *inout) const {
+   if (int_mode_) {
+-    const int8_t *line = i_[t] + offset;
++    const int8_t *line = i_.linha(t) + offset;
+     for (int i = 0; i < num_features; ++i) {
+       inout[i] += static_cast<float>(line[i]) / INT8_MAX;
+     }
+   } else {
+-    const float *line = f_[t] + offset;
++    const float *line = f_.linha(t) + offset;
+     for (int i = 0; i < num_features; ++i) {
+       inout[i] += line[i];
+     }
+@@ -661,12 +661,28 @@ void NetworkIO::WriteTimeStep(int t, const TFloat *input) {
+ // num_features elements of input to (*this)[t], starting at offset.
+ void NetworkIO::WriteTimeStepPart(int t, int offset, int num_features, const TFloat *input) {
+   if (int_mode_) {
+-    int8_t *line = i_[t] + offset;
+-    for (int i = 0; i < num_features; ++i) {
++    int8_t *line = i_.linha(t) + offset;
++    int i = 0;
++#ifdef EPUBLY_SIMD
++    // Epubly: same rounding (half away from zero) and clipping, eight values at a time.
++    const v128_t escala = wasm_f32x4_const_splat(INT8_MAX), meio = wasm_f32x4_const_splat(0.5f);
++    const v128_t teto = wasm_i32x4_const_splat(INT8_MAX);
++    auto inteiro = [&](const TFloat *p) {
++      v128_t m = wasm_f32x4_mul(wasm_v128_load(p), escala);
++      v128_t neg = wasm_i32x4_shr(m, 31);
++      v128_t k = wasm_i32x4_min(wasm_i32x4_trunc_sat_f32x4(wasm_f32x4_add(wasm_f32x4_abs(m), meio)), teto);
++      return wasm_i32x4_sub(wasm_v128_xor(k, neg), neg);
++    };
++    for (; i + 8 <= num_features; i += 8) {
++      v128_t s = wasm_i16x8_narrow_i32x4(inteiro(input + i), inteiro(input + i + 4));
++      wasm_v128_store64_lane(line + i, wasm_i8x16_narrow_i16x8(s, s), 0);
++    }
++#endif
++    for (; i < num_features; ++i) {
+       line[i] = ClipToRange<int>(IntCastRounded(input[i] * INT8_MAX), -INT8_MAX, INT8_MAX);
+     }
+   } else {
+-    float *line = f_[t] + offset;
++    float *line = f_.linha(t) + offset;
+     for (int i = 0; i < num_features; ++i) {
+       line[i] = static_cast<float>(input[i]);
+     }
+@@ -678,8 +694,14 @@ void NetworkIO::MaxpoolTimeStep(int dest_t, const NetworkIO &src, int src_t, int
+   ASSERT_HOST(int_mode_ == src.int_mode_);
+   if (int_mode_) {
+     int dim = i_.dim2();
+-    int8_t *dest_line = i_[dest_t];
+-    const int8_t *src_line = src.i_[src_t];
++    int8_t *dest_line = i_.linha(dest_t);
++    const int8_t *src_line = src.i_.linha(src_t);
++    if (max_line == nullptr) {   // Epubly: recognition only, nobody needs to know where the maximum was.
++      for (int i = 0; i < dim; ++i) {
++        dest_line[i] = std::max(dest_line[i], src_line[i]);
++      }
++      return;
++    }
+     for (int i = 0; i < dim; ++i) {
+       if (dest_line[i] < src_line[i]) {
+         dest_line[i] = src_line[i];
+@@ -688,12 +710,12 @@ void NetworkIO::MaxpoolTimeStep(int dest_t, const NetworkIO &src, int src_t, int
+     }
+   } else {
+     int dim = f_.dim2();
+-    float *dest_line = f_[dest_t];
+-    const float *src_line = src.f_[src_t];
++    float *dest_line = f_.linha(dest_t);
++    const float *src_line = src.f_.linha(src_t);
+     for (int i = 0; i < dim; ++i) {
+       if (dest_line[i] < src_line[i]) {
+         dest_line[i] = src_line[i];
+-        max_line[i] = src_t;
++        if (max_line != nullptr) max_line[i] = src_t;
+       }
+     }
+   }
+@@ -707,7 +729,7 @@ void NetworkIO::MaxpoolBackward(const NetworkIO &fwd, const GENERIC_2D_ARRAY<int
+   do {
+     int t = index.t();
+     const int *max_line = maxes[t];
+-    const float *fwd_line = fwd.f_[t];
++    const float *fwd_line = fwd.f_.linha(t);
+     int num_features = fwd.f_.dim2();
+     for (int i = 0; i < num_features; ++i) {
+       f_[max_line[i]][i] = fwd_line[i];
+@@ -723,14 +745,14 @@ float NetworkIO::MinOfMaxes() const {
+   for (int t = 0; t < width; ++t) {
+     float max_value = -FLT_MAX;
+     if (int_mode_) {
+-      const int8_t *column = i_[t];
++      const int8_t *column = i_.linha(t);
+       for (int i = 0; i < num_features; ++i) {
+         if (column[i] > max_value) {
+           max_value = column[i];
+         }
+       }
+     } else {
+-      const float *column = f_[t];
++      const float *column = f_.linha(t);
+       for (int i = 0; i < num_features; ++i) {
+         if (column[i] > max_value) {
+           max_value = column[i];
+@@ -754,9 +776,9 @@ void NetworkIO::CombineOutputs(const NetworkIO &base_output, const NetworkIO &co
+   if (int_mode_) {
+     // Number of outputs from base and final result.
+     for (int t = 0; t < width; ++t) {
+-      int8_t *out_line = i_[t];
+-      const int8_t *base_line = base_output.i_[t];
+-      const int8_t *comb_line = combiner_output.i_[t];
++      int8_t *out_line = i_.linha(t);
++      const int8_t *base_line = base_output.i_.linha(t);
++      const int8_t *comb_line = combiner_output.i_.linha(t);
+       float base_weight = static_cast<float>(comb_line[no]) / INT8_MAX;
+       float boost_weight = 1.0f - base_weight;
+       for (int i = 0; i < no; ++i) {
+@@ -765,9 +787,9 @@ void NetworkIO::CombineOutputs(const NetworkIO &base_output, const NetworkIO &co
+     }
+   } else {
+     for (int t = 0; t < width; ++t) {
+-      float *out_line = f_[t];
+-      const float *base_line = base_output.f_[t];
+-      const float *comb_line = combiner_output.f_[t];
++      float *out_line = f_.linha(t);
++      const float *base_line = base_output.f_.linha(t);
++      const float *comb_line = combiner_output.f_.linha(t);
+       float base_weight = comb_line[no];
+       float boost_weight = 1.0f - base_weight;
+       for (int i = 0; i < no; ++i) {
+@@ -787,9 +809,9 @@ void NetworkIO::ComputeCombinerDeltas(const NetworkIO &fwd_deltas, const Network
+   ASSERT_HOST(base_output.NumFeatures() == no);
+   // Number of outputs from base and final result.
+   for (int t = 0; t < width; ++t) {
+-    const float *delta_line = fwd_deltas.f_[t];
+-    const float *base_line = base_output.f_[t];
+-    float *comb_line = f_[t];
++    const float *delta_line = fwd_deltas.f_.linha(t);
++    const float *base_line = base_output.f_.linha(t);
++    float *comb_line = f_.linha(t);
+     float base_weight = comb_line[no];
+     float boost_weight = 1.0f - base_weight;
+     float max_base_delta = 0.0;
+@@ -853,8 +875,8 @@ void NetworkIO::CopyWithNormalization(const NetworkIO &src, const NetworkIO &sca
+   if (src_max > 0.0f) {
+     float factor = scale_max / src_max;
+     for (int t = 0; t < src.Width(); ++t) {
+-      const float *src_ptr = src.f_[t];
+-      float *dest_ptr = f_[t];
++      const float *src_ptr = src.f_.linha(t);
++      float *dest_ptr = f_.linha(t);
+       for (int i = 0; i < src.f_.dim2(); ++i) {
+         dest_ptr[i] = src_ptr[i] * factor;
+       }
+@@ -934,17 +956,17 @@ int NetworkIO::CopyPacking(const NetworkIO &src, int feature_offset) {
+   ASSERT_HOST(num_features + feature_offset <= NumFeatures());
+   if (int_mode_) {
+     for (int t = 0; t < width; ++t) {
+-      memcpy(i_[t] + feature_offset, src.i_[t], num_features * sizeof(i_[t][0]));
++      memcpy(i_.linha(t) + feature_offset, src.i_.linha(t), num_features * sizeof(i_.linha(t)[0]));
+     }
+     for (int t = width; t < i_.dim1(); ++t) {
+-      memset(i_[t], 0, num_features * sizeof(i_[t][0]));
++      memset(i_.linha(t), 0, num_features * sizeof(i_.linha(t)[0]));
+     }
+   } else {
+     for (int t = 0; t < width; ++t) {
+-      memcpy(f_[t] + feature_offset, src.f_[t], num_features * sizeof(f_[t][0]));
++      memcpy(f_.linha(t) + feature_offset, src.f_.linha(t), num_features * sizeof(f_.linha(t)[0]));
+     }
+     for (int t = width; t < f_.dim1(); ++t) {
+-      memset(f_[t], 0, num_features * sizeof(f_[t][0]));
++      memset(f_.linha(t), 0, num_features * sizeof(f_.linha(t)[0]));
+     }
+   }
+   return num_features + feature_offset;
+@@ -958,11 +980,11 @@ void NetworkIO::CopyUnpacking(const NetworkIO &src, int feature_offset, int num_
+   ASSERT_HOST(num_features + feature_offset <= src.NumFeatures());
+   if (int_mode_) {
+     for (int t = 0; t < width; ++t) {
+-      memcpy(i_[t], src.i_[t] + feature_offset, num_features * sizeof(i_[t][0]));
++      memcpy(i_.linha(t), src.i_.linha(t) + feature_offset, num_features * sizeof(i_.linha(t)[0]));
+     }
+   } else {
+     for (int t = 0; t < width; ++t) {
+-      memcpy(f_[t], src.f_[t] + feature_offset, num_features * sizeof(f_[t][0]));
++      memcpy(f_.linha(t), src.f_.linha(t) + feature_offset, num_features * sizeof(f_.linha(t)[0]));
+     }
+   }
+ }
+@@ -972,14 +994,14 @@ void NetworkIO::Transpose(TransposedArray *dest) const {
+   int width = Width();
+   dest->ResizeNoInit(NumFeatures(), width);
+   for (int t = 0; t < width; ++t) {
+-    dest->WriteStrided(t, f_[t]);
++    dest->WriteStrided(t, f_.linha(t));
+   }
+ }
+ 
+ // Clips the content of a single time-step to +/-range.
+ void NetworkIO::ClipVector(int t, float range) {
+   ASSERT_HOST(!int_mode_);
+-  float *v = f_[t];
++  float *v = f_.linha(t);
+   int dim = f_.dim2();
+   for (int i = 0; i < dim; ++i) {
+     v[i] = ClipToRange<float>(v[i], -range, range);
+diff --git a/src/lstm/networkio.h b/src/lstm/networkio.h
+index a5e7a80..6211254 100644
+--- a/src/lstm/networkio.h
++++ b/src/lstm/networkio.h
+@@ -109,15 +109,15 @@ public:
+   // Accessor to a timestep of the float matrix.
+   float *f(int t) {
+     ASSERT_HOST(!int_mode_);
+-    return f_[t];
++    return f_.linha(t);
+   }
+   const float *f(int t) const {
+     ASSERT_HOST(!int_mode_);
+-    return f_[t];
++    return f_.linha(t);
+   }
+   const int8_t *i(int t) const {
+     ASSERT_HOST(int_mode_);
+-    return i_[t];
++    return i_.linha(t);
+   }
+   bool int_mode() const {
+     return int_mode_;
+@@ -146,9 +146,9 @@ public:
+   // Zeroes a single time step.
+   void ZeroTimeStep(int t) {
+     if (int_mode_) {
+-      memset(i_[t], 0, sizeof(*i_[t]) * NumFeatures());
++      memset(i_.linha(t), 0, sizeof(*i_.linha(t)) * NumFeatures());
+     } else {
+-      memset(f_[t], 0, sizeof(*f_[t]) * NumFeatures());
++      memset(f_.linha(t), 0, sizeof(*f_.linha(t)) * NumFeatures());
+     }
+   }
+   // Sets the given range to random values.
+@@ -263,14 +263,14 @@ public:
+     ASSERT_HOST(!v_io.int_mode_);
+     int dim = f_.dim2();
+     if (int_mode_) {
+-      const int8_t *u = i_[t];
+-      const int8_t *v = v_io.i_[t];
++      const int8_t *u = i_.linha(t);
++      const int8_t *v = v_io.i_.linha(t);
+       for (int i = 0; i < dim; ++i) {
+         product[i] = f(u[i] / static_cast<TFloat>(INT8_MAX)) * v[i] / INT8_MAX;
+       }
+     } else {
+-      const float *u = f_[t];
+-      const float *v = v_io.f_[t];
++      const float *u = f_.linha(t);
++      const float *v = v_io.f_.linha(t);
+       for (int i = 0; i < dim; ++i) {
+         product[i] = f(u[i]) * v[i];
+       }
+@@ -285,8 +285,8 @@ public:
+     ASSERT_HOST(!int_mode_);
+     ASSERT_HOST(!v_io.int_mode_);
+     Func f;
+-    const float *u = f_[u_t];
+-    const float *v = v_io.f_[v_t];
++    const float *u = f_.linha(u_t);
++    const float *v = v_io.f_.linha(v_t);
+     int dim = f_.dim2();
+     for (int i = 0; i < dim; ++i) {
+       product[i] = f(u[i]) * v[i] * w[i];
+@@ -300,8 +300,8 @@ public:
+     ASSERT_HOST(!int_mode_);
+     ASSERT_HOST(!v_io.int_mode_);
+     Func f;
+-    const float *u = f_[t];
+-    const float *v = v_io.f_[t];
++    const float *u = f_.linha(t);
++    const float *v = v_io.f_.linha(t);
+     int dim = f_.dim2();
+     for (int i = 0; i < dim; ++i) {
+       product[i] += f(u[i]) * v[i] * w[i];
+@@ -316,8 +316,8 @@ public:
+     ASSERT_HOST(!v_io.int_mode_);
+     Func1 f;
+     Func2 g;
+-    const float *u = f_[t];
+-    const float *v = v_io.f_[t];
++    const float *u = f_.linha(t);
++    const float *v = v_io.f_.linha(t);
+     int dim = f_.dim2();
+     for (int i = 0; i < dim; ++i) {
+       product[i] = f(u[i]) * g(v[i]) * w[i];

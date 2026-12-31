@@ -7,26 +7,33 @@
 // Tira a sombra: divide cada ponto pelo tom do papel em volta. O tom do papel é o percentil alto de blocos de 8×8,
 // alargado para passar por cima das letras e suavizado. Onde não há papel (borda preta da copiadora) o fundo vira branco.
 function limparFundo(g, W, H) {
-  var B = 8, w = Math.ceil(W / B), h = Math.ceil(H / B), p = new Float32Array(w * h), hist = new Uint16Array(256);
+  var B = 8, w = Math.ceil(W / B), h = Math.ceil(H / B), p = new Float32Array(w * h), hist = new Uint16Array(256), x, y;
   for (var by = 0; by < h; by++) for (var bx = 0; bx < w; bx++) {
-    hist.fill(0); var n = 0;
-    for (var y = by * B; y < Math.min(H, by * B + B); y++) for (var x = bx * B; x < Math.min(W, bx * B + B); x++) { hist[g[y * W + x]]++; n++; }
-    var q = n * 0.12, v = 255; while (v > 0 && (q -= hist[v]) > 0) v--;
+    var ya = by * B, yb = Math.min(H, ya + B), xa = bx * B, xb = Math.min(W, xa + B), n = (yb - ya) * (xb - xa), mx = 0, c;
+    for (y = ya; y < yb; y++) for (var o = y * W + xa, fo = y * W + xb; o < fo; o++) { c = g[o]; hist[c]++; if (c > mx) mx = c; }
+    var q = n * 0.12, v = mx; while (v > 0 && (q -= hist[v]) > 0) v--;
+    for (y = ya; y < yb; y++) for (o = y * W + xa, fo = y * W + xb; o < fo; o++) hist[g[o]] = 0;
     p[by * w + bx] = v;
   }
   var m = filtro(filtro(p, w, h, 3, true, Math.max, 0), w, h, 3, false, Math.max, 0);
   m = media(media(m, w, h, 4, true), w, h, 4, false);
-  var out = new Uint8Array(W * H);
+  // ANTES: tudo recalculado em cada ponto da folha. AGORA: a mesma conta, com o que só depende da coluna (ou do par de linhas) feito uma vez: sai igual, em menos tempo
+  var out = new Uint8Array(W * H), cx0 = new Int32Array(W), cx1 = new Int32Array(W), ctx = new Float64Array(W), ctn = new Float64Array(W), hA = new Float64Array(W), hB = new Float64Array(W), linA = -1, linB = -1;
+  for (x = 0; x < W; x++) {
+    var fx = (x - B / 2 + 0.5) / B; if (fx < 0) fx = 0; else if (fx > w - 1) fx = w - 1;
+    var x0 = fx | 0; cx0[x] = x0; cx1[x] = x0 + 1 < w ? x0 + 1 : x0; ctx[x] = fx - x0; ctn[x] = 1 - ctx[x];
+  }
+  function deLado(r, d) { for (var x = 0, l = r * w; x < W; x++) d[x] = m[l + cx0[x]] * ctn[x] + m[l + cx1[x]] * ctx[x]; }
   for (y = 0; y < H; y++) {
-    var fy = Math.min(h - 1, Math.max(0, (y - B / 2 + 0.5) / B)), y0 = fy | 0, y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
-    for (x = 0; x < W; x++) {
-      var fx = (x - B / 2 + 0.5) / B; if (fx < 0) fx = 0; else if (fx > w - 1) fx = w - 1;
-      var x0 = fx | 0, x1 = x0 + 1 < w ? x0 + 1 : x0, tx = fx - x0;
-      var bg = (m[y0 * w + x0] * (1 - tx) + m[y0 * w + x1] * tx) * (1 - ty) + (m[y1 * w + x0] * (1 - tx) + m[y1 * w + x1] * tx) * ty;
-      if (bg < 60) { out[y * W + x] = 255; continue; }
-      var r = g[y * W + x] / bg;                       // 1 = papel
+    var fy = Math.min(h - 1, Math.max(0, (y - B / 2 + 0.5) / B)), y0 = fy | 0, y1 = Math.min(h - 1, y0 + 1), ty = fy - y0, tn = 1 - ty, i = y * W;
+    if (linA !== y0) { if (linB === y0) { var tr = hA; hA = hB; hB = tr; linA = y0; linB = -1; } else { deLado(y0, hA); linA = y0; } }
+    if (linB !== y1) { deLado(y1, hB); linB = y1; }
+    for (x = 0; x < W; x++, i++) {
+      var bg = hA[x] * tn + hB[x] * ty, u = g[i];
+      if (bg < 60 || u > bg * 0.8801) { out[i] = 255; continue; }   // sem papel em volta, ou papel limpo
+      var r = u / bg;                                  // 1 = papel
       r = (r - 0.18) / 0.70;                           // tinta a 18% do papel vira preto; 88% já é branco
-      out[y * W + x] = r <= 0 ? 0 : r >= 1 ? 255 : (r * 255) | 0;
+      out[i] = r <= 0 ? 0 : r >= 1 ? 255 : (r * 255) | 0;
     }
   }
   return out;
@@ -54,10 +61,8 @@ function media(a, w, h, r, horiz) {
 function manchas(g, W, H, lim) {
   var w = W >> 1, h = H >> 1, rot = new Int32Array(w * h), pai = [0];
   function raizDe(a) { while (pai[a] !== a) { pai[a] = pai[pai[a]]; a = pai[a]; } return a; }
-  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-    var i = (y * 2) * W + x * 2;
-    var m = Math.min(g[i], g[i + 1], g[i + W], g[i + W + 1]);
-    if (m >= lim) continue;
+  for (var y = 0; y < h; y++) for (var x = 0, i = (y * 2) * W; x < w; x++, i += 2) {
+    if (g[i] >= lim && g[i + 1] >= lim && g[i + W] >= lim && g[i + W + 1] >= lim) continue;
     var k = y * w + x, a = x ? rot[k - 1] : 0, best = a;
     if (y) for (var d = -1; d <= 1; d++) {
       if (x + d < 0 || x + d >= w) continue;
@@ -68,8 +73,8 @@ function manchas(g, W, H, lim) {
     rot[k] = best;
   }
   var ids = new Int32Array(pai.length), cs = [];
-  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-    k = y * w + x; if (!rot[k]) continue;
+  for (y = 0, k = -1; y < h; y++) for (x = 0; x < w; x++) {
+    if (!rot[++k]) continue;
     var r = raizDe(rot[k]), id = ids[r];
     if (!id) { id = ids[r] = cs.length + 1; cs.push({ x0: x, y0: y, x1: x, y1: y, n: 0 }); }
     var c = cs[id - 1]; if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y > c.y1) c.y1 = y; c.n++;
@@ -95,6 +100,81 @@ function alturaLetra(cs) {
   return bh;   // ≈ altura do "x"
 }
 
+// Moldura de quadro com letras encostadas: separa o que é fio (corrida longa na horizontal ou na vertical) do que sobra. Sobra do tamanho de letra, com outras
+// letras por perto, vira mancha própria; as pontas do fio não. Só vale quando quase tudo é fio (desenho e gráfico ficam como estavam)
+function soltarLetras(M, id, hx, viz, gw, cel) {
+  var c = M.cs[id - 1], w = M.w, rot = M.rot, X0 = c.x0 >> 1, Y0 = c.y0 >> 1, X1 = Math.min(w - 1, (c.x1 - 2) >> 1), Y1 = Math.min(M.h - 1, (c.y1 - 2) >> 1), W = X1 - X0 + 1, H = Y1 - Y0 + 1, V = new Uint8Array(W * H), col = new Uint8Array(W), n = 0, fio = 0, x, y, k, q, novas = [];
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (rot[(Y0 + y) * w + X0 + x] === id) { V[y * W + x] = 1; n++; }
+  function corridas(A, B, passoA, passoB, min) {
+    for (var a = 0; a < A; a++) for (var b = 0, i = a * passoA, ini = -1; b <= B; b++, i += passoB) { if (b < B && V[i]) { if (ini < 0) ini = b; continue; }
+      if (ini >= 0 && b - ini >= min) for (var r = ini; r < b; r++) V[a * passoA + r * passoB] |= 2; ini = -1; }
+  }
+  corridas(H, W, W, 1, hx * 1.6); for (k = 0; k < V.length; k++) if (V[k] & 2) col[k % W] = 1;
+  // moldura mesmo: fios deitados de lado a lado. A sombra da dobra, de alto a baixo, não tem
+  if (col.reduce(function (p, v) { return p + v; }, 0) < W * 0.8) return novas;
+  corridas(W, H, 1, W, hx * 1.5);   // na metade da resolução: 3,2 e 3 alturas de letra
+  for (k = 0; k < V.length; k++) if (V[k] & 2) fio++; if (fio < n * 0.82) return novas;
+  var fila = [];
+  for (k = 0; k < V.length; k++) { if (V[k] !== 1) continue; var m = { x0: W, x1: 0, y0: H, y1: 0, n: 0 }, pts = []; fila.push(k); V[k] = 4;
+    while (fila.length) { q = fila.pop(); pts.push(q); x = q % W; y = (q - x) / W; m.n++; if (x < m.x0) m.x0 = x; if (x > m.x1) m.x1 = x; if (y < m.y0) m.y0 = y; if (y > m.y1) m.y1 = y;
+      for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) { var a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < W && b < H && V[b * W + a] === 1) { V[b * W + a] = 4; fila.push(b * W + a); } } }
+    var lw = (m.x1 - m.x0 + 1) * 2, lh = (m.y1 - m.y0 + 1) * 2, cx = (X0 + (m.x0 + m.x1) / 2) * 2, cy = (Y0 + (m.y0 + m.y1) / 2) * 2;
+    if (lh < hx * 0.6 || lh > hx * 3.2 || lw < hx * 0.1 || lw > hx * 5 || m.n * 4 < hx * hx * 0.1 || (viz[(cy / cel | 0) * gw + (cx / cel | 0)] || 0) < 3) continue;
+    novas.push({ x0: (X0 + m.x0) * 2, y0: (Y0 + m.y0) * 2, x1: (X0 + m.x1) * 2 + 2, y1: (Y0 + m.y1) * 2 + 2, n: m.n * 4, w: lw, h: lh, fio: false, mancha: false, letra: true, solta: true });
+    pts.forEach(function (p) { x = p % W; rot[(Y0 + (p - x) / W) * w + X0 + x] = M.cs.length + novas.length; }); }
+  return novas;
+}
+
+// O pedaço em pé faz parte de um fio? Segue a tinta para cima e para baixo: fio continua reto, com branco dos dois lados
+function fioReto(B, w, h, m, hx) {
+  var total = 0, limpo = 0, lado = m.x1 - m.x0 + 4;
+  [-1, 1].forEach(function (d) {
+    var x = (m.x0 + m.x1) >> 1, y = d < 0 ? m.y0 : m.y1;
+    for (var n = 0; n < hx * 6; n++) { y += d; if (y < 0 || y >= h) break; var v = [0, -1, 1].find(function (e) { return x + e >= 0 && x + e < w && B[y * w + x + e]; }); if (v === undefined) break; x += v; total++;
+      if (!(x - lado >= 0 && B[y * w + x - lado]) && !(x + lado < w && B[y * w + x + lado])) limpo++; }
+  });
+  return total > hx * 1.2 && limpo > total * 0.7;
+}
+
+// Sombra da dobra do livro (pontinhos) encostada no texto: a primeira letra da linha gruda nela e saía junto ("university" virava "ity", "prolific" virava "fic").
+// O traço da letra é grosso e o pontinho não: tirando o que é fino, sobra a letra. Ela só volta se estiver em fila com letra já aceita, na mesma linha, sem vão grande.
+// Devolve os pontos da folha a repor e as letras achadas
+function letrasNaSombra(g, W, H, M, id, hx, letras) {
+  var c = M.cs[id - 1], X0 = Math.max(1, c.x0), Y0 = Math.max(1, c.y0), X1 = Math.min(W - 1, c.x1), Y1 = Math.min(H - 1, c.y1), w = X1 - X0, h = Y1 - Y0, k, x, y, r = hx >= 18 ? 1 : 0;
+  if (w < hx || h < hx * 2 || w * h > 12e6) return null;
+  var perto = letras.filter(function (l) { return l.x1 > c.x0 - hx * 2 && l.x0 < c.x1 + hx * 2 && l.y1 > c.y0 && l.y0 < c.y1; }); if (perto.length < 4) return null;
+  // só puxa letra quem está mesmo numa linha de texto: três vizinhas no mesmo pé (desenho, retícula e carimbo redondo não têm)
+  perto = perto.filter(function (l) { var v = 0; for (var i = 0; i < letras.length && v < 3; i++) { var o = letras[i]; if (o !== l && (Math.abs(o.y1 - l.y1) < hx * 0.2 || Math.abs(o.y0 - l.y0) < hx * 0.15 && Math.abs(o.y1 - l.y1) < hx * 0.7) && Math.abs(o.x0 - l.x0) < hx * 9 && o.h < hx * 2.2 && o.n > o.w * o.h * 0.15) v++; } return v > 2; }); if (perto.length < 4) return null;
+  var B = new Uint8Array(w * h), F = new Uint8Array(w * h);
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[(Y0 + y) * W + X0 + x] < 140 && M.rot[((Y0 + y) >> 1) * M.w + ((X0 + x) >> 1)] === id) B[y * w + x] = 1;
+  var ps = [], fila = [];
+  // duas vezes: com toda a tinta, e só com a mais preta (o círculo de caneta marca-texto que encosta na letra é mais claro do que ela)
+  [140, 80].forEach(function (lim) {
+    var T = lim > 100 ? B : B.map(function (v, k) { var x = k % w; return v && g[(Y0 + (k - x) / w) * W + X0 + x] < lim ? 1 : 0; }); F.fill(0);
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) { k = y * w + x; if (T[k] && T[k + 1] && T[k + w] && T[k + w + 1] && (!r || T[k - 1] && T[k - w] && T[k - w - 1] && T[k - w + 1] && T[k + w - 1])) F[k] = 1; }
+    for (k = 0; k < F.length; k++) { if (F[k] !== 1) continue; var m = { x0: w, x1: 0, y0: h, y1: 0, n: 0, p: [] }; fila.push(k); F[k] = 2;
+      while (fila.length) { var q = fila.pop(); m.p.push(q); x = q % w; y = (q - x) / w; m.n++; if (x < m.x0) m.x0 = x; if (x > m.x1) m.x1 = x; if (y < m.y0) m.y0 = y; if (y > m.y1) m.y1 = y;
+        for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) { var a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < w && b < h && F[b * w + a] === 1) { F[b * w + a] = 2; fila.push(b * w + a); } } }
+      var lh = m.y1 - m.y0 + 3, lw = m.x1 - m.x0 + 3; if (lh < hx * 0.5 || lh > hx * 2.4 || lw > hx * 5 || m.n < hx * hx * 0.04 || lw > hx * 1.4 && m.n > (lw - 2) * (lh - 2) * 0.7) continue;   // barra cheia não é letra
+      if (lw < hx * 0.5 && fioReto(B, w, h, m, hx)) continue;   // pedaço de moldura ou de fio de tabela: parece "l", mas segue reto
+      ps.push({ x0: X0 + m.x0 - 1, x1: X0 + m.x1 + 2, y0: Y0 + m.y0 - 1, y1: Y0 + m.y1 + 2, w: lw, h: lh, n: m.n, p: m.p }); }
+  });
+  if (!ps.length) return null;
+  // do texto para dentro da sombra, letra a letra: mesmo pé (ou mesmo topo), e perto
+  ps.forEach(function (p) { var v = 0; ps.forEach(function (o) { if (o !== p && Math.abs(o.y1 - p.y1) < hx * 0.15 && Math.abs(o.x0 - p.x0) > hx * 0.4 && Math.abs(o.x0 - p.x0) < hx * 3) v++; }); p.vao = hx * (v > 3 ? 2.8 : 1.3); });   // palavra inteira na sombra: várias letras no mesmo pé aguentam vão maior
+  var aceitas = [], vez = perto.slice(), faixas = [];
+  while (vez.length) { var l = vez.pop(); ps.forEach(function (p) { if (p.ok) return; var vao = Math.max(p.x0 - l.x1, l.x0 - p.x1), pe = Math.abs(p.y1 - l.y1), topo = Math.abs(p.y0 - l.y0); if (vao > p.vao || Math.min(p.y1, l.y1) - Math.max(p.y0, l.y0) < Math.min(p.h, l.h) * 0.6 || Math.min(pe, topo) > hx * 0.22) return; p.ok = true; aceitas.push(p); vez.push(p); faixas.push([Math.max(Math.min(p.x0, l.x0), p.x0 - hx * 1.3), Math.min(Math.max(p.x1, l.x1), p.x1 + hx * 1.3), Math.min(p.y0, Math.max(l.y0, p.y0 - hx * 0.6)) - 1, Math.max(p.y1, Math.min(l.y1, p.y1 + hx * 0.5)) + 1].map(Math.round)); }); }
+  if (!aceitas.length) return null;
+  // a letra inteira de volta: o traço grosso e o que é fino encostado nele
+  var volta = [], S = new Uint8Array(w * h), borda = []; aceitas.forEach(function (p) { p.p.forEach(function (q) { S[q] = 1; borda.push(q); }); delete p.p; });
+  // entre uma letra e a outra, também a parte fina ("e", "r", "s"): dois pontos por dois já bastam ali
+  faixas.forEach(function (f) { var tinta = 0, area = 0, xa = Math.max(0, f[0] - X0), xb = Math.min(w - 1, f[1] - X0), ya = Math.max(0, f[2] - Y0), yb = Math.min(h - 1, f[3] - Y0); for (y = ya; y < yb; y++) for (x = xa; x < xb; x++) { area++; tinta += B[y * w + x]; } if (tinta > area * 0.55) return;   // sombra cheia não é vão entre letras
+    for (var y = Math.max(0, f[2] - Y0); y < Math.min(h - 1, f[3] - Y0); y++) for (var x = Math.max(0, f[0] - X0); x < Math.min(w - 1, f[1] - X0); x++) { var k = y * w + x; if (B[k] && B[k + 1] && B[k + w] && B[k + w + 1]) [k, k + 1, k + w, k + w + 1].forEach(function (q) { if (!S[q]) { S[q] = 1; borda.push(q); } }); } });
+  for (var passo = 0; passo < 2 + r; passo++) { var nova = []; borda.forEach(function (q) { var x = q % w, y = (q - x) / w; for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) { var a = x + dx, b = y + dy, k = b * w + a; if (a >= 0 && b >= 0 && a < w && b < h && B[k] && !S[k]) { S[k] = 1; nova.push(k); } } }); borda = nova; }
+  for (k = 0; k < S.length; k++) if (S[k]) { x = k % w; var i = (Y0 + (k - x) / w) * W + X0 + x; volta.push(i, g[i]); }
+  return { pontos: volta, letras: aceitas.map(function (p) { return { x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1, n: p.n, w: p.w, h: p.h, fio: false, mancha: false, letra: true, solta: true }; }) };
+}
+
 // Apaga o que não é letra: borda, manchas grandes, riscos e fios; e ciscos longe de qualquer letra.
 function apagarSujeira(g, W, H, M, hx) {
   var cs = M.cs, cel = Math.max(16, hx * 2), gw = Math.ceil(W / cel), gh = Math.ceil(H / cel), viz = new Uint8Array(gw * gh);
@@ -106,11 +186,18 @@ function apagarSujeira(g, W, H, M, hx) {
     if (c.letra) for (var y = Math.max(0, (c.y0 / cel | 0) - 1); y <= Math.min(gh - 1, (c.y1 / cel | 0) + 1); y++)
       for (var x = Math.max(0, (c.x0 / cel | 0) - 1); x <= Math.min(gw - 1, (c.x1 / cel | 0) + 1); x++) if (viz[y * gw + x] < 250) viz[y * gw + x]++;
   });
+  // ANTES: a letra que encosta na moldura do quadro ("hipótese" na legenda logo acima do fio, "parcimoniosa" dentro da célula) fazia uma mancha só com ela e sumia junto. AGORA: sai o fio, a letra fica
+  cs.slice().forEach(function (c, i) { if (c.mancha && !c.fio && c.w > hx * 30 && c.n < c.w * c.h * 0.15 && c.x0 > W * 0.03 && c.y0 > H * 0.02 && c.x1 < W * 0.97 && c.y1 < H * 0.98) soltarLetras(M, i + 1, hx, viz, gw, cel).forEach(function (n) { cs.push(n); }); });
   var fora = new Uint8Array(cs.length + 1), apagou = 0;
   cs.forEach(function (c, i) {
+    if (c.solta) return;
     var cx = ((c.x0 + c.x1) / 2 / cel) | 0, cy = ((c.y0 + c.y1) / 2 / cel) | 0, v = viz[Math.min(gh - 1, cy) * gw + Math.min(gw - 1, cx)];
+    // ANTES: na folha de rosto os pontinhos da dobra fazem a letra parecer miúda, e o "A" e o "O" do título, grandes demais para ela, saíam ("OS BESTIALIZADOS" virava "BESTI LIZAD"). AGORA: letra grande em fila com outras da mesma altura fica
+    if (!c.letra && !c.fio && c.h > hx * 6 && c.h < hx * 16 && c.w < c.h * 1.8 && c.n > c.h * c.h * 0.08 && c.x0 > 4 && c.y0 > 4 && c.x1 < W - 6 && c.y1 < H - 6 && cs.filter(function (o) { return o !== c && Math.abs(o.h - c.h) < c.h * 0.12 && Math.abs(o.y0 + o.y1 - c.y0 - c.y1) < c.h * 0.8 && Math.abs(o.x0 + o.x1 - c.x0 - c.x1) < c.h * 14 && o.w < o.h * 8 && o.n > o.h * o.h * 0.08; }).length > 2) return;
     if (c.fio || c.mancha || (!c.letra && v < 2) || (c.letra && v < 2 && c.h < hx * 0.8)) { fora[i + 1] = 1; c.fora = true; apagou++; }
   });
+  var repor = [], achadas = [], boas = cs.filter(function (c) { return c.letra && !c.fora; });
+  M.cs.forEach(function (c, i) { if (!c.mancha || c.fio || !c.fora) return; var r = letrasNaSombra(g, W, H, M, i + 1, hx, boas); if (r) { repor.push(r.pontos); achadas = achadas.concat(r.letras); } });
   if (apagou) for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) if (fora[M.rot[y * M.w + x]]) {
     for (var dy = -1; dy < 3; dy++) for (var dx = -1; dx < 3; dx++) {
       var X = x * 2 + dx, Y = y * 2 + dy;
@@ -119,7 +206,8 @@ function apagarSujeira(g, W, H, M, hx) {
       if (!viz2 || fora[viz2]) g[Y * W + X] = 255;
     }
   }
-  return cs.filter(function (c) { return !c.fora; });
+  repor.forEach(function (v) { for (var i = 0; i < v.length; i += 2) g[v[i]] = v[i + 1]; });
+  return cs.filter(function (c) { return !c.fora; }).concat(achadas);
 }
 
 // Folha dupla: a faixa vertical do miolo por onde quase nenhuma letra passa. null = página única.
@@ -206,13 +294,20 @@ function endireitar(g, W, H, cx0, cx1, ang, campo, esc) {
     var X = cx0 + x / esc, Y = y / esc, d = desvio(X - cx0, Y - (cx0 - xm) * 0);
     return [X - (Y - H / 2) * t, Y + (X - xm) * t + d];
   }
-  for (var y = 0; y < h; y++) {
-    var Y = y / esc;
-    for (var x = 0; x < w; x++) {
-      var X = cx0 + x / esc, sx = X - (Y - H / 2) * t, sy = Y + (X - xm) * t + (campo ? desvio(X - cx0, Y) : 0);
-      if (sx < cx0 - 2 || sx > cx1 + 2 || sy < 0 || sy >= H - 1 || sx < 0 || sx >= W - 1) { o[y * w + x] = 255; continue; }
-      var a = sx | 0, b = sy | 0, u = sx - a, v = sy - b, i = b * W + a;
-      o[y * w + x] = (g[i] * (1 - u) + g[i + 1] * u) * (1 - v) + (g[i + W] * (1 - u) + g[i + W + 1] * u) * v;
+  // ANTES: tudo recalculado em cada ponto. AGORA: o que só depende da coluna é calculado uma vez (mesmas contas, na mesma ordem: a imagem sai igual)
+  var cX = new Float64Array(w), cT = new Float64Array(w), cA = campo && new Int32Array(w), cU = campo && new Float64Array(w), dA = campo && new Float64Array(w), dB = campo && new Float64Array(w), lb = -1, x, n = campo && campo.nx, f = campo && campo.f;
+  for (x = 0; x < w; x++) { var X = cx0 + x / esc; cX[x] = X; cT[x] = (X - xm) * t; if (campo) { var fx = Math.min(n - 1.001, Math.max(0, (X - cx0) / pw * (n - 1))); cA[x] = fx | 0; cU[x] = fx - cA[x]; } }
+  var minX = Math.max(cx0 - 2, 0), maxX = cx1 + 2, W1 = W - 1, H1 = H - 1;
+  for (var y = 0, k = 0; y < h; y++) {
+    var Y = y / esc, desl = (Y - H / 2) * t, v2 = 0, v1 = 1;
+    if (campo) { var fy = Math.min(campo.ny - 1.001, Math.max(0, Y / H * (campo.ny - 1))), bb = fy | 0; v2 = fy - bb; v1 = 1 - v2;
+      if (bb !== lb) { lb = bb; for (x = 0; x < w; x++) { var q = bb * n + cA[x], uu = cU[x]; dA[x] = f[q] * (1 - uu) + f[q + 1] * uu; q += n; dB[x] = f[q] * (1 - uu) + f[q + 1] * uu; } } }
+    for (x = 0; x < w; x++, k++) {
+      var sx = cX[x] - desl, sy = campo ? Y + cT[x] + (dA[x] * v1 + dB[x] * v2) : Y + cT[x];
+      if (sx < minX || sx > maxX || sy < 0 || sy >= H1 || sx >= W1) { o[k] = 255; continue; }
+      var a = sx | 0, b = sy | 0, i = b * W + a, g0 = g[i], g1 = g[i + 1], g2 = g[i + W], g3 = g[i + W + 1];
+      var u = sx - a, v = sy - b;
+      o[k] = (g0 * (1 - u) + g1 * u) * (1 - v) + (g2 * (1 - u) + g3 * u) * v;
     }
   }
   return { g: o, w: w, h: h, paraFolha: paraFolha };
@@ -222,7 +317,7 @@ function endireitar(g, W, H, cx0, cx1, ang, campo, esc) {
 var LADO = 16;
 function mapaDeTinta(g, W, H) {
   var w = Math.ceil(W / LADO), h = Math.ceil(H / LADO), c = new Uint16Array(w * h);
-  for (var y = 0; y < H; y++) { var l = (y / LADO | 0) * w; for (var x = 0, i = y * W; x < W; x++, i++) if (g[i] < 150) c[l + (x / LADO | 0)]++; }
+  for (var y = 0; y < H; y++) { var l = (y / LADO | 0) * w; for (var x = 0, i = y * W; x < W; x++, i++) if (g[i] < 150) c[l + (x >> 4)]++; }
   var s = []; for (y = 0; y < h; y++) { var t = ''; for (x = 0; x < w; x++) t += Math.min(15, Math.ceil(c[y * w + x] / 17)).toString(16); s.push(t); }
   return { lado: LADO, w: w, h: h, l: s };
 }
@@ -230,12 +325,17 @@ function mapaDeTinta(g, W, H) {
 // ANTES "public services" virava "blic services". AGORA: onde há pontilhado, fica só a tinta que forma traço; ponto solto sai.
 function limparPontilhado(g, W, H, hx) {
   var LAD = 24, nx = Math.ceil(W / LAD), ny = Math.ceil(H / LAD), cont = new Float32Array(nx * ny), hz = new Uint8Array(W * H), vt = new Uint8Array(W * H), lim = Math.max(2, Math.round(hx * 0.15)), x, y, k, i;
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { if (g[y * W + x] >= 128) continue; k = x; while (k < W && g[y * W + k] < 128) k++; var c = Math.min(255, k - x); for (; x < k; x++) hz[y * W + x] = c; }
-  for (x = 0; x < W; x++) for (y = 0; y < H; y++) { if (g[y * W + x] >= 128) continue; k = y; while (k < H && g[k * W + x] < 128) k++; var d = Math.min(255, k - y); for (; y < k; y++) vt[y * W + x] = d; }
+  for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++) { if (g[i] >= 128) continue; k = i; var fim = i - x + W; while (k < fim && g[k] < 128) k++; hz.fill(Math.min(255, k - i), i, k); x += k - i - 1; i = k - 1; }
+  // traços na vertical, lendo a folha linha por linha (de coluna em coluna o processador espera a memória a cada ponto)
+  var topo = new Int32Array(W).fill(-1);
+  for (y = 0, i = 0; y <= H; y++) for (x = 0; x < W; x++, i++) {
+    if (y < H && g[i] < 128) { if (topo[x] < 0) topo[x] = y; continue; }
+    if (topo[x] >= 0) { var d = Math.min(255, y - topo[x]); for (k = topo[x] * W + x; k < i; k += W) vt[k] = d; topo[x] = -1; }
+  }
   // na sombra os pontinhos têm vizinho logo ali, para o lado e para baixo; o traço fino da letra miúda não tem
   function vizinho(i, passo, fim) { var j = i, v = 0; while (j < fim && hz[j]) j += passo; while (j < fim && !hz[j] && v <= lim + 1) { j += passo; v++; } return j < fim && v <= lim + 1 && hz[j] > 0; }
   var solto = new Float32Array(nx * ny);
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; if (!hz[i] || hz[i] > lim || vt[i] > lim) continue; k = (y / LAD | 0) * nx + (x / LAD | 0); solto[k]++; if (vizinho(i, 1, (y + 1) * W) && vizinho(i, W, W * H)) cont[k]++; }
+  for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++) { if (!hz[i] || hz[i] > lim || vt[i] > lim) continue; k = (y / LAD | 0) * nx + (x / LAD | 0); solto[k]++; if (vizinho(i, 1, (y + 1) * W) && vizinho(i, W, W * H)) cont[k]++; }
   // zona: quadrados vizinhos cheios de pontinhos (um cisco sozinho não conta), e grande o bastante para ser sombra
   var zona = new Uint8Array(nx * ny), n = 0, X, Y;
   for (Y = 0; Y < ny; Y++) for (X = 0; X < nx; X++) { var s = 0, q = 0; for (var b = -1; b < 2; b++) for (var a = -1; a < 2; a++) { var u = X + a, v = Y + b; if (u < 0 || v < 0 || u >= nx || v >= ny) continue; s += cont[v * nx + u]; q++; } if (s / q > LAD * LAD * 0.035) { zona[Y * nx + X] = 1; n++; } }
@@ -247,7 +347,7 @@ function limparPontilhado(g, W, H, hx) {
   for (var v2 = 0; v2 < 2; v2++) { var z0 = zona.slice(); for (Y = 0; Y < ny; Y++) for (X = 0; X < nx; X++) if (!z0[Y * nx + X] && solto[Y * nx + X] > LAD * LAD * 0.008 && (X && z0[Y * nx + X - 1] || X < nx - 1 && z0[Y * nx + X + 1] || Y && z0[(Y - 1) * nx + X] || Y < ny - 1 && z0[(Y + 1) * nx + X])) zona[Y * nx + X] = 1; }
   var fica = new Uint8Array(W * H), fila = [];
   function na(x, y) { return zona[(y / LAD | 0) * nx + (x / LAD | 0)]; }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; if (hz[i] && na(x, y) && (vt[i] > lim && hz[i] >= 2 || hz[i] > lim * 1.5 && vt[i] >= 3)) { fica[i] = 1; fila.push(i); } }
+  for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++) { if (hz[i] && na(x, y) && (vt[i] > lim && hz[i] >= 2 || hz[i] > lim * 1.5 && vt[i] >= 3)) { fica[i] = 1; fila.push(i); } }
   // devolve o traço fino ligado ao grosso, só até perto dele
   for (var passo = 0; passo < Math.round(hx * 0.2); passo++) { var nova = []; fila.forEach(function (i) { [i - 1, i + 1, i - W, i + W].forEach(function (j) { if (j >= 0 && j < W * H && hz[j] && !fica[j]) { fica[j] = 1; nova.push(j); } }); }); fila = nova; }
   // o que sobrou precisa ter corpo de letra
@@ -258,7 +358,7 @@ function limparPontilhado(g, W, H, hx) {
     var haste = 0, cheio = 0; comp.forEach(function (o) { if (vt[o] >= hx * 0.32) haste++; if (vt[o] > lim && hz[o] > lim) cheio++; });
     var hifen = x1 - x0 > hx * 0.35 && x1 - x0 < hx * 0.9 && y1 - y0 >= 2 && y1 - y0 < hx * 0.3 && comp.length > (x1 - x0) * (y1 - y0) * 0.7;
     if (!(haste >= Math.max(hx * 0.4, comp.length * 0.2) || cheio >= comp.length * 0.25 && cheio >= (lim + 1) * (lim + 1) * 0.7 || hifen)) comp.forEach(function (o) { fica[o] = 0; }); }
-  for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (na(x, y)) { i = y * W + x; if (fica[i]) continue;
+  for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++) if (na(x, y)) { if (fica[i]) continue;
       // beirada cinza da letra que ficou: guarda
       var perto = x > 0 && fica[i - 1] || x < W - 1 && fica[i + 1] || y > 0 && fica[i - W] || y < H - 1 && fica[i + W]; g[i] = perto ? Math.max(g[i], 150) : 255; }
   return zona.reduce(function (s, v) { return s + v; }, 0);

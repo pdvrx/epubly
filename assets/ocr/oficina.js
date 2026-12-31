@@ -7,7 +7,7 @@ function conhece(w) { return dic.conhece(w); }
 function comum(w) { return dic.f(w) > -6; }
 function pgm(q) { return P.paraPGM(q.g, q.w, q.h); }
 var OPS = {
-  dicionario: function (m) { return fetch(m.url).then(function (r) { if (!r.ok) throw new Error('dicionário ' + r.status); return r.text(); }).then(function (t) { dic = D.criar(D.carregar(t)); return true; }); },
+  dicionario: function (m) { return fetch(m.url).then(function (r) { if (!r.ok) throw new Error('dicionário ' + r.status); return r.text(); }).then(function (t) { dic = D.criar(D.carregar(t), m.lg); return true; }); },
   preparar: function (m) {
     var px = new Uint8ClampedArray(m.rgba), n = m.W * m.H, g = new Uint8Array(n);
     for (var i = 0, j = 0; i < n; i++, j += 4) g[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
@@ -36,17 +36,27 @@ var OPS = {
     var r = { id: m.id, lado: q.lado, w: q.w, h: q.h, esc: q.esc, x0: q.x0, x1: q.x1, hx: q.hx, pontilhado: q.pontilhado, l: q.lidas.map(function (l) { return L.enxuta(l, q.paraFolha); }) };
     r.falta = L.semLeitura(q.A, q.lidas);
     r.l = S.semFantasmas(r.l);
-    var trs = m.segunda ? S.escolher(r.l, dic && conhece, 1200) : [];   // ANTES: 320 alturas de linha (8 a 12 linhas de texto); em xerox fraco sobrava palavra errada. AGORA: até uma página quase inteira
-    if (trs.length) { q.r = r; q.trs = trs; return { recortes: trs.map(function (t) { return S.recortar(q.g, q.w, q.h, r.l[t.li], t); }) }; }
+    // ANTES: carimbo da biblioteca cortado pela beira da folha ganhava palavras do segundo leitor ("UNI E amadas A D E do ED") e entrava no meio da frase. AGORA: linha cortada no pé e mal lida não é relida
+    r.l.forEach(function (l) { l.cortada = l.b.y1 > q.h - 6 && l.p.reduce(function (t, w) { return t + w.c; }, 0) < l.p.length * 55; });
+    var trs = m.segunda ? S.escolher(r.l, dic && conhece, 3000) : [];   // ANTES: 1200 alturas de linha, e só as palavras suspeitas; "the state ar society" passava porque o primeiro leitor tinha certeza do erro. AGORA: a página toda (a maior folha medida, duas páginas de revista em letra miúda, tem 2.456)
+    q.per = []; try { if (m.segunda) q.per = S.perdidas(r.l, q.A, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] linha pulada:', x); }   // linha riscada de caneta, que o primeiro leitor pulou
+    if (trs.length) {
+      var recs = trs.map(function (t) { return S.recortar(q.g, q.w, q.h, r.l[t.li], t); }); q.altas = S.altas(q.g, q.w, q.h, r.l, trs);   // e cada chamada de nota sozinha, ampliada
+      q.r = r; q.trs = trs; return { recortes: recs.concat(q.altas.map(function (a) { return S.recortarNota(q.g, q.w, q.h, a); }), [].concat.apply([], q.per.map(function (l) { return l.ts.map(function (t) { return S.recortar(q.g, q.w, q.h, l, t); }); }))) }; }
     delete paginas[m.id]; return r;
   },
   segunda: function (m) {
     var q = paginas[m.id], r = q.r, s = { n: 0, mud: 0, dis: 0 }; delete paginas[m.id];
+    if (m.lidos) s.mud += S.chamadas(r.l, q.altas, m.lidos.slice(q.trs.length, q.trs.length + q.altas.length));
     if (m.lidos) q.trs.forEach(function (t, k) {
       var l = r.l[t.li]; s.n += t.alvo.length; s.mud += S.aplicar(l, t, m.lidos[k], dic, l.hx < r.hx * (r.esc || 1) * 0.95);
-      t.alvo.forEach(function (i) { var w = l.p[i]; if (w.dv) s.dis++; if (w.dv && !w.f) { var a = q.paraFolha(w.b.x0, w.b.y0), z = q.paraFolha(w.b.x1, w.b.y1); w.f = [Math.round(a[0]), Math.round(a[1]), Math.round(z[0]), Math.round(z[1])]; } });
+      t.alvo.forEach(function (i) { var w = l.p[i]; if (w.dv) s.dis++; });
     });
-    r.l.forEach(S.porNotas); r.s2 = s; return r;
+    if (m.lidos && q.per.length) { var ip = q.trs.length + q.altas.length, n0 = r.l.length; q.per.forEach(function (l) { var k = l.ts.length; try { if (S.lerPerdida(l, m.lidos.slice(ip, ip + k), r.l, dic)) r.l.push(l); } catch (x) { console.warn('[Epubly] linha pulada:', x); } ip += k; }); if (r.l.length > n0) r.l.sort(function (a, b) { return a.b.y1 - b.b.y1; }); }
+    r.l.forEach(S.porNotas); r.l = r.l.filter(function (l) { return l.p.length; });
+    // ANTES: só a palavra pedida ao segundo leitor ganhava a posição na folha. AGORA: toda palavra que saiu da votação com dúvida; sem posição ela não tem recorte e não entra na conferência
+    r.l.forEach(function (l) { l.p.forEach(function (w) { if (w.nota || w.f || !w.b || !(w.dv || w.c < 92)) return; var a = q.paraFolha(w.b.x0, w.b.y0), z = q.paraFolha(w.b.x1, w.b.y1); w.f = [Math.round(a[0]), Math.round(a[1]), Math.round(z[0]), Math.round(z[1])]; }); });
+    r.s2 = s; return r;
   },
   montar: function (m) { estado = M.montar(m.folhas, m.usaDic ? dic : null); return M.resumo(estado); },
   corrigir: function (m) { M.corrigir(estado, m.trocas); return M.resumo(estado); }

@@ -2,10 +2,18 @@ Leitura de PDF escaneado no próprio aparelho: arquivos de terceiros usados por 
 
 tesseract.min.js, worker.min.js   tesseract.js 7.0.0 (Apache-2.0)            https://github.com/naptha/tesseract.js
 tesseract-core*-lstm.wasm.js      tesseract.js-core (Apache-2.0)              https://github.com/naptha/tesseract.js-core
+                                  -lstm: o oficial da versão 7.0.0. -simd-lstm e -relaxedsimd-lstm: recompilados aqui com as
+                                  contas da rede reescritas (fonte/tesseract.patch, fonte/leptonica.patch, ligados pela receita
+                                  fonte/monta-tesseract.sh). Leitura idêntica à do oficial, em pouco mais da metade do tempo. Só
+                                  abrem imagem PGM, que é o que o site entrega; para outro formato, use o oficial.
 idiomas/*.traineddata.gz          modelos do Tesseract, 4.0.0_best_int (Apache-2.0)   https://github.com/tesseract-ocr/tessdata_best
 idiomas/dic-pt.txt                118.831 palavras do português com a frequência de cada uma, extraídas do wordfreq 3.1.1
                                   de Robyn Speer (dados sob CC BY-SA 4.0)      https://github.com/rspeer/wordfreq
-                                  Este arquivo derivado também fica sob CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
-segunda/ort*                      onnxruntime-web 1.31.1 (MIT)                https://github.com/microsoft/onnxruntime
-segunda/latino.onnx.gz            PP-OCRv6 pequeno, reconhecedor (Apache-2.0) https://github.com/PaddlePaddle/PaddleOCR
+idiomas/dic-en.txt, dic-es, dic-fr  111.575 palavras do inglês, 117.852 do espanhol e as do francês, da mesma fonte e com a mesma licença; saíram da lista
+                                  as leituras erradas de OCR que ela traz ("ofthe", "tbe"). Só baixa a da língua do livro: ~255 KB comprimida cada uma
+                                  Estes arquivos derivados também ficam sob CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/
+segunda/leitor2*.wasm             contas do segundo leitor, escritas aqui só para este modelo (fonte/leitor2.cpp, receita em
+                                  fonte/monta-leitor2.sh). Substituem o onnxruntime-web. -r: para navegador com relaxed-simd.
+segunda/latino.bin.gz             PP-OCRv6 pequeno, reconhecedor (Apache-2.0) https://github.com/PaddlePaddle/PaddleOCR
                                   Alterado: saída reduzida de 18.710 para 174 caracteres (letras.txt) e pesos em 16 bits.
+                                  Tirado do latino.onnx (no histórico: vendor/ocr/segunda/latino.onnx.gz) por fonte/converte-leitor2.py.

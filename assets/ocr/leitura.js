@@ -118,6 +118,8 @@ function paginaDeReleitura(g, W, H, A, linhas) {
 }
 
 // Encaixa a releitura no lugar da leitura ruim (se for melhor que ela).
+function letras_(t) { return (t.match(/[A-Za-zÀ-ÿ]/g) || []).length; }
+function sinais_(t) { return (t.match(/[A-Za-zÀ-ÿ0-9]/g) || []).length; }
 function juntarReleitura(A, lidas, reler, R, relidas, conhece) {
   var trocadas = 0;
   var antes = []; lidas.forEach(function (L) { L.palavras.forEach(function (w) { antes.push(w); }); });
@@ -135,22 +137,48 @@ function juntarReleitura(A, lidas, reler, R, relidas, conhece) {
     var conv = function (b) { var xm = (b.x0 + b.x1) / 2 - R.marg + p.x0, dy = l.base(xm) - p.base; return { x0: b.x0 - R.marg + p.x0, x1: b.x1 - R.marg + p.x0, y0: b.y0 + dy, y1: b.y1 + dy }; };
     novas = novas.map(function (w) { return { t: w.t, c: w.c, b: conv(w.b), s: w.s.map(function (s) { return { t: s.t, b: conv(s.b), c: s.c }; }), relida: true }; });
     // tira da leitura antiga o que ocupa esta linha
-    lidas.forEach(function (L) { L.palavras = L.palavras.filter(function (w) {
+    var resto = [], donas = [];
+    lidas.forEach(function (L) { var tinha = L.palavras.length; L.palavras = L.palavras.filter(function (w) {
       var xm = (w.b.x0 + w.b.x1) / 2, ym = (w.b.y0 + w.b.y1) / 2; if (xm < l._x0 - hx * 0.5 || xm > l._x1 + hx * 0.5) return true;
       if (L.embolada) return false;
-      return Math.abs(ym - (l.base(xm) - l.hxl * 0.6)) > l.hxl * 0.9;
-    }); });
+      if (Math.abs(ym - (l.base(xm) - l.hxl * 0.6)) > l.hxl * 0.9) return true;
+      // ANTES: saía mesmo a palavra em cujo lugar a releitura não pôs nada ("De acordo com esta determi-" perdia o "determi-"). AGORA: palavra lida com firmeza só sai se outra entra no lugar
+      // (vale também a palavra do dicionário lida sem firmeza: "Enfim, o conhecimento" virava ", |"; e risco ou vírgula não conta como outra palavra; número também: "art. 232/CF." virava "art. 2")
+      if (sinais_(w.t) >= (w.c >= 85 ? 2 : 3) && (w.c >= 60 || w.c > 15 && letras_(w.t) >= 4 && conhece && conhece(w.t.toLowerCase().replace(/^[^a-zà-ÿ]+|[^a-zà-ÿ]+$/g, '')))) {
+        var em = novas.filter(function (v) { return Math.min(v.b.x1, w.b.x1) - Math.max(v.b.x0, w.b.x0) > Math.min(w.b.x1 - w.b.x0, v.b.x1 - v.b.x0) * 0.2; });
+        if (em.reduce(function (s, v) { return s + sinais_(v.t); }, 0) < sinais_(w.t) * 0.5) { resto.push(w); novas = novas.filter(function (v) { return em.indexOf(v) < 0 || sinais_(v.t) > 0 && (v.b.x0 + v.b.x1) / 2 < w.b.x0 || (v.b.x0 + v.b.x1) / 2 > w.b.x1; }); } }
+      return false;
+    }); if (L.palavras.length && L.palavras.length < tinha && !L.embolada) donas.push(L); });
+    if (resto.length) novas = novas.concat(resto).sort(function (a, b) { return a.b.x0 - b.b.x0; });
+    if (!novas.length) return;
     var bb = { x0: novas[0].b.x0, x1: novas[novas.length - 1].b.x1, y0: Math.min.apply(null, novas.map(function (w) { return w.b.y0; })), y1: Math.max.apply(null, novas.map(function (w) { return w.b.y1; })) };
-    lidas.push({ bbox: bb, alt: bb.y1 - bb.y0, base: { x0: l.x0, y0: l.base(l.x0), x1: l.x1, y1: l.base(l.x1) }, bloco: -1, palavras: novas }); trocadas++; l._trocou = true;
+    trocadas++; l._trocou = true;
+    // ANTES: o pedaço relido virava sempre uma linha à parte, e o fim da linha ("De acordo com esta" + "determi-") se perdia na montagem. AGORA: se saiu de uma linha só, que continua, volta para ela
+    var D = donas.length === 1 && novas.length < donas[0].palavras.length + 3 && donas[0], xd = (bb.x0 + bb.x1) / 2;
+    if (D && D.base && Math.abs(D.base.y0 + (D.base.y1 - D.base.y0) * (xd - D.base.x0) / Math.max(1, D.base.x1 - D.base.x0) - l.base(xd)) < l.hxl * 0.45) {
+      var dentro_ = function (v, w) { return Math.min(v.b.x1, w.b.x1) - Math.max(v.b.x0, w.b.x0) > (v.b.x1 - v.b.x0) * 0.7; };
+      novas = novas.filter(function (v) { return !D.palavras.some(function (w) { return w.c >= 60 && dentro_(v, w) && letras_(w.t) > letras_(v.t); }); });   // "ção." relido dentro de "peração.", que continua na linha
+      D.palavras = D.palavras.filter(function (w) { return !novas.some(function (v) { return Math.min(v.b.x1, w.b.x1) - Math.max(v.b.x0, w.b.x0) > (w.b.x1 - w.b.x0) * 0.7 && letras_(v.t) >= letras_(w.t); }); });   // a releitura já trouxe a palavra inteira ("peração." sobre "ção.")
+      D.palavras = D.palavras.concat(novas).sort(function (a, b) { return a.b.x0 - b.b.x0; });
+      // duas metades da mesma palavra, uma de cada leitura ("pera" + "ção."): encostadas, são uma só
+      for (var j = D.palavras.length - 1; j > 0; j--) { var e = D.palavras[j - 1], d = D.palavras[j], vao = d.b.x0 - e.b.x1; if (!e.relida === !d.relida || vao > l.hxl * 0.14 || vao < -l.hxl * 0.4 || !/[A-Za-zÀ-ÿ]$/.test(e.t) || !/^[a-zà-ÿ]/.test(d.t)) continue;
+        D.palavras.splice(j - 1, 2, { t: e.t + d.t, c: Math.min(e.c, d.c), b: { x0: e.b.x0, x1: d.b.x1, y0: Math.min(e.b.y0, d.b.y0), y1: Math.max(e.b.y1, d.b.y1) }, s: e.s.concat(d.s), relida: true }); }
+      D.bbox = { x0: Math.min(D.bbox.x0, bb.x0), x1: Math.max(D.bbox.x1, bb.x1), y0: D.bbox.y0, y1: D.bbox.y1 }; return; }
+    lidas.push({ bbox: bb, alt: bb.y1 - bb.y0, base: { x0: l.x0, y0: l.base(l.x0), x1: l.x1, y1: l.base(l.x1) }, bloco: -1, palavras: novas });
   });
   // resto de linha que o reconhecedor "viu" em cima de outra já relida
   // ANTES: valia para toda linha posta a reler, e a linha curta que a releitura não melhorou ("mética.") apagava a si mesma. AGORA: só se a outra foi mesmo trocada
-  for (var z = lidas.length - 1; z >= 0; z--) { var Z = lidas[z], k = conhecidas(Z.palavras, conhece); if (Z.palavras.length && Z.palavras[0].relida) continue;
+  for (var z = lidas.length - 1; z >= 0; z--) { var Z = lidas[z], k = conhecidas(Z.palavras, conhece); if (Z.palavras.some(function (w) { return w.relida; })) continue;
     if ((k == null ? nota(Z.palavras) < 55 : k < 0.5 && nota(Z.palavras) < 75) && reler.some(function (l) { if (!l._trocou) return false; var m = (Z.bbox.x0 + Z.bbox.x1) / 2; return m > l._x0 && m < l._x1 && Math.abs((Z.bbox.y0 + Z.bbox.y1) / 2 - (l.base(m) - l.hxl * 0.5)) < A.hx * 2.2; })) Z.palavras = []; }
   for (var i = lidas.length - 1; i >= 0; i--) if (!lidas[i].palavras.length) lidas.splice(i, 1);
   // rede de segurança: linha da imagem que tinha leitura e ficou sem nenhuma recebe de volta o que foi lido primeiro
   semLeitura(A, lidas).forEach(function (r) {
     var v = antes.filter(function (w) { var x = (w.b.x0 + w.b.x1) / 2, y = (w.b.y0 + w.b.y1) / 2; return x > r[0] - A.hx && x < r[2] + A.hx && y > r[1] - A.hx * 0.3 && y < r[3] + A.hx * 0.3; }).sort(function (a, b) { return a.b.x0 - b.b.x0; }); if (!v.length || nota(v) < 40) return;
+    // a releitura ficou com um pedaço da palavra ("ção.") e a primeira tinha a palavra inteira ("peração."): completa no lugar, sem dobrar
+    function so(t) { return t.toLowerCase().replace(/[^a-zà-ÿ]/g, ''); }
+    v = v.filter(function (w) { var ym = (w.b.y0 + w.b.y1) / 2; return !lidas.some(function (L) { return L.palavras.some(function (p) {
+      if (!(Math.min(p.b.x1, w.b.x1) - Math.max(p.b.x0, w.b.x0) > (p.b.x1 - p.b.x0) * 0.7) || Math.abs((p.b.y0 + p.b.y1) / 2 - ym) > A.hx * 0.7 || letras_(p.t) < 2 || so(w.t).length <= so(p.t).length || so(w.t).indexOf(so(p.t)) < 0) return false;
+      p.t = w.t; p.b = w.b; p.s = w.s; p.c = Math.min(p.c, Math.max(w.c, 60)); L.bbox = { x0: Math.min(L.bbox.x0, w.b.x0), x1: Math.max(L.bbox.x1, w.b.x1), y0: L.bbox.y0, y1: L.bbox.y1 }; return true; }); }); }); if (!v.length) return;
     var bb = { x0: v[0].b.x0, x1: v[v.length - 1].b.x1, y0: Math.min.apply(null, v.map(function (w) { return w.b.y0; })), y1: Math.max.apply(null, v.map(function (w) { return w.b.y1; })) };
     lidas.push({ bbox: bb, alt: bb.y1 - bb.y0, base: { x0: r[0], y0: r[3], x1: r[2], y1: r[3] }, bloco: -1, palavras: v });
   });
@@ -259,8 +287,11 @@ function medirEstilo(w, g, W, H, base, x) {
   var x0 = Math.max(1, w.b.x0 | 0), x1 = Math.min(W - 1, Math.ceil(w.b.x1)), y0 = Math.max(1, Math.round(base - x * 1.6)), y1 = Math.min(H - 1, Math.round(base));
   var larg = x1 - x0; w.incl = 0; w.traco = 0;
   if (larg < x * 0.8 || !/[A-Za-zÀ-ÿ]{2}/.test(w.t)) return;
+  // ANTES: "Women", "Vieira", "Work" em itálico mediam em pé, porque A, V, W, M, x, y têm pernas para os dois lados. AGORA: havendo outras letras, essas não votam
+  var fora = new Uint8Array(larg + 1), retas = 0; if (w.s && w.s.length === w.t.length) w.s.forEach(function (q) { if (!/[A-Za-zÀ-ÿ]/.test(q.t)) return; if (!/[AÀÁÂÃVWMXYvwxyz]/.test(q.t)) { retas++; return; } for (var k = Math.max(0, Math.floor(q.b.x0 - x0)); k < Math.min(larg, q.b.x1 - x0); k++) fora[k] = 1; });
+  if (retas < 2) fora.fill(0);
   var pts = [], area = 0, per = 0;
-  for (var y = y0; y < y1; y++) for (var i = x0; i < x1; i++) { if (g[y * W + i] >= 128) continue; area++; pts.push(i - x0, y1 - y);
+  for (var y = y0; y < y1; y++) for (var i = x0; i < x1; i++) { if (g[y * W + i] >= 128) continue; area++; if (!fora[i - x0]) pts.push(i - x0, y1 - y);
     if (g[y * W + i - 1] >= 128) per++; if (g[y * W + i + 1] >= 128) per++; if (g[(y - 1) * W + i] >= 128) per++; if (g[(y + 1) * W + i] >= 128) per++; }
   if (area < 30) return;
   w.traco = 2.5 * area / per / x;   // em alturas de "x"
@@ -382,6 +413,10 @@ function aplicarChamadas(qs, lidas) {
     if (q.num == null && !q.lido && !(q.txt && /^[\d'’‘"”“?*º°ª!¹²³.,)]+$/.test(q.txt)) && !(q.comeco && !q.txt)) return;
     if (/^[A-Za-zÀ-ÿ]/.test(q.txt || '') && q.num == null) return;
     if (q.num == null && /^\d$/.test(q.txt || '') && q.w && q.i0 > 0 && q.w.t.replace(/\D/g, '').length <= 4 && /\d{3}/.test(q.w.t)) return;   // ano não perde algarismo para nota que ninguém leu
+    // ANTES: em papel falhado o "9" sai partido, a metade de cima parecia chamada e "359-366" virava "35-366", "963-976" virava "63-97". AGORA: algarismo seguido de outro algarismo, ou no fim
+    // de um intervalo de páginas, é do próprio número, se ninguém leu ali uma nota
+    if (q.w && !q.comeco && /^\d{1,2}$/.test(q.txt || '') && q.i0 >= 0) { var dpois = q.w.s.slice(q.i1 + 1).map(function (s) { return s.t; }).join(''), tudo_ = q.w.s.map(function (s) { return s.t; }).join('');
+      if (/^\d/.test(dpois) || q.num == null && (/^[-–]\d/.test(dpois) || /\d[-–]\d/.test(tudo_) && !/\d{4}[-–]\d{5}/.test(tudo_))) return; }
     var L = q.L;
     // a vírgula antes da chamada ("africana”,²") fica: ela pisa na linha, a chamada não
     if (q.w && q.i0 >= 0) { var fica = q.w.s.slice(q.i0, q.i1 + 1).filter(function (s) { return /^[.,;:)]$/.test(s.t) && s.b.y1 > q.base - q.x * 0.2 && s.b.y0 > q.base - q.x * 0.75; }); Array.prototype.splice.apply(q.w.s, [q.i0, q.i1 - q.i0 + 1].concat(fica)); q.w.t = q.w.s.map(function (s) { return s.t; }).join(''); if (q.comeco && q.w.s.length) q.w.b = Object.assign({}, q.w.b, { x0: q.w.s[0].b.x0 }); else if (q.w.s.length) q.w.b = Object.assign({}, q.w.b, { x1: Math.min(q.w.b.x1, q.x0) }); }

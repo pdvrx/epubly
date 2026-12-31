@@ -5,7 +5,8 @@
 'use strict';
 var BASE = (function () { var s = document.currentScript && document.currentScript.src || location.href; return s.replace(/assets\/ocr\/[^\/]*$/, ''); })();
 var LINGUA = { pt: 'por', en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', la: 'lat' };
-var VERSAO = 'local9';   // suba quando a leitura guardada mudar de formato ou de resultado
+var DICIONARIO = { por: 'pt', eng: 'en', spa: 'es', fra: 'fr' };   // vendor/ocr/idiomas/dic-*.txt: só baixa o da língua do livro
+var VERSAO = 'local11';   // suba quando a leitura guardada mudar de formato ou de resultado
 
 function suporta() {
   try { return typeof WebAssembly === 'object' && typeof Worker === 'function' && typeof MessageChannel === 'function' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { return false; }
@@ -14,9 +15,19 @@ function suporta() {
 function vias() {
   var n = navigator.hardwareConcurrency || 2, mem = navigator.deviceMemory || 4;
   // ANTES: celular de 8 GB abria 4 leitores e passava de 2 GB numa aba só, risco de o Android fechar a página. AGORA: no celular, 2 no máximo
-  var cel = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
-  return Math.max(1, Math.min(n - 1, mem <= 2 ? 1 : mem <= 4 || cel ? 2 : 4));
+  // (medido: um 3º leitor custa uns 120 MB a mais e rende de 4 a 14%; os núcleos que sobram rendem mais com os segundos leitores, de 35 MB)
+  var cel = vias.cel = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+  // ANTES: computador abria 3 ou 4. AGORA: 2 com 4 núcleos, 3 com mais; quem faz esperar é o segundo leitor, que lê a página toda
+  return Math.max(1, Math.min(n - 1, mem <= 2 ? 1 : mem <= 4 || cel || n < 6 ? 2 : 3));
 }
+// quantos segundos leitores. ANTES: só os núcleos que sobravam dos outros, e com 4 núcleos ficava um só: três núcleos parados esperando por ele. AGORA: ele faz dois terços
+// do trabalho e leva mais gente (4 núcleos: 66 -> 33 s e 75 -> 34 s, mesma leitura em 7 divisões diferentes). Com 2 GB nada muda
+function ajudantes(nv) {
+  var n = navigator.hardwareConcurrency || 2, mem = navigator.deviceMemory || 4, cel = vias.cel;
+  return Math.max(1, mem <= 2 ? Math.min(2, n - nv - 2) : Math.min(mem <= 4 ? 2 : cel ? 3 : 4, n - 1));
+}
+// segundos por página, no aparelho de referência, para a tela dizer quanto deve demorar: manda quem for mais lento, os primeiros leitores (4,2 s por página) ou os segundos (8 s, que agora leem a página toda)
+function porFolha(n) { var nv = Math.min(vias(), (n || 9) * 2); return Math.max(4.2 / nv, 8 / ajudantes(nv), 13 / (navigator.hardwareConcurrency || 2)) + 0.6; }
 function carregarScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('não carregou ' + src)); }; document.head.appendChild(s); }); }
 
 function abrirOficina(arq) {
@@ -34,13 +45,15 @@ async function abrirSegundo() {
 }
 // O Tesseract não avisa quando um arquivo não baixa: a promessa fica pendurada. Aqui a falha vira erro, e a tela pode dizer o que houve.
 function abrirLeitor(lingua) {
-  var w = null, parado = false;
-  return new Promise(function (ok, no) {
-    var falha = function (e) { var x = new Error('arquivos da leitura não baixaram: ' + (e && e.message || e)); x.codigo = 'baixar'; if (w) try { w.terminate(); } catch (y) {} no(x); };
+  var w = null, parado = false, cru = null, Trab = raiz.Worker;
+  // guarda o trabalhador por trás do Tesseract: se ele não abrir (sem memória, sem rede), é fechado de verdade e devolve a memória. ANTES ficava aberto à toa
+  raiz.Worker = function (u, o) { return cru = o ? new Trab(u, o) : new Trab(u); };
+  try { return new Promise(function (ok, no) {
+    var falha = function (e) { var x = new Error('arquivos da leitura não baixaram: ' + (e && e.message || e)); x.codigo = 'baixar'; if (cru) try { cru.terminate(); } catch (y) {} no(x); };
     var limite = setTimeout(function () { parado = true; falha('demorou demais'); }, 180000);
     raiz.Tesseract.createWorker(lingua, 1, { workerPath: BASE + 'vendor/ocr/worker.min.js', corePath: BASE + 'vendor/ocr', langPath: BASE + 'vendor/ocr/idiomas', workerBlobURL: false, gzip: true, errorHandler: function (e) { if (!w) { clearTimeout(limite); falha(e); } } })
       .then(function (x) { clearTimeout(limite); w = x; if (parado) return x.terminate(); ok({ ler: ler1, fechar: function () { return w.terminate(); } }); }, function (e) { clearTimeout(limite); falha(e); });
-  });
+  }); } finally { raiz.Worker = Trab; }
   async function ler1(pgm, psm, so) {
     await w.setParameters({ tessedit_pageseg_mode: psm, user_defined_dpi: '300', tessedit_char_whitelist: so || '' });
     var lim, res = await Promise.race([w.recognize(pgm, {}, { text: false, blocks: true }), new Promise(function (_, no) { lim = setTimeout(function () { var e = new Error('a página demorou demais'); e.codigo = 'travou'; no(e); }, 240000); })]).finally(function () { clearTimeout(lim); });
@@ -68,33 +81,36 @@ async function desenhar(doc, n, giro) {
 
 // op: { lingua: 'pt', dividir: false | undefined, guardado: {get, put}, aoAndar(feitas, total, fase) }
 async function ler(doc, folhas, op) {
-  op = op || {}; var andar = op.aoAndar || function () {}, lg = LINGUA[op.lingua] || 'por', total = folhas.length, prontas = {}, feitas = 0, erros = [];
-  var pre = op.chave || '', reforco = true, chave = function (n) { return [VERSAO + (reforco ? '' : '-1'), lg, op.dividir === false ? 1 : 2, n].join('|'); };   // '-1': lida sem o segundo leitor
+  op = op || {}; var fila = [], espera = [], acabou = false, vagas = [], giroAnt = 0, relendo = 0, livres = [], pendentes = [], refazer = [], lotes = [], semLote = [], pedidos = [], parados = [];
+  var acorda = function (l) { while (l.length) l.shift()(); };
+  var andar = op.aoAndar || function () {}, lg = LINGUA[op.lingua] || 'por', total = folhas.length, prontas = {}, feitas = 0, erros = [];
+  var pre = op.chave || '', reforco = true, temDic = false, chave = function (n) { return [VERSAO + (reforco ? '' : '-1') + (DICIONARIO[lg] && !temDic ? '-sd' : ''), lg, op.dividir === false ? 1 : 2, n].join('|'); };   // '-1': lida sem o segundo leitor; '-sd': sem o dicionário
   andar(0, total, 'abrir');
-  var ofi = abrirOficina(), leitores = [], segundos = [], abrindo = null;
+  var ofi = abrirOficina(), leitores = [], segundos = [], nv = 1, fim = false, turma = [], pronto = null, quebrou, quebra = new Promise(function (_, no) { quebrou = no; }); quebra.catch(function () {});
   try {
-    if (lg === 'por') await ofi.pedir('dicionario', { url: BASE + 'vendor/ocr/idiomas/dic-pt.txt' });
-    var salvas = op.guardado ? await op.guardado.get(folhas.map(function (n) { return pre + chave(n); })) : {}, faltam = [];
-    folhas.forEach(function (n) { var s = salvas[pre + chave(n)]; if (s) { try { var g = JSON.parse(s); if (g.giro === undefined && g.paginas.reduce(function (q, p) { return q + (p.l || []).length; }, 0) < 12) throw 0;   // lida antes de a folha deitada ser virada
-      prontas[n] = g; feitas++; return; } catch (e) {} } faltam.push(n); });
-    if (faltam.length) {
-      abrindo = abrirSegundo();
-      if (!raiz.Tesseract) await carregarScript(BASE + 'vendor/ocr/tesseract.min.js');
-      var nv = Math.min(vias(), faltam.length * 2); leitores.push(await abrirLeitor(lg));   // o primeiro baixa e guarda o modelo; os outros reaproveitam
-      if (nv > 1) leitores = leitores.concat(await Promise.all(Array.from({ length: nv - 1 }, function () { return abrirLeitor(lg).catch(function () { return null; }); }))).filter(Boolean);
-      var s1 = await abrindo; abrindo = null; if (s1) { segundos.push(s1); if (nv >= 3) { var s2 = await abrirSegundo(); if (s2) segundos.push(s2); } } else reforco = false;
-    }
-    andar(feitas, total, 'ler');
+    // ANTES: dicionário, leitores e segundo leitor abriam um depois do outro, e só então a primeira folha era desenhada. AGORA: tudo ao mesmo tempo; a primeira
+    // folha já se prepara enquanto os leitores abrem, e cada leitor entra no trabalho assim que fica pronto
+    // ANTES: só o português tinha dicionário. AGORA: inglês, espanhol e francês também; nestas, se o arquivo não baixar, segue sem ele
+    var dic = !DICIONARIO[lg] ? Promise.resolve(false) : ofi.pedir('dicionario', { url: BASE + 'vendor/ocr/idiomas/dic-' + DICIONARIO[lg] + '.txt', lg: DICIONARIO[lg] }).catch(function (x) { if (lg === 'por') throw x; console.warn('[Epubly] dicionário:', x); return false; });
+    dic.catch(function () {}); temDic = !!DICIONARIO[lg];
+    var salvas = {}, faltam = [], ver = async function () {
+      faltam = []; feitas = 0; prontas = {}; salvas = op.guardado ? await op.guardado.get(folhas.map(function (n) { return pre + chave(n); })) : {};
+      folhas.forEach(function (n) { var s = salvas[pre + chave(n)]; if (s) { try { var g = JSON.parse(s); if (g.giro === undefined && g.paginas.reduce(function (q, p) { return q + (p.l || []).length; }, 0) < 12) throw 0;   // lida antes de a folha deitada ser virada
+        prontas[n] = g; feitas++; return; } catch (e) {} } faltam.push(n); });
+    };
+    await ver(); if (faltam.length) abrirTodos();
+    var tem = await dic; if (tem !== temDic) { temDic = tem; await ver(); if (faltam.length && !pronto) abrirTodos(); }
     // uma folha desenhada e preparada por vez, com pouca folga na fila (memória do celular)
-    var fila = [], espera = [], acabou = false, vagas = [], giroAnt = 0;
-    var acorda = function (l) { while (l.length) l.shift()(); };
     async function produzir(faltam, emPe) {
+      var adiante = null;   // ANTES: a folha seguinte só começava a ser desenhada depois de esta estar preparada. AGORA: uma coisa anda enquanto a outra anda
       for (var i = 0; i < faltam.length; i++) {
-        while (fila.length >= leitores.length) await new Promise(function (r) { vagas.push(r); });
-        var n = faltam[i];
+        while (fila.length >= Math.max(1, leitores.length)) await new Promise(function (r) { vagas.push(r); });
+        var n = faltam[i], d = null, b;
         try {
-          var d = await desenhar(doc, n), b = d.rgba; delete d.rgba;
-          var f = await ofi.pedir('preparar', { n: n, rgba: b, W: d.W, H: d.H, dividir: op.dividir, girar: emPe ? undefined : { ant: giroAnt } }, [b]);
+          d = await (adiante || desenhar(doc, n)), b = d.rgba; delete d.rgba; adiante = null;
+          var pf = ofi.pedir('preparar', { n: n, rgba: b, W: d.W, H: d.H, dividir: op.dividir, girar: emPe ? undefined : { ant: giroAnt } }, [b]);
+          if (nv > 1 && i + 1 < faltam.length) { adiante = desenhar(doc, faltam[i + 1]); adiante.catch(function () {}); }
+          var f = await pf;
           if (f.sentido) {   // ANTES: capítulo xerocado de lado saía como "JO UWI OY OU". AGORA: a folha é virada e lida
             // sem certeza de qual é o lado de cima (só maiúsculas, tabela), vale o da folha anterior
             var gr = f.sentido.certo || !giroAnt ? f.sentido.giro : giroAnt; if (f.sentido.certo) giroAnt = gr;
@@ -104,7 +120,7 @@ async function ler(doc, folhas, op) {
           var folha = Object.assign(d, { mapa: f.mapa, paginas: f.paginas.map(function (p) { return p.vazia ? { id: p.id, lado: p.lado, x0: p.x0, x1: p.x1, w: p.w, h: p.h, esc: p.esc, hx: p.hx, l: [] } : null; }), falta: 0 });
           f.paginas.forEach(function (p, k) { if (!p.vazia) { folha.falta++; fila.push({ folha: folha, k: k, id: p.id, pgm: p.pgm }); } });
           if (!folha.falta) concluir(folha);
-        } catch (x) { erros.push(n); console.warn('[Epubly] folha ' + n + ':', x); feitas++; andar(feitas, total, 'ler'); }
+        } catch (x) { if (!d) adiante = null; erros.push(n); console.warn('[Epubly] folha ' + n + ':', x); feitas++; andar(feitas, total, 'ler'); }
         acorda(espera);
       }
       acabou = true; acorda(espera);
@@ -117,47 +133,91 @@ async function ler(doc, folhas, op) {
       if (op.guardado && !folha.erro) op.guardado.put([{ k: chave(folha.n), text: JSON.stringify(folha) }]);
     }
     function terminou(t) { if (--t.folha.falta === 0) { t.folha.paginas = t.folha.paginas.filter(Boolean); concluir(t.folha); } }
-    var relendo = 0, livres = [], vezes = 0, pendentes = [], refazer = [];
+    // ANTES: a página inteira ia para um segundo leitor só. AGORA: vai em lotes, e cada segundo leitor livre pega o próximo (num celular os núcleos têm velocidades bem diferentes)
+    function relerTudo(recortes) {
+      var ps = [];
+      for (var i = 0, a = 0, w = 0; i < recortes.length; i++) { w += recortes[i].w; if (w >= 1200 || i === recortes.length - 1) { ps.push(new Promise(function (ok, no) { lotes.push({ r: recortes.slice(a, i + 1), ok: ok, no: no }); })); a = i + 1; w = 0; } }
+      acorda(semLote); return Promise.all(ps).then(function (v) { return [].concat.apply([], v); });
+    }
+    async function ajudar(s) {
+      for (;;) {
+        var q = lotes.shift(); if (!q) { if (fim) return; await new Promise(function (r) { semLote.push(r); }); continue; }
+        try { q.ok(await s.pedir('ler', { recortes: q.r })); }
+        catch (x) { if (q.vez) { q.no(x); continue; } q.vez = 1; lotes.unshift(q); if (segundos.length > 1) { segundos.splice(segundos.indexOf(s), 1); s.fechar(); acorda(semLote); return; } }   // falhou: outro tenta, e segue-se com um a menos
+      }
+    }
     function reler(t, recortes) {
-      var s = segundos[vezes++ % segundos.length];
-      pendentes.push(s.pedir('ler', { recortes: recortes }).catch(function (x) { console.warn('[Epubly] segundo leitor, página ' + t.id + ':', x); return null; })
+      pendentes.push(relerTudo(recortes).catch(function (x) { console.warn('[Epubly] segundo leitor, página ' + t.id + ':', x); return null; })
         .then(function (lidos) { return ofi.pedir('segunda', { id: t.id, lidos: lidos }); })
         .then(function (pg) { t.folha.paginas[t.k] = pg; }, function (x) { console.warn(x); t.folha.erro = true; if (erros.indexOf(t.folha.n) < 0) erros.push(t.folha.n); })
         .then(function () { relendo--; acorda(livres); terminou(t); }));
     }
-    async function consumir(leitor) {
+    // ANTES: cada leitor ficava parado enquanto a oficina conferia a página dele. AGORA: os pedidos entram numa fila, quem está livre pega o próximo, e há
+    // uma página a mais em andamento do que leitores (menos no aparelho de pouca memória, que tem um leitor só). Releitura passa na frente de página nova.
+    function lerCom(img, psm, so) { return new Promise(function (ok, no) { var q = { img: img, psm: psm, so: so, ok: ok, no: no }; if (psm === '3') pedidos.push(q); else pedidos.unshift(q); acorda(parados); }); }
+    async function trabalhar(leitor) {
+      for (;;) {
+        var q = pedidos.shift(); if (!q) { if (fim) return; await new Promise(function (r) { parados.push(r); }); continue; }
+        try { q.ok(magro(await leitor.ler(q.img, q.psm, q.so))); }
+        catch (x) {
+          if (fim) return q.no(x);   // a leitura inteira já parou: não abre outro
+          // ANTES: um leitor sem memória continuava na roda e estragava todas as páginas seguintes. AGORA: é trocado por um novo e a página é lida de novo
+          // (a que travou, não); se o novo não abre, segue-se com um leitor a menos
+          if (x.codigo === 'travou' || q.vez) q.no(x); else { console.warn('[Epubly] leitor trocado:', x); q.vez = 1; pedidos.unshift(q); acorda(parados); }
+          try { leitor.fechar(); } catch (y) {}
+          try { var nl = await abrirLeitor(lg); if (fim) { nl.fechar(); return; } leitores[leitores.indexOf(leitor)] = nl; leitor = nl; } catch (y) { if (fim) return; if (leitores.length < 2) { quebrou(y); return; } leitores.splice(leitores.indexOf(leitor), 1); return; }
+        }
+        q = null;
+      }
+    }
+    // o primeiro leitor baixa e guarda o modelo; os outros reaproveitam. Quem abre depois de tudo pronto só fecha
+    function abrirTodos() {
+      nv = Math.min(vias(), faltam.length * 2);
+      var entrar = function (l) { if (fim) return l.fechar(); leitores.push(l); turma.push(trabalhar(l)); acorda(vagas); }, junta = function (s) { if (!s) return; if (fim) return s.fechar(); segundos.push(s); turma.push(ajudar(s)); };
+      pronto = abrirSegundo().then(function (s) { reforco = !!s; junta(s); if (s) for (var i = ajudantes(nv); i > 1; i--) abrirSegundo().then(junta); });   // ANTES: um só no celular (cada um pesava ~100 MB). AGORA: até três, de ~35 MB cada
+      (raiz.Tesseract ? Promise.resolve() : carregarScript(BASE + 'vendor/ocr/tesseract.min.js')).then(function () { return abrirLeitor(lg); }).then(function (l) {
+        entrar(l); if (!fim) andar(feitas, total, 'ler');
+        for (var i = 1; i < nv && !fim; i++) abrirLeitor(lg).then(entrar, function (x) { console.warn('[Epubly] segue com menos leitores:', x); });   // falta de memória não para a leitura
+      }).catch(quebrou);
+    }
+    async function rodada(lista, emPe) {
+      acabou = false; var pgs = []; for (var i = nv > 1 ? nv + 1 : 1; i > 0; i--) pgs.push(consumir());
+      await Promise.race([quebra, Promise.all([produzir(lista, emPe)].concat(pgs)).then(function () { return Promise.all(pendentes); })]); pendentes = [];
+    }
+    async function consumir() {
       for (;;) {
         var t = fila.shift(); if (!t) { if (acabou) return; await new Promise(function (r) { espera.push(r); }); continue; }
         acorda(vagas);
         try {
-          var re = await ofi.pedir('conferir', { id: t.id, blocos: magro(await leitor.ler(t.pgm, '3')) }); t.pgm = null;
-          var ch = await ofi.pedir('chamadas', { id: t.id, blocos: re ? magro(await leitor.ler(re, '6')) : null });
-          var pg = await ofi.pedir('fechar', { id: t.id, blocos: ch ? magro(await leitor.ler(ch, '6', '0123456789')) : null, segunda: segundos.length > 0 });
+          var re = await ofi.pedir('conferir', { id: t.id, blocos: await lerCom(t.pgm, '3') }); t.pgm = null;
+          var ch = await ofi.pedir('chamadas', { id: t.id, blocos: re ? await lerCom(re, '6') : null });
+          await pronto;   // o segundo leitor já abriu (ou desistiu)?
+          var pg = await ofi.pedir('fechar', { id: t.id, blocos: ch ? await lerCom(ch, '6', '0123456789') : null, segunda: segundos.length > 0 });
           if (pg.recortes) {   // o segundo leitor trabalha enquanto este começa a página seguinte
-            while (relendo >= segundos.length * 2) await new Promise(function (r) { livres.push(r); });
+            while (relendo > segundos.length) await new Promise(function (r) { livres.push(r); });
             relendo++; reler(t, pg.recortes); continue;
           }
           t.folha.paginas[t.k] = pg;
         } catch (x) {
-          if (x.codigo === 'travou') { try { leitor.fechar(); } catch (y) {} var nl = await abrirLeitor(lg); leitores[leitores.indexOf(leitor)] = nl; leitor = nl; }
           console.warn('[Epubly] página ' + t.id + ':', x); t.folha.erro = true; if (erros.indexOf(t.folha.n) < 0) erros.push(t.folha.n); }
         terminou(t);
       }
     }
-    if (faltam.length) await Promise.all([produzir(faltam)].concat(leitores.map(consumir)));
-    await Promise.all(pendentes);
-    if (refazer.length) { acabou = false; pendentes = []; await Promise.all([produzir(refazer.slice(), true)].concat(leitores.map(consumir))); await Promise.all(pendentes); } segundos.forEach(function (s) { s.fechar(); }); segundos = [];
+    if (faltam.length) await rodada(faltam);
+    if (refazer.length) await rodada(refazer.slice(), true);
+    fim = true; acorda(parados); acorda(semLote); await Promise.race([quebra, Promise.all(turma)]);
+    segundos.forEach(function (s) { s.fechar(); }); segundos = [];
     await Promise.all(leitores.map(function (l) { return l.fechar(); })); leitores = [];
     andar(total, total, 'montar');
     var lista = folhas.filter(function (n) { return prontas[n]; }).map(function (n) { return prontas[n]; });
-    var r = await ofi.pedir('montar', { folhas: lista, usaDic: lg === 'por' });
+    var r = await ofi.pedir('montar', { folhas: lista, usaDic: temDic });
     r.erros = erros.sort(function (a, b) { return a - b; }); r.reaproveitadas = folhas.length - faltam.length;
     r.segunda = { n: 0, mud: 0, dis: 0, falhou: faltam.length > 0 && !reforco }; lista.forEach(function (f) { f.paginas.forEach(function (p) { if (p.s2) ['n', 'mud', 'dis'].forEach(function (k) { r.segunda[k] += p.s2[k]; }); }); });
     r.escala = {}; r.giro = {}; lista.forEach(function (f) { r.escala[f.n] = f.W / f.wPt; r.giro[f.n] = f.giro || 0; });
     r.corrigir = async function (trocas) { var x = await ofi.pedir('corrigir', { trocas: trocas }); r.folhas = x.folhas; };
     r.fechar = function () { ofi.fechar(); };
     return r;
-  } catch (e) { if (abrindo) abrindo.then(function (s) { if (s) s.fechar(); }); leitores.concat(segundos).forEach(function (l) { l.fechar(); }); ofi.fechar(); throw e; }
+  } catch (e) { fim = true; pedidos.length = lotes.length = fila.length = 0; acabou = true; acorda(parados); acorda(semLote); leitores.concat(segundos).forEach(function (l) { l.fechar(); }); ofi.fechar(); throw e; }
 }
 // o resultado do Tesseract traz muita coisa que não é usada; só o necessário vai para o worker
 function magro(bl) {
@@ -205,5 +265,5 @@ async function recorte(doc, lido, d, larg) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,214,92,.55)'; g.fillRect((c[0] - x0 - h * 0.12) * z, (c[1] - y0 - h * 0.12) * z, (c[2] - c[0] + h * 0.24) * z, (h * 1.24) * z);
   soltar(pg); return cv;
 }
-raiz.EpublyOCR = { suporta: suporta, vias: vias, ler: ler, documento: documento, recorte: recorte, linguas: LINGUA };
+raiz.EpublyOCR = { suporta: suporta, vias: vias, porFolha: porFolha, ler: ler, documento: documento, recorte: recorte, linguas: LINGUA };
 })(self);

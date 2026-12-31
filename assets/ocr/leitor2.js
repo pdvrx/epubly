@@ -1,26 +1,28 @@
 /* Epubly · OCR no aparelho · o segundo leitor, num Web Worker próprio: recebe recortes de 48 pontos de altura e devolve as letras.
-   Modelo: PaddleOCR (PP-OCRv6 pequeno), reduzido às letras latinas; roda com o ONNX Runtime em WebAssembly. */
+   Modelo: PaddleOCR (PP-OCRv6 pequeno), reduzido às letras latinas. ANTES: rodava no ONNX Runtime (3,8 MB, feito para qualquer
+   modelo). AGORA: em contas escritas só para ele (vendor/ocr/fonte/leitor2.cpp), 40 KB: mesmas letras, menos tempo e memória. */
 importScripts('segunda.js');
-var S = self.EpublySegunda, sessao = null, tab = null;
+var S = self.EpublySegunda, w = null, tab = null, passos = 0;
 async function pegar(url) {
   var r = await fetch(url); if (!r.ok) throw new Error('segundo leitor ' + r.status); var b = await r.arrayBuffer(), u = new Uint8Array(b);
-  if (u[0] !== 31 || u[1] !== 139) return b;   // o servidor já descompactou
-  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  if (u[0] !== 31 || u[1] !== 139) return u;   // o servidor já descompactou
+  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
+// o navegador multiplica e soma numa instrução só? (Chrome e Edge sim; Safari ainda não)
+function junto() { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11])); } catch (e) { return false; } }
 var OPS = {
   abrir: async function (m) {
-    importScripts(m.base + 'ort.wasm.min.js'); ort.env.logLevel = 'error'; ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: m.base + 'ort-wasm-simd-threaded.mjs' };
-    var a = await Promise.all([pegar(m.base + 'ort-wasm-simd-threaded.wasm.gz'), pegar(m.base + 'latino.onnx.gz'), fetch(m.base + 'letras.txt').then(function (r) { if (!r.ok) throw new Error('segundo leitor ' + r.status); return r.text(); })]);
-    ort.env.wasm.wasmBinary = a[0]; tab = a[2].split('\n'); sessao = await ort.InferenceSession.create(a[1], { executionProviders: ['wasm'] }); return true;
+    var a = await Promise.all([pegar(m.base + (junto() ? 'leitor2-r.wasm' : 'leitor2.wasm')), pegar(m.base + 'latino.bin.gz'), fetch(m.base + 'letras.txt').then(function (r) { if (!r.ok) throw new Error('segundo leitor ' + r.status); return r.text(); })]);
+    var nada = function () { return 0; };
+    w = (await WebAssembly.instantiate(a[0], { env: { emscripten_notify_memory_growth: nada }, wasi_snapshot_preview1: { fd_write: nada, fd_close: nada, fd_seek: nada, proc_exit: nada } })).instance.exports; w._initialize();
+    tab = a[2].split('\n'); var p = w.pede(a[1].length); new Uint8Array(w.memory.buffer, p, a[1].length).set(a[1]); var n = w.abre(p, a[1].length); w.solta(p); passos = w.pede(4);
+    if (n !== tab.length) throw new Error('segundo leitor: arquivo de letras não combina'); return true;
   },
-  ler: async function (m) {
-    var out = [];
-    for (var k = 0; k < m.recortes.length; k++) {
-      var r = m.recortes[k], n = r.w * S.ALT, x = new Float32Array(3 * n); for (var i = 0; i < n; i++) x[i] = x[i + n] = x[i + 2 * n] = r.px[i] / 127.5 - 1;
-      var ent = {}; ent[sessao.inputNames[0]] = new ort.Tensor('float32', x, [1, 3, S.ALT, r.w]);
-      var y = (await sessao.run(ent))[sessao.outputNames[0]]; out.push(S.decifrar(y.data, y.dims[1], y.dims[2], tab)); if (y.dispose) y.dispose();
-    }
-    return out;
+  ler: function (m) {
+    return m.recortes.map(function (r) {
+      var q = w.pede(r.px.length); new Uint8Array(w.memory.buffer, q, r.px.length).set(r.px); var y = w.le(q, r.w, passos), t = new Int32Array(w.memory.buffer, passos, 1)[0], d = new Float32Array(w.memory.buffer, y, t * tab.length);
+      w.solta(q); return S.decifrar(d, t, tab.length, tab);
+    });
   }
 };
 var vez = Promise.resolve();   // um pedido por vez

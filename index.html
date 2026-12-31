@@ -1537,7 +1537,7 @@ var I18N = {
     localText: 'O texto é uma foto. O Epubly pode ler as páginas aqui mesmo, neste aparelho: é grátis e nenhuma imagem sai do navegador.',
     localOld: 'Este PDF é uma foto com um texto lido por outro programa escondido por trás, e esse texto costuma ter muitos erros. O Epubly pode ler as páginas de novo aqui mesmo, neste aparelho, de graça e sem enviar nada.',
     localTime: '{n} para ler, cerca de {t}. Deixe esta aba aberta.',
-    localDown: 'Na primeira vez, baixa cerca de 16 MB. Prefira o Wi-Fi.',
+    localDown: 'Na primeira vez, baixa cerca de 10 MB. Prefira o Wi-Fi.',
     localSecond: '{n} palavras relidas por um segundo leitor: {a} corrigidas, {b} sem acordo entre os dois',
     localNoSecond: 'O segundo leitor não abriu neste aparelho. A leitura foi feita só com o primeiro.',
     doubtAlt: 'Trocar por: {t}',
@@ -1756,7 +1756,7 @@ var I18N = {
     localText: 'The text is a picture. Epubly can read the pages right here, on this device: it is free, and no image leaves the browser.',
     localOld: 'This PDF is a picture with text from another program hidden behind it, and that text often has many errors. Epubly can read the pages again right here, on this device, free and without sending anything.',
     localTime: '{n} to read, about {t}. Keep this tab open.',
-    localDown: 'The first time, it downloads about 16 MB. Wi-Fi is better.',
+    localDown: 'The first time, it downloads about 10 MB. Wi-Fi is better.',
     localSecond: '{n} words read again by a second reader: {a} corrected, {b} where the two disagree',
     localNoSecond: 'The second reader did not open on this device. Only the first one was used.',
     doubtAlt: 'Change to: {t}',
@@ -1975,7 +1975,7 @@ var I18N = {
     localText: 'El texto es una foto. Epubly puede leer las páginas aquí mismo, en este aparato: es gratis y ninguna imagen sale del navegador.',
     localOld: 'Este PDF es una foto con un texto leído por otro programa escondido detrás, y ese texto suele tener muchos errores. Epubly puede leer las páginas de nuevo aquí mismo, en este aparato, gratis y sin enviar nada.',
     localTime: '{n} para leer, unos {t}. Deja esta pestaña abierta.',
-    localDown: 'La primera vez descarga unos 16 MB. Mejor con Wi-Fi.',
+    localDown: 'La primera vez descarga unos 10 MB. Mejor con Wi-Fi.',
     localSecond: '{n} palabras releídas por un segundo lector: {a} corregidas, {b} sin acuerdo entre los dos',
     localNoSecond: 'El segundo lector no se abrió en este aparato. Solo se usó el primero.',
     doubtAlt: 'Cambiar por: {t}',
@@ -2829,10 +2829,12 @@ async function parseAIResponseFull(res) {
 
 // "TABELA XI" / "TAXAS DE ALFABETIZAÇÃO..." / "SEGUNDO COR E SEXO": o título em várias linhas vira uma legenda só, junto da imagem.
 function joinTableTitles(text) {
-  var ps = String(text || '').split('\n\n'), out = [], bare = function (x) { return x.replace(/^\s*§SECTION§\s*/, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); };
+  var ps = String(text || '').split('\n\n'), out = [], bare = function (x) { return x.replace(/^\s*§(?:SECTION|QUOTE)§\s*/, '').replace(/\*\*/g, '').replace(/(^|\s)\*(?=\S)([^*\n]*\S)\*(?=\s|$)/g, '$1$2').replace(/\s+/g, ' ').trim(); };
+  // ANTES: legenda em itálico, ou que tinha passado por citação, virava parágrafo; e "Quadro 1 mostra que…" podia virar legenda. AGORA: olha só as letras
+  var ehTitulo = function (t) { t = t.replace(/^\*+|\*+$/g, ''); return /^(?:TABELA|QUADRO|GR[ÁA]FICO|FIGURA|MAPA|CUADRO|TABLE|FIGURE|CHART)(?:\s+(?:[IVXLC]+|\d+[A-Za-z]?|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)\b|$)/i.test(t) && !/^\S+\s+\S+\s+[a-zà-ÿ]{2,}.*[.:;,]$/.test(t) && t.length <= 240; };
   for (var i = 0; i < ps.length; i++) {
     var t = bare(ps[i]);
-    if (!/^(?:TABELA|QUADRO|GR[ÁA]FICO|FIGURA|MAPA|CUADRO|TABLE|FIGURE|CHART)(?:\s+(?:[IVXLC]+|\d+)\b|$)/i.test(t) || t.length > 240) { out.push(ps[i]); continue; }
+    if (!ehTitulo(t)) { out.push(ps[i]); continue; }
     var got = [t], j = i + 1;
     while (j < ps.length && j - i < 8 && !/^\s*§FIGSLOT§/.test(ps[j])) {
       var u = bare(ps[j]), up = u.replace(/[^A-ZÀ-Þ]/g, '').length, lo = u.replace(/[^a-zà-ÿ]/g, '').length;
@@ -2874,12 +2876,12 @@ async function isScanWithHiddenText(doc, selectedPages) {
   }
   return seen > 0 && hit / seen > 0.6;
 }
-// Quanto deve demorar: uma conta de meio décimo de segundo mede a velocidade do aparelho (4,4 s por página onde foi medido).
+// Quanto deve demorar: uma conta de meio décimo de segundo mede a velocidade do aparelho (quanto leva cada página onde foi medido: EpublyOCR.porFolha).
 async function localOcrSeconds(doc, pages) {
   var t = performance.now(), a = new Uint8Array(1 << 16), s = 0, n = 0;
   while (performance.now() - t < 50) { for (var i = 1; i < a.length; i++) { s = (s * 31 + a[i - 1]) | 0; a[i] = s ^ i; } n++; }
   var speed = Math.min(1.5, Math.max(0.15, n / LOCAL_OCR_REF)), vp = (await doc.getPage(pages[Math.floor(pages.length / 2)])).getViewport({ scale: 1 });
-  return Math.ceil(8 + pages.length * (vp.width / vp.height > 1.12 ? 2 : 1) * 5.2 / speed / Math.min(EpublyOCR.vias(), pages.length * 2));
+  return Math.ceil(8 + pages.length * (vp.width / vp.height > 1.12 ? 2 : 1) * EpublyOCR.porFolha(pages.length) / speed);
 }
 var LOCAL_OCR_REF = 125;
 async function readScanHere(doc, pages, lang, fh) {
@@ -2893,6 +2895,7 @@ async function readScanHere(doc, pages, lang, fh) {
     var r = await EpublyOCR.ler(doc, pages, { lingua: lang, guardado: fh ? { get: ocrCacheGet, put: function (e) { return ocrCachePut(fh, e.map(function (x) { return { k: fh + '|' + x.k, text: x.text }; })); } } : null,
       chave: fh ? fh + '|' : '',
       aoAndar: function (i, t, what) {
+        _prog.alvo = what === 'ler' ? 78 : 0;
         if (what === 'abrir') setProgress(3, T.localOpen);
         else if (what === 'ler') setProgress(5 + 73 * i / t, T.localReading.replace('{i}', fmtInt(Math.min(i + 1, t))).replace('{n}', fmtInt(t)));
         else setProgress(78, T.localCheck);
@@ -3072,7 +3075,7 @@ $('processBtn').addEventListener('click', async function () {
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
-        _folhaLida = isLocal; _tituloAParte = {}; _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
+        _folhaLida = isLocal; _tituloAParte = {}; _secEst = {}; _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
         results = await extractDigitalText(srcDoc, false, twoColumns, cleanText, selectedPages, function(i, t) {
           if (isLocal) setProgress(80 + (i / t) * 6, T.stRead);
           else setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
@@ -3080,7 +3083,7 @@ $('processBtn').addEventListener('click', async function () {
         pageImages = [];
         // título de tabela ou figura não é capítulo ("TABELA IX ..." enchia o sumário)
         var _tocBefore = false;
-        if (isLocal) results.forEach(function (p) {
+        if (isLocal) emendarNotas(results).forEach(function (p) {
           p.leituraLocal = true;
           // ANTES: cada linha em caixa alta do sumário impresso virava <h2>. AGORA: a página do sumário entra como texto corrido.
           if (/^\s*(?:§SECTION§)?\s*\**(?:SUM[ÁA]RIO|[ÍI]NDICE|CONTENTS)\**\s*(?:\n|$)/i.test(p.text || '')) { p.plainPage = _tocBefore = true; return; }
@@ -3186,7 +3189,7 @@ $('processBtn').addEventListener('click', async function () {
     // livro. Antes do sumário, porque o 1º capítulo (pré-textual) leva o título do livro como rótulo.
     var _ft = titleFromFrontMatter(results, title); if (_ft) title = _ft;
     // Pendências item 7: marcadores do PDF (outline) entram como gabarito do sumário se não houver sumário impresso
-    var chapterMap = await detectChapters(chapterPages, lang, title, await readPdfOutline(pdfDoc), quotaCut.length > 0 || isLocal);   // leitura local: nada do texto sai do navegador
+    var chapterMap = await detectChapters(chapterPages, lang, title, await readPdfOutline(pdfDoc), quotaCut.length > 0 || isLocal || readPdfOutline.lixo);   // leitura local: nada do texto sai do navegador
     setProgress(95, T.building);
     addLog(T.building);
     results = await assignPrintedPages(results, srcDoc);   // roadmap M1: página impressa nas âncoras e no sumário
@@ -3942,7 +3945,8 @@ function renderEta() {
   if (pct >= 100 || _prog.hold) { el.textContent = ''; return; }   // hold: etapa sem ritmo medível
   var a = pts[0];
   if (last && a && last[0] - a[0] > 2500 && last[1] > a[1] + 2) {
-    secs = (100 - pct) * (last[0] - a[0]) / 1000 / (last[1] - a[1]) - (now - last[0]) / 1000;
+    // ANTES: a leitura no aparelho para em 78% e o resto leva segundos, mas entrava na conta no ritmo da leitura: dizia o dobro do que faltava. AGORA: conta até o fim da leitura, mais 5 s
+    secs = ((_prog.alvo || 100) - pct) * (last[0] - a[0]) / 1000 / (last[1] - a[1]) - (now - last[0]) / 1000 + (_prog.alvo ? 5 : 0);
   } else if (_prog.base) {
     secs = _prog.base - (now - (_prog.baseAt || _prog.t0)) / 1000;
   }
@@ -3957,7 +3961,7 @@ function setProgress(pct, label) {
     _prog.timer = setInterval(renderEta, 1000);
   }
   _prog.pts.push([now, pct]);
-  while (_prog.pts.length > 2 && now - _prog.pts[0][0] > 20000) _prog.pts.shift();
+  while (_prog.pts.length > 2 && now - _prog.pts[0][0] > (_prog.alvo ? 60000 : 20000)) _prog.pts.shift();
   $('progressFill').style.width = pct + '%';
   $('progressPct').textContent = Math.round(pct) + '%';
   var track = document.querySelector('.ep-track');
@@ -5168,6 +5172,13 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     cl.items.slice().forEach(function(it) {
       if (!/^(?:[−–-]?\d{1,3}|\d{1,3}(?:[,–-]\d{1,3})+)$/.test(it.str.trim())) return;
       var f = Math.abs(it.transform[0]) || 10, x = it.transform[4], yb = it.transform[5];
+      // ANTES: em página lida no aparelho, o número da nota ("²⁵ See Abraham Kaplan") ia para a linha da coluna vizinha e sobrava sozinho. AGORA: volta para a linha de que foi lido
+      if (it.linha != null) {
+        var _da = function(o) { return o !== it && o.linha === it.linha && Math.abs(o.transform[5] - yb) < 12; };
+        if (cl.items.some(_da)) return;
+        var _c = _clusters.filter(function(c2) { return c2 !== cl && c2.items.some(_da); })[0];
+        if (_c) { cl.items.splice(cl.items.indexOf(it), 1); _c.items.push(it); return; }
+      }
       var touches = function(o) {
         var of = Math.abs(o.transform[0]) || 10, dy = yb - o.transform[5], e = o.transform[4] + (o.width || 0);
         return o !== it && f <= of * 0.8 && dy >= of * 0.2 && dy <= of * 0.75 && x - e >= -1.5 &&
@@ -5242,6 +5253,8 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     var _lineMaxFs = 0;
     var _baseY = y;   // base da linha = base do item de maior fonte (o cluster pode ter ficado na base do sobrescrito)
     its.forEach(function(it) { if (/[A-Za-zÀ-ÿ]{2}/.test(it.str) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
+    // ANTES: linha sem palavra nenhuma, só o ano que fecha a frase e a chamada ("1988." e "65" no alto), ficava sem medida e a chamada se perdia. AGORA: na falta de palavra, vale o ano
+    if (!_lineMaxFs && its.length < 4) its.forEach(function(it) { if (/^\D?(?:1[5-9]|20)\d\d\D{0,3}$/.test(it.str.trim()) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
     var _supIdx = {}, _supRanges = [], _itRanges = [], _bdRanges = [];
     if (_lineMaxFs) its.forEach(function(it, i) {
       var dy = it.transform[5] - _baseY;
@@ -5372,6 +5385,8 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       // silenciosamente mesmo os dois textos parecendo idênticos na tela.
       // Confirmado com PDF real: "referências" extraído não batia com o
       // literal 'referências' no código por causa disso.
+      _np: its[0].np || 0,     // rodapé marcado pela leitura no aparelho: 1 = começa uma nota, 2 = continua a nota
+      _qt: its[0].qt || 0, _ab: its[0].ab || 0,   // citação recuada (1 começa, 2 continua), começo de parágrafo (1, 2) e item de lista (4 começa, 3 continua), medidos pela leitura no aparelho
       _leg: its[0].leg || 0,   // legenda embaixo do desenho, reconhecida pela leitura no aparelho
       _subHead: its[0].tit || 0,   // título na letra do texto, já reconhecido pela leitura no aparelho (montagem.js); em PDF digital é sempre 0
       y:y, items:its, text:text.trim().normalize('NFC'), fontSize:fs,
@@ -6068,6 +6083,33 @@ var _playLatch = 0;   // páginas seguintes ainda lidas como teatro (ver _tagPla
 // página ímpar (12 capítulos), o nome do autor virava autoria em toda página par e o rodapé colava
 // em cada nota. AGORA: linha da faixa de cima/baixo (25%) que se repete no MESMO lugar (±3 pt) em
 // ≥ 25% das páginas amostradas (mín. 3) é mobília de página e sai antes da classificação.
+// ANTES: todo intertítulo do EPUB tinha o mesmo tamanho. AGORA: cada um guarda a letra com que foi impresso (corpo, negrito, itálico, maiúsculas) e, no livro pronto,
+// o que é menor que os outros vira subtítulo (h3), também aninhado no sumário
+var _secEst = {};
+function _chaveSec(t) { return String(t || '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase(); }
+function _guardaSec(block, t) {
+  var l = block.lines && block.lines[0], k = _chaveSec(t); if (!l || !l.fontSize || !k) return; var L = String(t).replace(/[^A-Za-zÀ-ÿ]/g, '');
+  _secEst[k] = { f: l.fontSize, i: !!l.isItalic || /^\*[^*]/.test(t.trim()), b: !!l.isBold || /^\*\*/.test(t.trim()), c: L.length > 2 && L.replace(/[^A-ZÀ-Þ]/g, '').length > L.length * 0.8 };
+}
+// sumário com subtítulo dentro do título: abre o nível no primeiro subtítulo e fecha no último (subtítulo antes de qualquer título fica solto)
+function _fechaNivel(s, k, A, abre, fimItem, fimGrupo, x) {
+  var dentro = s.nv === 3 && A.slice(0, k).some(function(o) { return o.nv !== 3; }), sub = A[k + 1] && A[k + 1].nv === 3;
+  if (dentro) return x + fimItem + (sub ? '' : fimGrupo); return s.nv === 3 || !sub ? x + fimItem : x + abre;
+}
+// ts: textos dos intertítulos do livro, na ordem; devolve 2 ou 3 para cada um. Só rebaixa quando há pelo menos dois títulos claramente acima dele
+function niveisDosTitulos(ts) {
+  var limpo = ts.map(function(t) { return String(t).replace(/<[^>]+>/g, '').trim(); }), E = limpo.map(function(t) { return _secEst[_chaveSec(t)] || null; });
+  var N = limpo.map(function(t) { var m = /^(\d{1,2}(?:\.\d{1,2}){0,3})[.)]?\s+\S/.exec(t); return m ? m[1].split('.').length : 0; });
+  var numerado = N.filter(function(n) { return n === 1; }).length > 1 && N.some(function(n) { return n > 1; });
+  var fz = _folhaLida ? 1.17 : 1.08, manda = function(a, b) { return a.f >= b.f * fz ? true : b.f >= a.f * fz ? false : a.c !== b.c ? a.c : a.b !== b.b ? a.b && !a.i : !a.i && b.i; };
+  var niv = limpo.map(function(t, k) { var e = E[k]; return numerado && N[k] ? (N[k] === 1 ? 2 : 3) : e && E.filter(function(a) { return a && a !== e && manda(a, e); }).length > 1 ? 3 : 2; });
+  // títulos do mesmo feitio (mesma numeração, caixa, inclinação e corpo) ficam no mesmo nível: vale o da maioria
+  var G = {}; E.forEach(function(e, k) { if (e) { var c = [N[k], /^N\S{0,2}\s*\d/.test(limpo[k]), e.c, e.i].join(); (G[c] = G[c] || []).push(k); } });
+  Object.keys(G).forEach(function(c) { var g = G[c].sort(function(a, b) { return E[a].f - E[b].f; }), i = 0; while (i < g.length) { var j = i + 1; while (j < g.length && E[g[j]].f < E[g[j - 1]].f * fz) j++; var v = g.slice(i, j), n3 = v.filter(function(k) { return niv[k] === 3; }).length; v.forEach(function(k) { niv[k] = n3 * 2 > v.length ? 3 : 2; }); i = j; } });
+  return limpo.map(function(t, k) {
+    if (/^\W*(?:introdu[cç][aã]o|introduction|introducci[oó]n|conclus(?:[aã]o|[oõ]es|ions?|i[oó]n(?:es)?)|considera[cç][oõ]es finais|refer[eê]nci?as?(?: bibliogr[aá]ficas)?|references|bibliogra(?:fia|phy)|notas?|notes|resumo|abstract|resumen|anexos?|ap[eê]ndices?|agradecimentos|ac[oó]rd[aã]o|relat[oó]rio|voto|ementa|decis[aã]o)\W*$/i.test(t)) return 2;
+    return niv[k]; });
+}
 var _tituloAParte = {};     // títulos que a posição na folha mostrou serem separados do de cima (ver mergeWrappedSections)
 var _parteProcesso = /^(?:RELATORA?|REQUERENTES?|REQUERID[OA]S?|REQ[TD][EO]S?\.|IMPETRANTES?|IMPETRAD[OA]S?|IMPTES?\.|IMPD[OA]S?\.|AUTORIDADE COATORA|COATORA?|RECORRENTES?|RECORRID[OA]S?|AGRAVANTES?|AGRAVAD[OA]S?|APELANTES?|APELAD[OA]S?|EMBARGANTES?|EMBARGAD[OA]S?|PACIENTES?|AUTOR(?:A|AS|ES)?|R[ÉE]US?|ADVOGAD[OA]S?|ADV[AO]?S?\.|PROCURADOR(?:A|ES)?|INTERESSAD[OA]S?|ORIGEM)\s*(?::|\bMIN\b)\s*\.?\s*\S/i;
 // Como cada página começa e termina (leitura no aparelho): 'ini' = 1ª linha de texto sem recuo, 'fim' = última linha até a margem direita. Num livro que marca
@@ -6077,6 +6119,8 @@ function _chaveVirada(t, fim) { t = String(t || '').replace(/[*\s\-]+/g, ''); re
 var _folhaLida = false;     // as páginas vêm da leitura no aparelho (assets/ocr), não de um PDF digital
 var _docFurniture = null;   // { chave normalizada: [{ y, fs }, ...] }
 function _furnKey(t) {
+  // na leitura no aparelho só o número da ponta (o da página) não conta: "N. 12 — EM 31 DE OUTUBRO" e "N. 14 — EM 21 DE NOVEMBRO" são títulos, não o mesmo cabeçalho
+  if (_folhaLida) t = String(t || '').replace(/^\W*\d{1,4}\s+|\s+\d{1,4}\W*$/g, '# ').replace(/\d/g, function (d) { return 'abcdefghij'[+d]; });
   return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/\d+/g, '#').replace(/[^a-z#]/g, '')
     .replace(/^#+|#+$/g, '');   // o fólio na ponta pode vir como linha à parte ("…NO BRASIL" + "29")
@@ -6353,7 +6397,51 @@ function _joinLines(parts) {
   }, '').replace(/(https?:\/\/) +(?=www\.)/g, '$1').trim();
 }
 
+// ANTES (folha lida no aparelho): o rodapé era adivinhado aqui pela letra e pela altura, junto com o texto: duas notas saíam coladas, a nota virava parágrafo e o texto que segue na outra
+// folha ficava partido. AGORA: a leitura já marcou cada linha do rodapé (_np); ele sai do caminho antes de o texto ser arrumado e volta no fim, uma nota por bloco.
 function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, inReferencesStart, sharedStats) {
+  var pe = _folhaLida ? (lines || []).filter(function(l) { return l._np; }) : [];
+  if (!pe.length) return _classifyBlocks(lines, vp, allowTitle, runHeader, isFirstPage, inReferencesStart, sharedStats);
+  var resto = lines.filter(function(l) { return !l._np; }), notas = [];
+  var out = _classifyBlocks(resto, vp, allowTitle, runHeader, isFirstPage, inReferencesStart, sharedStats);
+  pe.forEach(function(l) { if (l._np === 1 || !notas.length) notas.push({ type: 'footnote', lines: [l], _segue: l._np !== 1 }); else notas[notas.length - 1].lines.push(l); });
+  notas.forEach(function(b) {
+    b.text = (b._segue ? NOTA_SEGUE : '') + _joinLines(b.lines.map(_markLine)).replace(/^(\*{0,3})(\d{1,3}) \. /, '$1$2. ');
+    out.push(b);
+  });
+  return out;
+}
+// nota que começou na folha anterior: junta-se a ela (ver emendarNotas)
+var NOTA_SEGUE = '\u2060\u2060';
+function emendarNotas(results) {
+  var dona = null;
+  results.forEach(function(p) {
+    var v = p.footnotes ? String(p.footnotes).split('\n') : [];
+    var junta = function(a, b) { return _joinLines([a, b]).replace(/\*\* \*\*/g, ' ').replace(/([^*])\* \*(?!\*)/g, '$1 '); };
+    if (v.some(function(x) { return x.indexOf(NOTA_SEGUE) === 0; })) {
+      v = v.reduce(function(o, x) {   // na mesma página, a nota passa de uma coluna para a outra
+        if (x.indexOf(NOTA_SEGUE) !== 0) o.push(x);
+        else if (o.length) o[o.length - 1] = junta(o[o.length - 1], x.slice(NOTA_SEGUE.length));
+        else if (dona) { var d = dona.footnotes.split('\n'); d.push(junta(d.pop(), x.slice(NOTA_SEGUE.length))); dona.footnotes = d.join('\n'); }
+        else o.push(x.slice(NOTA_SEGUE.length));
+        return o;
+      }, []);
+      p.footnotes = v.length ? v.join('\n') : undefined;
+    }
+    if (v.length) dona = p; else if (String(p.text || '').trim().length > 200) dona = null;
+  });
+  return results;
+}
+function _markLine(l) {
+  if (l.textIt && l.textIt.indexOf('**') >= 0 && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;   // linha mista (ver groupIntoLines)
+  if (l.isBold && l.isItalic) return '***' + l.text + '***';
+  if (l.isBold) return '**' + l.text + '**';
+  if (l.isItalic && !(l.textIt && l.textIt.replace(/\*/g, '') === l.text)) return '*' + l.text + '*';
+  // itálico no meio da linha, só se o texto não mudou depois de montada a linha (senão a versão marcada é velha)
+  if (l.textIt && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;
+  return l.text;
+}
+function _classifyBlocks(lines, vp, allowTitle, runHeader, isFirstPage, inReferencesStart, sharedStats) {
   if (allowTitle === undefined) allowTitle = true;
   if (isFirstPage === undefined) isFirstPage = allowTitle; // compatibilidade: chamadas antigas usavam allowTitle como proxy de "é a 1a página"
   if (!lines.length) return [];
@@ -6378,7 +6466,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     var tt = ((l && l.text) || '').trim();
     return /^[-–—\s]*\d{1,4}[-–—\s]*$/.test(tt) || (_runHeadRe.test(tt) && (/^\d{1,4}\s/.test(tt) || /\s\d{1,4}$/.test(tt)));
   }
-  var _runHeadRe = /(\bissn\b|doi\s*:|\bvol\.?\s*\d|\bn[º°o]?\.\s*\d|\bp(?:ag|p)?\.?\s*\d{1,4}\s*[-–]\s*\d{1,4})/i;
+  // ANTES: "N. 50 — EM 30 DE JULHO DE 1914" no alto da folha tinha "n. 50" e saía como cabeçalho de revista. AGORA: começar por "N. 50 —" é título de aviso ou decisão.
+  var _runHeadRe = { test: function(t) { return /(\bissn\b|doi\s*:|\bvol\.?\s*\d|\bn[º°o]?\.\s*\d|\bp(?:ag|p)?\.?\s*\d{1,4}\s*[-–]\s*\d{1,4})/i.test(t) && !/^\W*N[.º°o]{0,2}\s*\d[\d.]*(?:\s*[-A-Z])?\s*[—–-]\s*\S/.test(t); } };
   var _loneNums = [], _allLines = lines;
   // Número solto que é célula: fora da margem, em letra do tamanho das vizinhas, e (a) abaixo de uma legenda "Tabela N"
   // com outra célula na mesma altura, ou (b) alinhado a uma célula numérica que não é número inteiro ("0,5", "5-18",
@@ -6689,7 +6778,7 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   }
 
   function appendLine(line) {
-    if (current) current.lines.push(line);
+    if (current) current.lines.push(line); else pushBlock('body', line);   // nunca perder linha: sem bloco aberto, abre um
   }
 
   // ── Pre-passe: detecta regioes de TABELA (linhas com colunas/gaps grandes) ──
@@ -6991,6 +7080,16 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       return;
     }
 
+    // Folha lida no aparelho: a citação recuada e o começo do parágrafo já foram medidos na página (citacoes e aberturas, em montagem.js)
+    if (line._qt) {
+      inAbstract = false; inKeywords = false;
+      if (line._qt === 2 && current && current._qMed) appendLine(line); else { pushBlock('quote', line); current._qMed = true; current._qFs = fs; current._qX = line.xMin; }
+      return;
+    }
+    if (line._ab === 3 && current && current.type === 'body') { appendLine(line); return; }   // continuação de item de lista
+    if (current && (current._qMed || line._ab)) { blocks.push(current); _flushTable(); current = null; }
+    if (line._ab >= 3 && !line._tableReg) { inAbstract = false; inKeywords = false; pushBlock('body', line); return; }
+
     // 1. Rotulo "Abstract / Resumo" puro — abre bloco de abstract
     if (abstractRe.test(t)) {
       inAbstract = true;
@@ -7076,6 +7175,8 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
       if (_isSectionStart(t)) {
         inAbstract = false;
         pushBlock('section', line);
+      } else if (!current) {
+        pushBlock('abstract', line); current._cont = true;   // segundo parágrafo do resumo
       } else {
         appendLine(line);
       }
@@ -7105,6 +7206,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
     if (allowTitle && !titleFound && line.isCentered && (isTitleBySize || isTitleByBold)) {
       titleFound = true;
       authorZone = true;
+      // ANTES: título alinhado à esquerda em três linhas ("Juridificação do processo de / demarcação das terras…"): só a 2ª, larga,
+      // parecia centrada, e a 1ª virava outro título. AGORA: a linha de cima, na mesma letra e sem fim de frase, é do mesmo título.
+      var _tc = _folhaLida && current && current.lines.length === 1 && current.lines[0];
+      if (_tc && Math.abs(_tc.fontSize - fs) < fs * 0.12 && _tc.y - line.y > 0 && _tc.y - line.y < fs * 2 && /[a-zà-öø-ÿ,]$/.test(String(_tc.text).trim()) && /^[a-zà-öø-ÿ]/.test(t)) current.type = 'title';
       if (current && current.type === 'title') {
         appendLine(line);
       } else {
@@ -7340,9 +7445,10 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
         pushBlock('body', line); for (var _cz = 1; _cz < _cl.length; _cz++) _cl[_cz]._segue = _cl[_cz - 1]; return;
       }
     }
+    if (line._ab === 2 && !_inReferences && !line.isBold && !_isFootnoteLine && !line._tableReg) { pushBlock('body', line); return; }
     // partes do processo ("REQUERENTE: PROCURADOR-GERAL DA REPÚBLICA"): cada uma na sua linha, não é título
     if (_folhaLida && !_inReferences && !_isFootnoteLine && _parteProcesso.test(t)) { pushBlock('body', line); return; }
-    if (_folhaLida && !_inReferences && !allowTitle && !_isFootnoteLine && t.length <= 90 && fs >= bodyFs * 0.72 && !_reachesRight && !/[a-zà-öø-ÿ]/.test(t) && !/[.,;:]$/.test(t) &&
+    if (_folhaLida && !_inReferences && !allowTitle && !_isFootnoteLine && t.length <= 90 && fs >= bodyFs * 0.72 && !_reachesRight && !/[a-zà-öø-ÿ]/.test(t) && !/[.,;:]$|\b(?:PRESIDENTE|RELATORA?|REVISORA?|SECRET[ÁA]RI[OA])$/.test(t) &&
         (t.match(/[A-ZÀ-Þ]/g) || []).length >= Math.max(4, t.length * 0.6)) {
       var _cAnt = lines[_li - 1], _cPro = lines[_li + 1], _cCaps = function(l) { return !!l && !/[a-zà-öø-ÿ]/.test(l.text || '') && /[A-ZÀ-Þ]{3}/.test(l.text || ''); };
       var _cNum = !!_cAnt && /^\s*(?:\d{1,2}|[IVXL]{1,5})\s*[.)]?\s*$/.test(_cAnt.text || ''), _cTexto = lines.slice(_li + 1, _li + 4).some(function(l) { return (l.text || '').length > 40 && /[a-zà-öø-ÿ]{3}/.test(l.text); });
@@ -7637,15 +7743,6 @@ function classifyBlocksFromLines(lines, vp, allowTitle, runHeader, isFirstPage, 
   // Post-processamento: monta .text de cada bloco
   // AGORA: corpo, citação e nota levam o negrito/itálico da linha (como o caminho de texto
   // corrido já fazia); títulos ficam sem marcação, porque viram <h2>.
-  function _markLine(l) {
-    if (l.textIt && l.textIt.indexOf('**') >= 0 && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;   // linha mista (ver groupIntoLines)
-    if (l.isBold && l.isItalic) return '***' + l.text + '***';
-    if (l.isBold) return '**' + l.text + '**';
-    if (l.isItalic && !(l.textIt && l.textIt.replace(/\*/g, '') === l.text)) return '*' + l.text + '*';
-    // itálico no meio da linha, só se o texto não mudou depois de montada a linha (senão a versão marcada é velha)
-    if (l.textIt && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;
-    return l.text;
-  }
   blocks.forEach(function(block) {
     // estrofe: um verso por linha; fala: "NOME ⏎ verso ⏎ verso" (em prosa, "NOME ⏎ texto corrido");
     // rubrica: texto simples (sai em itálico)
@@ -7726,6 +7823,12 @@ function _notAHeading(t) {
 
 function blocksToText(blocks) {
   var out = [];
+  // ANTES (leitura no aparelho): os rótulos de um quadro ou árvore ("4 Mogan", "6 Chol", "7 Chontal") viravam títulos e iam para o sumário.
+  // AGORA: três ou mais "número + palavra" na mesma página, sem texto corrido embaixo, são rótulos
+  if (typeof _folhaLida !== 'undefined' && _folhaLida) {
+    var _rot = blocks.filter(function (b, i) { var z = blocks[i + 1]; return b.type === 'section' && /^\**\d{1,3} [A-ZÀ-Þ][^\s]*\**$/.test(b.text || '') && !(z && z.type !== 'section' && (z.text || '').length > 80); });
+    if (_rot.length > 2) _rot.forEach(function (b) { b.type = 'body'; });
+  }
   blocks.forEach(function(block){
     var t = block.text;
     if (!t) return;
@@ -7749,7 +7852,7 @@ function blocksToText(blocks) {
                             .replace(/^(\**)i\s([a-zà-öø-ÿ]{3,})/, function(m0, st, b) { return st + 'I' + b; })
                             // intertítulo começando em minúscula ("introdução") vira maiúscula; "eBook", "iPhone" ficam
                             .replace(/^(\**)([a-zà-öø-ÿ])(?=[a-zà-öø-ÿ]{2})/, function(m0, st, a) { return st + a.toUpperCase(); });
-                       out.push(/^\**\s*(?:tabela|quadro|table|figura|figure|gr[aá]fico)\s+\d+(?:\.\d+)*\s*[–—:.-]\s*\S/i.test(t) ? '**' + t.replace(/^\*+|\*+$/g, '') + '**' : (_notAHeading(t) ? t : '\xA7SECTION\xA7'+t)); break;
+                       out.push(/^\**\s*(?:tabela|quadro|table|figura|figure|gr[aá]fico)\s+\d+(?:\.\d+)*\s*[–—:.-]\s*\S/i.test(t) ? '**' + t.replace(/^\*+|\*+$/g, '') + '**' : (_notAHeading(t) ? t : (_guardaSec(block, t), '\xA7SECTION\xA7'+t))); break;
       case 'toc':      out.push('\xA7TOCLINE\xA7'+t); break;   // entrada de sumário impresso: nunca vira título
       case 'footnote': out.push('\xA7FOOTNOTE\xA7'+t); break;
       case 'quote':    out.push('\xA7QUOTE\xA7'+t); break;
@@ -7770,6 +7873,7 @@ function blocksToText(blocks) {
             out.push('\xA7ABSTRACT-LABEL\xA7' + t.replace(/:$/, '').trim());
           }
         } else {
+          if (block._cont) { out.push('\xA7ABSTRACT-BODY\xA7' + t.trim()); break; }
           var labelLine = absLines[0].text;
           var bodyLines = absLines.slice(1).map(function(l){ return l.text; }).join(' ').trim();
           // Separa o rotulo do corpo — aceita "Abstract", "Resumo" ou "Resumo: texto..."
@@ -8560,21 +8664,30 @@ async function extractDigitalText(doc, splitDouble, twoColumns, cleanText, selec
 // Lixo de editor de texto ("_Hlk32082484", "__DdeLink__…", "WGS1") é descartado; com menos de 4
 // marcadores bons, ou fora de ordem, devolve null.
 async function readPdfOutline(doc) {
+  readPdfOutline.lixo = false;   // havia marcadores, mas eram do scanner: os capítulos saem só da detecção local, sem chamada de IA a mais
   try {
     if (!doc || typeof doc.getOutline !== 'function') return null;
     var ol = await doc.getOutline();
     if (!ol || ol.length < 4) return null;
-    var out = [];
+    var out = [], _arq = 0;
     for (var i = 0; i < ol.length; i++) {
       var e = ol[i] || {}, t = String(e.title || '').replace(/\s*\|\s*/g, ' – ').replace(/\s+/g, ' ').trim();
       if (!t || /^_|^[A-Za-z]+\d+$|__/.test(t) || !/[A-Za-zÀ-ÿ]{3}/.test(t)) continue;
+      // ANTES: nome de arquivo do scanner ("39270a32df21…e494ab10f8.pdf", "pdf02-", "img051.jpg") virava título de capítulo, um por folha, e partia as frases ao meio. AGORA: não conta como marcador
+      if (/^[0-9a-f]{16,}(?:\.\w+)?$/i.test(t) || /\.(?:pdf|jpe?g|png|tiff?|bmp)$/i.test(t) || /^(?:pdf|img|imagem|image|scan|scanner|dsc|digitaliza\w*)[\s_-]*\d+[\s_-]*$/i.test(t)) { _arq++; continue; }
       var dest = typeof e.dest === 'string' ? await doc.getDestination(e.dest) : e.dest;
       if (!dest || !dest[0]) continue;
       var pi = await doc.getPageIndex(dest[0]);
       if (typeof pi === 'number') out.push({ title: t, pageNum: pi + 1 });
     }
+    if (_arq > out.length) { readPdfOutline.lixo = true; return null; }
     if (out.length < 4) return null;
     for (var k = 1; k < out.length; k++) if (out[k].pageNum < out[k - 1].pageNum) return null;
+    // ANTES: programa de scanner grava um marcador por folha ("CLASS_204 19", "CLASS_204 20", "Page 21"…) e cada folha virava um capítulo.
+    // AGORA: mesmo nome mudando só o número, em folhas seguidas, não é sumário
+    var _raiz = function(o) { return o.title.replace(/\d+/g, '#').toLowerCase(); }, _seg = 0;
+    for (k = 1; k < out.length; k++) if (_raiz(out[k]) === _raiz(out[k - 1]) && /\d/.test(out[k].title) && out[k].pageNum - out[k - 1].pageNum === 1) _seg++;
+    if (_seg >= (out.length - 1) * 0.8) { readPdfOutline.lixo = true; return null; }
     return out;
   } catch (e) { return null; }
 }
@@ -10271,8 +10384,24 @@ function removeRunningHeadersFuzzy(pages) {
   return out;
 }
 
+// ANTES: o cabeçalho em maiúsculas das decisões do STF ("MS 28541 ED-AGR / DF"), marcado como intertítulo, escapava da limpeza e virava título no alto de cada página, partindo a frase da virada.
+// AGORA: intertítulo idêntico que abre um quarto das páginas é cabeçalho corrente; quando veio colado no texto de baixo, sai só ele
+function tirarCabecalhoComoTitulo(pages) {
+  var cont = {}, chave = function(t) { return t.replace(/\*+/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }, prim = pages.map(function(p) { var m = /^\s*\xA7SECTION\xA7([^\n]+)/.exec(String(p.text || '')); return m ? chave(m[1]) : ''; });
+  prim.forEach(function(k) { if (k.length > 4 && k.length < 90) cont[k] = (cont[k] || 0) + 1; });
+  var min = Math.max(4, Math.ceil(pages.length * 0.25)), cab = Object.keys(cont).filter(function(k) { return cont[k] >= min; }); if (!cab.length) return pages;
+  return pages.map(function(p, i) {
+    // no meio da página, só a linha inteira igual ("Supremo Tribunal Federal" veio antes dela)
+    if (i && /\xA7SECTION\xA7/.test(p.text || '')) { var ls = p.text.split('\n'), fica = ls.filter(function(l, q) { return !(l.indexOf('\xA7SECTION\xA7') === 0 && ls.slice(0, q).some(function(z) { return z.trim(); }) && cab.indexOf(chave(l.slice(9))) >= 0); }); if (fica.length < ls.length) p = Object.assign({}, p, { text: fica.join('\n').replace(/\n{3,}/g, '\n\n') }); }
+    var k = cab.filter(function(c) { return prim[i] === c || prim[i].indexOf(c + ' ') === 0; })[0]; if (!k) return p;
+    var t = p.text.replace(/^\s+/, ''), fim = t.indexOf('\n'), l = fim < 0 ? t : t.slice(0, fim), n = k.replace(/\s/g, '').length, j = '\xA7SECTION\xA7'.length;
+    for (; j < l.length && n > 0; j++) if (!/[\s*]/.test(l[j])) n--;
+    var resto = l.slice(j).replace(/^[\s*]+/, ''); return Object.assign({}, p, { text: ((resto ? '\xA7SECTION\xA7' + resto : '') + (fim < 0 ? '' : t.slice(fim))).replace(/^\s+/, '') });
+  });
+}
 function removeRepeatedHeadersFooters(pages) {
   if (pages.length < 3) return pages;
+  pages = tirarCabecalhoComoTitulo(pages);
   pages = removeMarginRunningHeads(pages);   // cabeçalho de margem no meio do texto (2 colunas)
 
   var repeated = buildRepeatedLineIndex(pages);
@@ -10454,6 +10583,9 @@ function matchChapterLabel(line) {
   var lt = cleanLineForChapter(line);
   if (!/^(?:Cap[ií]tulo|Chapter|Parte|Part|Livro|Book)\s+[IVXLCDM\d]+/i.test(lt)) return null;
   if (_folhaLida && !/^\S+\s+[IVXLCDM\d]+(?![A-Za-zÀ-ÿ])/i.test(lt)) return null;   // ANTES: "Parte das fontes dos Partidos…" (o "d" passava por algarismo romano) virava título. AGORA: o número tem de acabar ali
+  // ANTES: o parágrafo "Chapter 3 explores how the practice of global…" (o roteiro do livro, na introdução) virava capítulo.
+  // AGORA: número seguido de palavra em minúscula, numa linha comprida, é frase.
+  if (lt.length > 70 && /^\S+\s+[IVXLCDM\d]+,?\s+[a-zà-ÿ]{2,}\s/.test(lt)) return null;
   return { title: lt.slice(0, 100), score: 95 };
 }
 
@@ -10498,6 +10630,7 @@ function matchSubsection(line) {
 function matchLineAsSection(line, kind, repeatedIndex) {
   // título em negrito chega como "**SOBRE O AUTOR**" (negrito real detectado) e §SECTION§ à frente
   line = stripEmphasisWrap(String(line || '').replace(/^\xA7SECTION\xA7\s*/, '').trim());
+  if (/;(?:\s*(?:and|or|e|ou|y|o))?$/.test(line)) return null;   // ANTES: item de lista ("5. other cases through which this case is recognized; and") abria capítulo
   return matchChapterLabel(line)
     || matchRomanNumeralSection(line)
     || matchNumberSpaceSection(line)
@@ -11038,6 +11171,49 @@ function collectPageChapterHints(txt, kind, repeatedIndex) {
   return hints.slice(0, 6);
 }
 
+function notasDoPedaco(text, start, end, notas) {
+  var N = String(notas).split('\n').filter(function(n) { return n.trim(); }), fim = Math.max(0, text.replace(/\s+$/, '').length - 1), sup = '\u2070\u00b9\u00b2\u00b3\u2074-\u2079';
+  var pos = N.map(function(n) { var m = new RegExp('^(?:\xA7[A-Z-]+\xA7)?[\\s*(]*([0-9]{1,3}|[' + sup + ']{1,3})(?=[\\s.)])').exec(n); if (!m) return -1;
+    var c = m[1].replace(/\d/g, function(d) { return SUP_DIGITS[+d]; }), k = new RegExp('(^|[^' + sup + '])' + c + '(?![' + sup + '])').exec(text); return k ? k.index + k[1].length : -1; });
+  pos.forEach(function(p, i) { if (p < 0 && i) pos[i] = pos[i - 1]; }); for (var i = pos.length - 1; i >= 0; i--) if (pos[i] < 0) pos[i] = i < pos.length - 1 ? pos[i + 1] : fim;
+  return N.filter(function(n, i) { var p = Math.min(pos[i], fim); return p >= start && p < end; }).join('\n');
+}
+// ANTES: subseção numerada ("1.4 A fusão liberal-conservadora", "5.7 O VOTO DO MIN. CEZAR PELUZO") que entrava no mapa de capítulos saía como capítulo: título do tamanho de capítulo, página nova
+// no meio do texto e o mesmo nível de "5 OS DISCURSOS" no sumário. AGORA: fica dentro do capítulo em que está, como intertítulo. Capítulo que ficaria grande demais para o leitor (mais de 600 mil letras) continua dividido
+function subsecoesDentroDoCapitulo(map, valid) {
+  if (!map || map.length < 2) return map;
+  var DEC = /^\**\d{1,2}\.\s?\d{1,2}(?:\.\s?\d{1,2})*\.?\s+\S/, lim = 600000, fica = [], tira = [], tam = 0, so = function(t) { return String(t || '').replace(/\xA7[A-Z-]+\xA7/g, '').replace(/[\s*]/g, '').toUpperCase(); };
+  var letras = function(a, b) { var n = 0, pa = a.page - 1, pb = b ? b.page - 1 : valid.length - 1; for (var i = pa; i <= pb && i < valid.length; i++) n += (i === pb && b ? b.splitAt : valid[i].text.length) - (i === pa ? a.splitAt : 0); return n; };
+  map.forEach(function(row, i) { var n = letras(row, map[i + 1]); if (i && DEC.test(row.title) && tam + n < lim) { tira.push(row); tam += n; } else { fica.push(row); tam = n; } });
+  if (!tira.length) return map;
+  for (var k = tira.length - 1; k >= 0; k--) {
+    var r = tira[k], pg = valid[r.page - 1]; if (!pg) continue;
+    var at = snapSplitAtForPage(pg.text, r.splitAt), t = pg.text.slice(at), esp = /^\s*/.exec(t)[0].length; at += esp; t = t.slice(esp); if (/^\xA7/.test(t)) continue;
+    // o título pode ter mais de uma linha: vai até onde bate com o do mapa
+    var alvo = so(r.title), ls = t.split('\n'), q = 0, junto = ''; while (q < ls.length && q < 4 && alvo.indexOf(junto + so(ls[q])) === 0) { junto += so(ls[q]); q++; if (junto === alvo) break; } if (!q) continue;
+    var tl = ls.slice(0, q).join(' ').replace(/\*+/g, '').replace(/\s+/g, ' ').trim(); if (!tl) continue;
+    pg.text = pg.text.slice(0, at).replace(/\s+$/, '') + (at ? '\n\n' : '') + '\xA7SECTION\xA7' + tl + '\n\n' + ls.slice(q).join('\n').replace(/^\s+/, '');
+    // o texto da página cresceu: o corte dos capítulos seguintes na mesma página anda junto
+    fica.forEach(function(f) { if (f.page === r.page && f.splitAt > r.splitAt) { var ini = so(f.title).slice(0, 12), d = 0; if (ini) for (d = 0; d < 40 && so(pg.text.slice(f.splitAt + d, f.splitAt + d + 60)).indexOf(ini) !== 0; d++); f.splitAt += d < 40 ? d : 0; } });
+  }
+  addLog(tira.length + ' subseções ficaram dentro do capítulo', 'ok');
+  return fica;
+}
+// ANTES (leitura no aparelho): rubrica, furo e canto de folha lidos como letra viravam um parágrafo de uma ou duas letras ("L.", "NX", "— ”") entre dois parágrafos inteiros. AGORA: sai, se o de cima
+// terminou e o de baixo começa outra frase. Ficam: algarismo romano, item "a)", iniciais "J. P.", "(...)", asteriscos, palavra de título ("DO" entre duas linhas de título), resposta de quadro ("No" depois de "?")
+// e a letra de índice remissivo (A, B, C…)
+function tirarSobrasDeLetra(chapters, puro) {
+  var RE = /<(p|h[1-6]|blockquote|li|figure|div|table)( [^>]*)?>([\s\S]*?)<\/\1>\n?/g, letras = {}, sobra = function(t) { return /^[^\wÀ-ÿ()\[\]*•…]*[A-Za-zÀ-ÿ]{1,2}[^\wÀ-ÿ()\[\]*•…]*$/.test(t) && !/^(?:[IVX]{1,2}|[A-Z]\.\s?[A-Z])[.]?$/.test(t) || /^[—–_“”"'’‘|~^=:;,\s]+$/.test(t); };
+  var L = chapters.map(function(c) { var v = [], m; RE.lastIndex = 0; while ((m = RE.exec(c.html))) v.push({ i: m.index, n: m[0].length, tag: m[1], at: m[2] || '', t: puro(m[3]).replace(/\s+/g, ' ').trim(), inte: m[0] }); v.forEach(function(b) { if (/^[A-Z]\.?$/.test(b.t)) letras[b.t[0]] = 1; }); return v; });
+  if (Object.keys(letras).length > 3) return;
+  chapters.forEach(function(c, ci) { var v = L[ci]; for (var k = v.length - 1; k > 0; k--) { var b = v[k], a = v[k - 1], z = v[k + 1];
+    if (!(b.tag === 'p' && !b.at || b.tag === 'blockquote' && / class="citacao"/.test(b.at)) || !sobra(b.t) || /<(?:img|a|sup)\b/.test(b.inte)) continue;
+    if (/^(?:no|yes|n[ãa]o|sim|ou|or)$/i.test(b.t)) continue;
+    var tit = /^h/.test(a.tag), liga = /^(?:d[aeo]s?|n[ao]s?|e|[ao]s?|em|se|à|to|of|in|on|by|an|y|el|la|al)$/i.test(b.t);
+    if (tit ? liga : !/[.!:;…][”"’)\]»]*(?:[⁰¹²³⁴-⁹\d]{0,3})$/.test(a.t) && !/^(?:figure|div|table)$/.test(a.tag)) continue;
+    if (z && !/^h/.test(z.tag) && !/^[^A-Za-zÀ-ÿ]*[A-ZÀ-Þ\d]/.test(z.t) && z.t) continue;
+    c.html = c.html.slice(0, b.i) + c.html.slice(b.i + b.n); } });
+}
 function chapterMapToPageSlices(valid, chapterMap) {
   var boundaries = chapterMap.map(function(row, idx) {
     return {
@@ -11078,6 +11254,8 @@ function chapterMapToPageSlices(valid, chapterMap) {
         // o marcador passa do índice para o id, que não muda com a lista filtrada
         part.text = chunk.replace(/\xA7FIGSLOT\xA7(\d+)/g, function(m0, k) { var fg = valid[pi].figures[+k]; return fg && fg.id ? '\xA7FIGSLOT\xA7' + fg.id : m0; });
       }
+      // ANTES: a página dividida entre dois capítulos repetia todas as notas de rodapé nos dois. AGORA: cada nota vai com a sua chamada
+      if (part.footnotes && (start > 0 || end < text.length)) part.footnotes = notasDoPedaco(text, start, end, part.footnotes) || undefined;
       slice.push(part);
     }
 
@@ -11322,7 +11500,7 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
       var _paLw = (_paLast.replace(/\*+$/, '').match(/([A-Za-z\u00C0-\u00FF]+)$/) || [])[1];
       var _paStop = !!_paLw && _paLw.length <= 4 && FRAGMENT_STOPWORDS.has(_paLw.toLowerCase());
       if (_pa.trim() && _pb && !/^[\xA7<\[]/.test(_pa.trim()) && !/^[\xA7<\[]/.test(_pb) &&
-          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB]*$/.test(_paLast) && (/^\**[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) ||
+          !/[.!?\u2026:]["\u201D\u2019')\]\u00BB*]*$/.test(_paLast) && (/^\**[a-z\u00E0-\u00F6\u00F8-\u00FF]/.test(_pb) ||
            // ANTES: "De modo semelhante ao" emendava em "Hipertensão arterial (1 ponto)", item da Tabela 16 (cardio p.1036→1037).
            // AGORA: em maiúscula, só emenda em prosa (parágrafo longo ou com ponto final), não em item curto de tabela.
            (_paStop && (_pb.length >= 60 || /[.!?…,;:]\**$/.test(_pb)))) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_pb)) {
@@ -11336,7 +11514,7 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
     }
     // ANTES: resumo cortado pela virada de página ficava partido em resumo + parágrafo solto ("…causal propositions" /
     // "and have privileged…", Civitas 2017). AGORA: a continuação em minúscula volta para o resumo.
-    if (/^\xA7ABSTRACT-BODY\xA7/.test(aLast) && /^[a-zà-öø-ÿ]/.test(bFirst) && !/[.!?…:]["”’')\]»]*$/.test(aLast)) {
+    if (/^\xA7ABSTRACT-BODY\xA7/.test(aLast) && /^[a-zà-öø-ÿ]/.test(bFirst) && !/[.!?…:]["”’')\]»*]*$/.test(aLast)) {
       a.text = /[A-Za-zÀ-ÿ]-$/.test(aLast) ? fixHyphensStr(at + '\n' + bFirst, hyphVocab) : at + ' ' + bFirst;
       b.text = bRest;
       if (bRest) prev = j;
@@ -11346,7 +11524,7 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
     // ("…contando como o sujeito (ou o coleti-" / "vo, ou a intersubjetividade"). AGORA: a frase cortada emenda e vale o tipo do pedaço maior
     if (_folhaLida && (/^\xA7QUOTE\xA7/.test(aLast) || /^\xA7QUOTE\xA7/.test(bFirst))) {
       var _qa = /^\xA7QUOTE\xA7/.test(aLast), _qb = /^\xA7QUOTE\xA7/.test(bFirst), _ta = aLast.replace(/^\xA7QUOTE\xA7/, ''), _tb = bFirst.replace(/^\xA7QUOTE\xA7/, '');
-      if (_ta && !/^[\xA7<\[]/.test(_ta) && !/^[\xA7<\[]/.test(_tb) && /^\**[a-zà-öø-ÿ]/.test(_tb) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_tb) && !/[.!?…:]["”’')\]»]*$/.test(_ta)) {
+      if (_ta && !/^[\xA7<\[]/.test(_ta) && !/^[\xA7<\[]/.test(_tb) && /^\**[a-zà-öø-ÿ]/.test(_tb) && !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(_tb) && !/[.!?…:]["”’')\]»*]*$/.test(_ta) && !(_qb && !_qa && /,\*?$/.test(_ta))) {   // "Para Fulano (1994)," [página] citação: são dois blocos
         var _mkq = _mendHyphenMarks(_ta, _tb), _jq = /[A-Za-zÀ-ÿ]-$/.test(_mkq[0]) ? fixHyphensStr(_mkq[0] + '\n' + _mkq[1], hyphVocab) : _mkq[0] + ' ' + _mkq[1];
         a.text = at.slice(0, at.length - aLast.length) + ((_ta.length >= _tb.length ? _qa : _qb) ? '\xA7QUOTE\xA7' : '') + _jq;
         b.text = bRest;
@@ -11361,18 +11539,18 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
     if (!skip) {
       var bLower  = /^\**[a-zà-öø-ÿ]/.test(bFirst) &&   // "*hacker* e as…": o itálico no começo não muda a minúscula
                     !/^(?:[a-z]|[ivxlc]+)[\)\.]\s/i.test(bFirst);
-      var endsSentence = /[.!?…]["”’')\]»]*$/.test(aLast) || /:$/.test(aLast);
+      var endsSentence = /[.!?…]["”’')\]»*]*$/.test(aLast) || /:$/.test(aLast);   // o * do itálico não esconde o ponto final (crédito de foto em itálico engolia a frase da outra página)
       // o itálico no meio da frase pode deixar "…Organizations and*" no fim: a última palavra ignora o asterisco
       var lw = (aLast.replace(/\*+$/, '').match(/([A-Za-zÀ-ÿ]+)$/) || [])[1];
       var endsStop = !!lw && lw.length <= 4 && FRAGMENT_STOPWORDS.has(lw.toLowerCase());
-      merge = (!endsSentence && bLower) || /,$/.test(aLast) || (endsStop && !endsSentence);
+      merge = (!endsSentence && bLower) || /,\**$/.test(aLast) || (endsStop && !endsSentence);
       // Quadro lateral no fim da página (splitSidebarBoxChunks põe o "Box N" depois do texto corrido): a
       // continuação na página seguinte emenda no último parágrafo ANTES do quadro (Ioannidis p.4→5).
       if (!merge && bLower) {
         var _ps = at.split('\n\n'), _bk = -1;
         for (var _q = _ps.length - 1; _q > 0; _q--) if (/^\xA7SECTION\xA7\s*\**\s*(?:box|quadro|caixa)\s+\d+\b/i.test(_ps[_q].trim())) { _bk = _q; break; }
         var _pk = _bk > 0 ? _ps[_bk - 1].trim() : '';
-        if (_pk && !/^[\xA7<\[]/.test(_pk) && !/[.!?…:]["”’')\]»]*$/.test(_pk)) {
+        if (_pk && !/^[\xA7<\[]/.test(_pk) && !/[.!?…:]["”’')\]»*]*$/.test(_pk)) {
           _ps[_bk - 1] = (/[A-Za-zÀ-ÿ]-$/.test(_pk) ? fixHyphensStr(_pk + '\n' + bFirst, hyphVocab) : _pk + ' ' + bFirst);
           a.text = _ps.join('\n\n');
           b.text = bRest;
@@ -11401,11 +11579,12 @@ function mergeCrossPageParagraphs(pages, hyphVocab) {
 // ANTES (leitura no aparelho): nota de rodapé, tabela, legenda ou cabeçalho sujo entre as duas metades deixava a frase partida
 // ("é mantida a idéia, em" [nota 12] / "ambos os casos…"). AGORA: parágrafo que começa em minúscula volta para o último que ficou
 // sem ponto, pulando só o que não é texto corrido (nota, legenda, figura, sobra curta).
+var _TIT_QUADRO = /^(?:\xA7[A-Z-]+\xA7)?\**(?:QUADRO|Quadro|BOX|Box|CAIXA|EXHIBIT)\s*[\dIVX]+[a-zA-Z]?\b/;
 var _FIM_FRASE = /[.!?…:;]["”’')\]»]*\**(?:[⁰¹²³⁴-⁹]+)?\**$/;
 function colarFrasesCortadas(pages, vocab) {
   var P = []; pages.forEach(function(p, pi) { String(p.text || '').split(/\n\s*\n/).forEach(function(t) { if (t.trim()) P.push({ pi: pi, t: t.trim(), q: /^\xA7QUOTE\xA7/.test(t.trim()) }); }); });
   P.forEach(function(x) { x.c = x.q ? x.t.replace(/^\xA7QUOTE\xA7/, '') : x.t; x.m = /^[\xA7<\[]/.test(x.c); x.fig = isFigSkipPara(x.t);
-    x.nota = /^\**(?:\d{1,3}|[*†‡]|[⁰¹²³⁴-⁹]+)[\s.)–—-]/.test(x.c) || /^\**(?:fonte|nota|obs|foto|source)s?\b/i.test(x.c);
+    x.nota = !(x.q && x.c.length > 160) && /^\**(?:\d{1,3}|[*†‡]|[⁰¹²³⁴-⁹]+)[\s.)–—-]/.test(x.c) || /^\**(?:fonte|nota|obs|foto|source)s?\b/i.test(x.c);
     x.ref = /^\**[A-ZÀ-Þ][A-ZÀ-Þ'’-]{2,},?\s.{0,60}\(?\d{4}/.test(x.c) || /\bp{1,2}\.\s?\d+\s?[-–]\s?\d+\.?$/.test(x.c); });
   var mudou = false;
   for (var i = 1; i < P.length; i++) {
@@ -11419,16 +11598,22 @@ function colarFrasesCortadas(pages, vocab) {
       continue;
     }
     if (b.m || b.fig || b.ref || !/^[*“"(‘]*[a-zà-öø-ÿ]/.test(b.c) || b.c.length < 8 || /^\**(?:[a-z]|[ivxlc]+)[).]\s/i.test(b.c) || /^\**(?:https?:|www\.|e-?mail|op\. ?cit|in:|apud |ibid)/i.test(b.c) || /^\**[eo]\s[A-ZÀ-Þ]/.test(b.c)) continue;
-    var alvo = -1, nota = -1;
-    for (var j = i - 1; j >= 0 && j >= i - 7; j--) {
-      var a = P[j]; if (a.fig) continue; if (a.m) break;
-      if (_FIM_FRASE.test(a.c)) { if (a.nota || a.c.length < 60) continue; break; }
+    var alvo = -1, nota = -1, quadro = 0, curto = 0;
+    for (var j = i - 1; j >= 0 && j >= i - 7 - quadro * 6; j--) {
+      var a = P[j]; if (_TIT_QUADRO.test(a.q ? a.c : a.t) && a.c.length < 200) { quadro = 1; continue; } if (a.fig) continue; if (a.m) break;
+      // ANTES: quadro com texto dentro ("QUADRO 30 Reimpressão…" + parágrafos) no meio da frase a deixava partida. AGORA: o quadro é pulado inteiro
+      if (a.q && _FIM_FRASE.test(a.c)) { var kq = j; while (kq > 0 && j - kq < 9 && P[kq].q && !_TIT_QUADRO.test(P[kq].c)) kq--; if (_TIT_QUADRO.test(P[kq].q ? P[kq].c : P[kq].t)) { quadro = 1; j = kq; continue; } }
+      if (_FIM_FRASE.test(a.c)) { if (!a.nota && a.c.length < 60) curto += a.c.length > 30 ? 2 : 1; if (a.nota || a.c.length < 60) continue; break; }
       if (a.ref) break;
       if (a.nota) { if (nota < 0) nota = j; continue; }
       if (a.c.length >= 40 || /[A-Za-zÀ-ÿ]-\**$/.test(a.c) || j === i - 1 && a.c.length >= 25 && /[a-zà-ÿ,]\**$/.test(a.c)) { alvo = j; break; }
     }
     if (alvo < 0 && nota === i - 1) alvo = nota;
     if (alvo < 0) continue;
+    // na mesma folha, só se pula uma sobra curta (crédito de foto: "Ag. Estado)."): ANTES o pedaço ia parar um parágrafo antes
+    if (curto > 1 && P[alvo].pi === b.pi) continue;
+    // a citação foi medida na folha: "Van Evera (1997) define hipótese como" + citação recuada são dois blocos
+    if (b.q && !P[alvo].q && (P[alvo].pi === b.pi || /,\**$/.test(P[alvo].c))) continue;
     // "o princípio de" + "fazendo o V da vitória" (legenda de foto) e "202-632-5200" + "coletados": não é a mesma frase
     if (alvo < i - 1 || P[alvo].pi === b.pi) { if (/\b(?:de|do|da|dos|das|em|no|na|com|por|pela|pelo|para|o|a|os|as|um|uma)\**$/i.test(P[alvo].c) && /^[*“"(‘]*[a-zà-ÿ]{2,}ndo\s/.test(b.c)) continue; if (/\d\**$/.test(P[alvo].c)) continue; }
     // metade de palavra seguida de palavra inteira ("entusi-" + "para"): falta um pedaço no meio, não junta
@@ -11658,6 +11843,13 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
     };
   }
 
+  // lista "1. … ; 2. … ; 3. …": itens seguidos, na ordem, que começam em minúscula ou acabam em ponto e vírgula (parágrafo numerado de lei ou de voto não entra)
+  var _numLi = {}; (function() {
+    var run = [], fecha = function() { if (run.length > 1 && (run.every(function(o) { return /^\**[a-zà-öø-ÿ]/.test(o.r); }) || run.slice(0, -1).every(function(o) { return /[;,](?:\^\d+\^)?(?: (?:e|ou|y|o|and|or))?$/.test(o.p); }))) run.forEach(function(o) { _numLi[o.p] = 1; }); run = []; };
+    text.split(/\n\s*\n/).forEach(function(p) { p = p.replace(/\s*\n\s*/g, ' ').trim(); if (!p) return; var m = /^(\d{1,2})\.\s+(\S[\s\S]*)$/.exec(p);
+      if (!m || p.length > 420) { fecha(); return; } if (run.length && +m[1] !== run[run.length - 1].n + 1) fecha(); run.push({ n: +m[1], r: m[2], p: p }); }); fecha();
+  })();
+
   function renderPara(para, hasNext) {
     if (!para) return;
     // v2 item 2: "<br>" literal e tabela Markdown achatada num parágrafo nunca saem como texto
@@ -11767,6 +11959,14 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
     }
 
     // ─�� Paragrafo de texto comum ───────────────────────────────────────────────
+    // ANTES: item de lista saía como parágrafo comum, com "•" solto e recuo de primeira linha. AGORA: lista de verdade (<ul>), com a bolinha do leitor
+    // e o texto alinhado; "a)", "ii)", "1)" ficam com a marca impressa. Itens vizinhos ficam na mesma lista
+    var _li = /^(\**)[•●▪]\s*([^\s•●▪][\s\S]*)$/.exec(para), _lm = !_li && (/^\**\(?(?:[a-z]|[ivx]{2,4}|\d{1,2})\)\s+\S/.test(para) || !!_numLi[para]);
+    if (_li || _lm) {
+      var _lc = '<ul class="lista' + (_lm ? ' marcada' : '') + '">', _lt = '<li>' + parseInlineMarkup(_li ? _li[1] + _li[2] : para) + '</li></ul>\n', _lf = '</li></ul>\n';
+      if (html.slice(-_lf.length) === _lf && html.lastIndexOf('<ul ') === html.lastIndexOf(_lc)) html = html.slice(0, -6) + '\n' + _lt; else html += _lc + _lt;
+      return;
+    }
     if (plain) { html += '<p>' + parseInlineMarkup(para) + '</p>\n'; return; }
     if (looksLikeStandaloneHeading(para, hasNext)) {
       html += '<h2 class="section-head">' + _supHtml(esc(_noMarks(stripEmphasisWrap(para.replace(/\s+/g, ' ').trim()))) ) + '</h2>\n';   // título em negrito vem como **...**
@@ -11967,6 +12167,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   }
 
   chapterMap = normalizeChapterMapForBuild(chapterMap, valid.length, title);
+  chapterMap = subsecoesDentroDoCapitulo(chapterMap, valid);
 
   valid.forEach(function(p, i) {
     if (/\[(FIGURA|IMAGEM|ILUSTRA|GRAVURA|FOTO|MAPA|GR[ÁA]FICO|DIAGRAMA)/i.test(p.text)) p.imgId = 'p' + (i + 1);
@@ -11985,6 +12186,23 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   var _pageList = [];
   var _hasPrinted = valid.some(function(p) { return p.printedPage; });
   var _isSpread = valid.some(function(p) { return p.side === 'esq' || p.side === 'dir'; });
+  // ANTES: a obra citada saía como parágrafo comum (primeira linha recuada). AGORA: como nas bibliografias impressas, a primeira linha na margem e o resto recuado.
+  // Vale depois do título "Referências", e também sem ele quando quatro ou mais obras vêm seguidas
+  var _emBib = false;
+  function marcarBibliografia(h) {
+    var L = [], re = /<(p|h[1-6])( [^>]*)?>([\s\S]*?)<\/\1>/g, m; if (chapterMap && chapterMap.length) _emBib = false;
+    var ANO = /\b(?:1[5-9]\d\d|20\d\d)[a-z]?\b|\bs\.? ?d\.|no prelo|forthcoming|in press|https?:|\bIn:/i, AUTOR = /^(?:\d{1,3}\. )?[“"]?(?:_{3,}|[-–—]{2,}|[A-ZÀ-Þ][^\d,;:.!?]{1,45}(?:, (?:[A-ZÀ-Þ]|d[aeo]s? )|\. [A-ZÀ-Þ][^,;:]{2,}[.:;,]))/;
+    while ((m = re.exec(h))) {
+      var t = m[3].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      if (m[1] !== 'p') { _emBib = /^(?:[\divxlc]+[.)]? ?[-–—]? ?)?(?:refer[eê]ncias?|bibliogra(?:f[ií]a|phy)|references?|literature cited|works cited|obras (?:citadas|consultadas))(?: (?:bibliogr[aá]ficas?|b[aá]sica|citadas?|geral|selected|consultadas?))?\W*$/i.test(t); L.push(null); continue; }
+      if (/^(?:notas?|notes|anexos?|ap[eê]ndices?|sobre [oa]s? autor(?:es|as?)?)\W*$/i.test(t)) { _emBib = false; L.push(null); continue; }
+      if (m[2]) { if (!/footnote|legenda/.test(m[2])) L.push(null); continue; }
+      L.push({ i: m.index, z: _emBib, f: t.length > 24 && t.length < 900 && ANO.test(t) && AUTOR.test(t) && ANO.test(t.slice(0, 260)), s: t.length > 24 && t.length < 900 && ANO.test(t) && /^(?:\d{1,3}[.)] |(?:1[89]|20)\d\d[a-z]?\. )?[“"_—–A-ZÀ-Þ]/.test(t) }); }
+    var alvo = []; for (var i = 0; i < L.length; i++) { if (!L[i]) continue; var j = i, n = 0, k = 0; while (j < L.length && L[j]) { if (L[j].z ? L[j].s : L[j].f) n++; k++; j++; }
+      for (var q = i; q < j; q++) { var o = L[q]; if (o.z) { if (o.s && n > 1) alvo.push(o.i); } else if (o.f) { var a = q, b = q; while (a > i && L[a - 1].f) a--; while (b < j - 1 && L[b + 1].f) b++; if (b - a >= 3 || n >= 5 && n >= k * 0.75) alvo.push(o.i); } } i = j; }
+    for (var x = alvo.length - 1; x >= 0; x--) h = h.slice(0, alvo[x]) + '<p class="bib">' + h.slice(alvo[x] + 3);
+    return h;
+  }
   function buildChapterHTML(slice, chNum, plain) {
     slice = mergeCrossPageParagraphs(slice, _hyphVocab);
     var _chHtml = slice.map(function(p, idx) {
@@ -12004,7 +12222,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       // ficha catalográfica / créditos nunca têm títulos, mesmo em livro sem sumário impresso
       return anchor + pageToHTML(p.text, p.dataUrl, p.imgId, p.footnotes, p.pageNum, p.figures, p.imgExt, { plain: !!plain || !!p.plainPage || isCatalogPageText(p.text) });
     }).join('\n').replace(/\xA7[A-Z][A-Z-]*\xA7[^\s<"]*/g, '');   // v2 item 1: marcador interno nunca chega ao EPUB
-    return linkFootnoteRefs(_chHtml);
+    return linkFootnoteRefs(marcarBibliografia(_chHtml));
   }
 
   if (chapterMap && chapterMap.length > 0) {
@@ -12042,19 +12260,27 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   // ANTES: "1. CRISE" saía como <h2 class="chapter-title"> e logo depois como <p>1. CRISE</p>;
   // e quando o título vinha como <h2 section-head>, o chapter-title era suprimido (caps. 2–5 do
   // Latour ficaram no mesmo nível das subseções). AGORA: a repetição no início do capítulo sai.
+  function _semNumero(k) { var z = k.replace(/^(?:cap[ií]tulo |chapter )?(?:\d{1,2}|[ivxlc]{1,5}|l) (?=\S{4})/i, ''); return (z || k).replace(/ /g, ''); }
   function _plainHtml(h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
   chapters.forEach(function(c) {
     if (!c.title || c.kind === 'front' || c.kind === 'back') return;
+    // ANTES: na folha de rosto a linha de cima ("JOSÉ MURILO DE CARVALHO") virava nome do capítulo e sumia, porque com título de artigo o nome do capítulo não é impresso. AGORA: ali nada sai
+    if (/<h2 class="article-title">|<!--article-title-->/.test(c.html)) return;
     var key = _tocKey(c.title);
     if (!key) return;
     var leadRe = /^((?:\s*<span epub:type="pagebreak"[^>]*><\/span>)*)\s*<(p|h2)(?: class="section-head")?>([\s\S]*?)<\/\2>\s*/;
     for (var g = 0; g < 2; g++) {
       var m = leadRe.exec(c.html);
       // compara sem espaços: "Preven ção" no corpo é o mesmo título que "Prevenção" (hipertensão, cap. 1)
-      if (!m || _tocKey(_plainHtml(m[3])).replace(/ /g, '') !== key.replace(/ /g, '')) break;
+      // ANTES: título com chamada de nota ("…QUESTÃO DE PESQUISA⁹") saía duas vezes, uma com a chamada ligada e outra sem. AGORA: sai uma, com a ligação
+      if (m && g === 0 && /class="noteref"/.test(m[3]) && _tocKey(_plainHtml(m[3].replace(/<a [^>]*class="noteref"[^>]*>.*?<\/a>/g, ''))).replace(/ /g, '') === _tocKey(c.title.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+/g, '')).replace(/ /g, '')) { c.titHtml = m[3]; c.html = m[1] + '\n' + c.html.slice(m[0].length); break; }
+      // ANTES: o nome vindo do sumário ("2. CONSTITUIÇÃO") e o impresso na página, com o algarismo perdido ou à parte ("CONSTITUIÇÃO"), saíam um embaixo do outro. AGORA: o número da frente não conta
+      if (!m || _semNumero(_tocKey(_plainHtml(m[3]))) !== _semNumero(key)) break;
       c.html = m[1] + '\n' + c.html.slice(m[0].length);
     }
   });
+
+  if (_folhaLida) tirarSobrasDeLetra(chapters, _plainHtml);
 
   // ── Opção B: índice hierárquico — coletar seções (§SECTION§ → <h2 section-head>)
   //    como subníveis com link, sem quebrar em novos capítulos. ──
@@ -12093,6 +12319,11 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       return '<h2 class="section-head" id="' + sid + '">' + inner + '</h2>';
     });
   });
+  var _tdSec = [], _kSec = 0; chapters.forEach(function(c) { var m, re = /<h2 class="section-head"[^>]*>([\s\S]*?)<\/h2>/g; while ((m = re.exec(c.html))) _tdSec.push(m[1]); });
+  var _nvSec = niveisDosTitulos(_tdSec);
+  chapters.forEach(function(c) { c.html = c.html.replace(/<h2 class="section-head"([^>]*)>([\s\S]*?)<\/h2>/g, function(m0, at, inner) { if (_nvSec[_kSec++] !== 3) return m0;
+    var id = (/ id="([^"]+)"/.exec(at) || [])[1], e = _secEst[_chaveSec(inner)]; c.sections.forEach(function(s) { if (s.id === id) s.nv = 3; });
+    return '<h3 class="section-head"' + at + '>' + (e && e.i && !/<(?:em|i)\b/.test(inner) ? '<em>' + inner + '</em>' : inner) + '</h3>'; }); });
 
   var images = {}, imageExt = {};
   valid.forEach(function(p) {
@@ -12198,18 +12429,18 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     var parentOrder = _playOrder;
     var childXml = (c.kind === 'front' ? [] : (c.sections || [])).map(function (s) {
       _playOrder++;
-      return '<navPoint id="n' + c.num + '-' + s.id + '" playOrder="' + _playOrder + '"><navLabel><text>' + s.label + '</text></navLabel><content src="c' + c.num + '.xhtml#' + s.id + '"/></navPoint>';
-    }).join('');
+      return { nv: s.nv, x: '<navPoint id="n' + c.num + '-' + s.id + '" playOrder="' + _playOrder + '"><navLabel><text>' + s.label + '</text></navLabel><content src="c' + c.num + '.xhtml#' + s.id + '"/>' };
+    }).map(function(o, k, A) { return _fechaNivel(o, k, A, '', '</navPoint>', '</navPoint>', o.x); }).join('');
     return '<navPoint id="n' + c.num + '" playOrder="' + parentOrder + '"><navLabel><text>' + esc(label) + '</text></navLabel><content src="c' + c.num + '.xhtml' + anchor + '"/>' + childXml + '</navPoint>';
   }).join('');
-  files['OEBPS/toc.ncx'] = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + bookUid + '"/><meta name="dtb:depth" content="2"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>' + esc(title) + '</text></docTitle><navMap>' + navPts + '</navMap></ncx>';
+  files['OEBPS/toc.ncx'] = '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + bookUid + '"/><meta name="dtb:depth" content="' + (_nvSec.indexOf(3) >= 0 ? 3 : 2) + '"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>' + esc(title) + '</text></docTitle><navMap>' + navPts + '</navMap></ncx>';
 
   var _bodyStart = chapters.filter(function(c) { return c.kind !== 'front' && c.kind !== 'back'; })[0] || chapters[0];
   files['OEBPS/nav.xhtml'] = _xhtmlDoc(lang, title,
     '<nav epub:type="toc" id="toc"><h1>' + esc(title || 'Sumário') + '</h1><ol>' +
     _navItems.map(function(it) {
       return '<li><a href="' + it.href + '">' + esc(it.label) + '</a>' +
-        (it.sections.length ? '<ol>' + it.sections.map(function(sc) { return '<li><a href="c' + it.num + '.xhtml#' + sc.id + '">' + sc.label + '</a></li>'; }).join('') + '</ol>' : '') + '</li>';
+        (it.sections.length ? '<ol>' + it.sections.map(function(sc, k, A) { return _fechaNivel(sc, k, A, '<ol>', '</li>', '</ol></li>', '<li><a href="c' + it.num + '.xhtml#' + sc.id + '">' + sc.label + '</a>'); }).join('') + '</ol>' : '') + '</li>';
     }).join('') + (_hasCite ? '<li><a href="cite.xhtml">' + (lang === 'en' ? 'How to cite' : 'Como citar') + '</a></li>' : '') + '</ol></nav>' +
     (_pageList.length ? '<nav epub:type="page-list" id="page-list" hidden=""><ol>' + _pageList.map(function(pg) { return '<li><a href="' + pg.file + '#' + pg.id + '">' + pg.n + '</a></li>'; }).join('') + '</ol></nav>' : '') +
     (_bodyStart ? '<nav epub:type="landmarks" id="landmarks" hidden=""><ol><li><a epub:type="bodymatter" href="c' + _bodyStart.num + '.xhtml">' + (lang === 'en' ? 'Start' : 'Início') + '</a></li></ol></nav>' : ''));
@@ -12234,8 +12465,9 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     'table.tabela th,table.tabela td{border:1px solid #bbb;padding:.3em .4em;vertical-align:top;text-align:left}',
     'table.tabela th{background:#f2f2f2}',
     '.figura-placeholder{font-style:italic;color:#888;text-align:center}',
-    '.page-footnotes{border-top:1px dotted #bbb;margin-top:1.5em;padding-top:.6em}',
+    '.page-footnotes{border-top:1px dotted #bbb;margin-top:1.5em;margin-bottom:1.5em;padding-top:.6em}',   // ANTES: sem margem embaixo, o texto da folha seguinte colava na última nota
     'sup{font-size:.7em;line-height:0;vertical-align:super}a.noteref{text-decoration:none}',   // chamada de nota sobrescrita
+    '.bib{margin:.35em 0 .35em 1.5em;text-indent:-1.5em;text-align:left}',
     '.footnote{font-size:.78em;color:#666;text-indent:0;margin:.15em 0;line-height:1.45}',
     '.page-num{font-size:.7em;color:#aaa;text-align:center;text-indent:0;margin:1em 0 0;letter-spacing:.08em}',
     'h2.article-title{font-size:1.5em;font-weight:bold;text-align:center;margin:1.2em 0 .3em;color:#1a1410;page-break-before:avoid;page-break-after:avoid}',
@@ -12247,7 +12479,12 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
     '.keywords{font-size:.88em;color:#444;margin:.4em 0 1.2em;text-indent:0}',
     'p.sumario-impresso{text-indent:0;margin:.2em 0}',
     'p.tabela-texto{text-indent:0;margin:.15em 0;font-size:.9em}',
+    'ul.lista{margin:0 0 .8em;padding:0 0 0 1.5em}',
+    'ul.lista li{margin:0 0 .35em;text-indent:0}',
+    'ul.marcada{list-style-type:none}',
+    'ul.marcada li{text-indent:-1.3em}',
     'p.fim{text-align:center;text-indent:0;margin-top:2em;letter-spacing:.1em}',
+    'h3.section-head{font-size:1em;font-weight:bold;margin-top:1.2em;margin-bottom:.3em;page-break-after:avoid;color:#1a1410}',
     'h2.section-head{font-size:1.1em;font-weight:bold;margin-top:1.4em;margin-bottom:.3em;page-break-before:avoid;color:#1a1410}',
     'blockquote.citacao{margin:1.2em 1em;padding:.7em 1.1em;background:#f6f4ef;border-left:4px solid #b9a980;border-radius:0 4px 4px 0;font-size:.9em;color:#44403a;line-height:1.6;text-indent:0;font-style:normal}',
     'blockquote.citacao p{text-indent:0;margin:.4em 0}',
@@ -12279,7 +12516,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       // Remove marcadores brutos se vazaram pro titulo
       var cleanTitle = stripEmphasisWrap(c.title.replace(/§[^§]*§/g, '').trim());
       if (cleanTitle) {
-        heading = '<h2 class="chapter-title">' + _supHtml(esc(cleanTitle)) + '</h2>\n';
+        heading = '<h2 class="chapter-title">' + (c.titHtml || _supHtml(esc(cleanTitle))) + '</h2>\n';
       }
     }
     files['OEBPS/c' + c.num + '.xhtml'] = _xhtmlDoc(lang, title, heading + c.html);
@@ -12322,13 +12559,16 @@ function qaCheckEpub(files, srcChars) {
   // só entre <p> de prosa (estrofe terminar sem ponto e a seguinte começar em minúscula é normal), e as
   // aspas do verso são contadas por TRECHO de versos seguidos: a citação abre numa estrofe e fecha noutra,
   // e a convenção antiga abre aspas em cada verso (“…/“…/“…”) — só acusa aspas que FECHAM sem abrir.
-  var paras = [], prose = [], verseRuns = [], _inRun = false;
+  // ANTES: o item de lista (<ul class="lista"><li>) ficava fora: um livro com muita lista era medido sem elas. AGORA: conta em palavras, suspeitas e aspas;
+  // não entra no "parágrafo partido" (item que acaba sem ponto e o seguinte em minúscula é o normal), e separa o parágrafo de cima do de baixo
+  var paras = [], prose = [], itens = [], verseRuns = [], _inRun = false;
   // <sup> (chamada de nota) sai do texto medido: senão "industrializados1,2" voltaria a parecer erro de leitura
   var _pTx = function(x) { return x.replace(/<sup>[^<]*<\/sup>/g, '').replace(/<br\/>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim(); };
   chap.forEach(function(h) {
-    var re = /<p(?: class="([^"]*)")?>([\s\S]*?)<\/p>/g, m;
+    var re = /<p(?: class="([^"]*)")?>([\s\S]*?)<\/p>|<li>([\s\S]*?)<\/li>/g, m;
     while ((m = re.exec(h))) {
-      if (!m[1]) { var px0 = _pTx(m[2]); paras.push(px0); prose.push(px0); _inRun = false; }
+      if (m[3] != null) { var lx = _pTx(m[3]); paras.push(lx); itens.push(lx); prose.push(''); _inRun = false; }
+      else if (!m[1] || m[1] === 'bib') { var px0 = _pTx(m[2]); paras.push(px0); prose.push(px0); _inRun = false; }
       else if (m[1] === 'estrofe' || m[1] === 'fala') {
         var vx = _pTx(m[2]); paras.push(vx);
         if (_inRun) verseRuns[verseRuns.length - 1] += '\n' + vx; else { verseRuns.push(vx); _inRun = true; }
@@ -12360,7 +12600,7 @@ function qaCheckEpub(files, srcChars) {
   chap.forEach(function(h) {
     h.split(/<span epub:type="pagebreak"[^>]*><\/span>/).forEach(function(seg) {
       _nPg++;
-      var re2 = /<p>([\s\S]*?)<\/p>|<blockquote class="citacao">([\s\S]*?)<\/blockquote>|<h2 class="section-head">([\s\S]*?)<\/h2>/g, m2, seenP = {}, seenH = {};
+      var re2 = /<p>([\s\S]*?)<\/p>|<blockquote class="citacao">([\s\S]*?)<\/blockquote>|<h[23] class="section-head">([\s\S]*?)<\/h[23]>/g, m2, seenP = {}, seenH = {};
       while ((m2 = re2.exec(seg))) {
         if (m2[1] != null) {
           var px = _plainTx(m2[1]);
@@ -12390,7 +12630,7 @@ function qaCheckEpub(files, srcChars) {
   // e não emenda em outro asterisco nem em letra.
   var md = (all.match(/\|\s*-{3,}|(\|[^|\n]{1,60}){3,}\||[─━│┃┌┐└┘├┤┬┴┼═║○●■]|\xA7[A-Z-]+\xA7|\*\*[^*\s](?:[^*]*[^*\s])?\*\*(?![*0-9A-Za-zÀ-ÿ])/g) || []).length;
   // 5) aspas desbalanceadas (por parágrafo)
-  var quotes = prose.filter(function(x) { return (x.match(/“/g) || []).length !== (x.match(/”/g) || []).length; }).length +
+  var quotes = prose.concat(itens).filter(function(x) { return (x.match(/“/g) || []).length !== (x.match(/”/g) || []).length; }).length +
     verseRuns.filter(function(x) { return (x.match(/”/g) || []).length > (x.match(/“/g) || []).length; }).length;
   // 6) navegação: links do NCX e do nav que não resolvem
   var ids = {};
