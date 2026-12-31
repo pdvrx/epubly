@@ -16,8 +16,8 @@ const { EN, ES, LEGAIS_EN } = require('./guias-idiomas.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://epubly.app';
-const HOJE = '2026-12-28';
-const HOJE_POR_EXTENSO = '28 de dezembro de 2026';
+const HOJE = '2026-12-31';
+const HOJE_POR_EXTENSO = '31 de dezembro de 2026';
 const REPO = 'https://github.com/pdvrx/epubly';
 const CONTATO = REPO + '/issues';   // trocar aqui quando houver um e-mail de contato
 
@@ -62,6 +62,9 @@ function par(nome, legenda) {
 }
 
 // ── Conteúdo ────────────────────────────────────────────────────────────────
+// Revisão de 31/12/2026: a leitura de escaneado passou para o aparelho. ANTES: os guias citavam opções que saíram da tela ("Duas páginas por
+// folha", "Guardar no meu catálogo" antes de converter), cota e um tempo antigo. AGORA: o caminho atual; o que é técnico (OCR, como a leitura
+// funciona) fica só aqui, nos guias, e não na tela do conversor.
 // Revisão de 28/12/2026 (relatorios/critica-ux-2026-12-28.md, partes B a E).
 // ANTES: os guias prometiam citação ABNT (função desligada), "OCR no navegador" e um serviço de OCR
 // que não guarda imagens, e chamavam de "digital" o PDF com texto. AGORA: só o que o código faz, e
@@ -78,33 +81,46 @@ const GUIAS = [
     fecho: 'Tem uma xerox parada no computador? Teste com um capítulo: informe as páginas dele no campo “Páginas”.',
     corpo: `
 <h2>Como saber se o seu PDF é escaneado</h2>
-<p>Abra o PDF e tente selecionar uma frase com o mouse ou o dedo. Se a seleção pega a página inteira como um bloco, ou não pega nada, o PDF é escaneado. Se você consegue marcar palavra por palavra, é um PDF de texto, e o Epubly não precisa de OCR.</p>
-<p>Na dúvida, pode abrir o arquivo assim mesmo. O Epubly examina até 8 páginas espalhadas pelo documento e decide por ele inteiro. Se não encontrar texto suficiente, avisa e pergunta antes de usar o OCR.</p>
+<p>Abra o PDF e tente selecionar uma frase com o mouse ou o dedo. Se a seleção pega a página inteira como um bloco, ou não pega nada, o PDF é escaneado. Se você consegue marcar palavra por palavra, é um PDF de texto, e a conversão leva segundos.</p>
+<p>Na dúvida, abra o arquivo no Epubly assim mesmo. Se ele for escaneado, o site avisa e mostra quanto tempo a leitura deve levar antes de começar.</p>
 
 <h2>Passo a passo</h2>
 <ol>
   <li>Abra o <a href="/">Epubly</a> e escolha o PDF, ou solte o arquivo na tela do aparelho.</li>
-  <li>Confira título e autor, que o Epubly preenche quando o arquivo traz esses dados, e escolha o idioma do texto.</li>
-  <li>Se quiser só um capítulo, informe as páginas. Se cada imagem mostra o livro aberto, ligue “Duas páginas por folha”.</li>
-  <li>Converta e deixe a aba aberta até o fim. A leitura leva cerca de 12 minutos a cada 150 páginas.</li>
-  <li>Baixe o EPUB e mande ao e-reader.</li>
+  <li>Confira título e autor e escolha o idioma do texto. Com o idioma certo, a leitura erra menos.</li>
+  <li>Se quiser só um capítulo, informe as páginas dele no campo “Páginas”.</li>
+  <li>Toque em “Converter para EPUB” e em “Ler as páginas”. Deixe a aba aberta até o fim.</li>
+  <li>Se aparecer uma lista de palavras para conferir, corrija só as que estiverem erradas.</li>
+  <li>Baixe o EPUB ou mande ao e-reader.</li>
 </ol>
+
+<h2>Quanto tempo leva</h2>
+<p>Um livro de 150 páginas costuma levar de 10 a 20 minutos, conforme o aparelho. Na primeira vez, o site também baixa cerca de 10 MB, então prefira o Wi-Fi.</p>
 
 <h2>Além do texto</h2>
 <dl class="facts">
   <div><dt>Sumário</dt><dd>Títulos de capítulo viram um sumário navegável no e-reader.</dd></div>
   <div><dt>Notas de rodapé</dt><dd>São separadas do texto em vez de aparecerem coladas aos parágrafos.</dd></div>
   <div><dt>Duas colunas</dt><dd>Artigos em duas colunas são lidos na ordem certa.</dd></div>
-  <div><dt>Livro aberto</dt><dd>Com “Duas páginas por folha” ligado, cada metade da imagem vira uma página.</dd></div>
+  <div><dt>Livro aberto</dt><dd>A foto com duas páginas é dividida, e cada metade vira uma página.</dd></div>
 </dl>
 
+<h2>Como a leitura funciona</h2>
+<p>Transformar a foto de uma página em texto se chama OCR, reconhecimento óptico de caracteres. O Epubly faz isso dentro do navegador, com o processador do seu aparelho, e as páginas não são enviadas.</p>
+<ul>
+  <li>Cada página é endireitada, e o site separa o texto das imagens.</li>
+  <li>Dois leitores leem o texto. Quando discordam, o dicionário do idioma ajuda a escolher.</li>
+  <li>As palavras que continuam duvidosas vão para a lista de conferência, com o pedaço da página onde estão. As que mais atrapalham a leitura vêm primeiro, e “Ver mais” mostra o restante.</li>
+</ul>
+<p>A lista não pega todos os erros. Antes de citar um trecho, confira no PDF original.</p>
+
 <h2>Quanto custa</h2>
-<p>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</p>
+<p>O Epubly é grátis para PDF de texto e escaneado, sem limite de páginas. Doações são voluntárias.</p>
 
 <h2>O que ainda não sai bem</h2>
 <ul>
   <li>Tabelas e fórmulas entram como imagem.</li>
-  <li>Manuscritos e páginas muito borradas geram erros de leitura.</li>
+  <li>Texto escrito à mão e página muito borrada saem com erros.</li>
   <li>PDF protegido por senha não abre.</li>
 </ul>
 
@@ -113,7 +129,7 @@ const GUIAS = [
   <dt>Para onde vão as páginas escaneadas?</dt>
   <dd>Não saem do seu aparelho: a leitura é feita no próprio navegador. Os detalhes estão na página de <a href="/privacidade/">privacidade</a>.</dd>
   <dt>Meu PDF fica guardado em algum lugar?</dt>
-  <dd>O arquivo não. O texto lido por OCR fica salvo no seu próprio navegador, dos últimos 20 PDFs, para não ler tudo de novo se reconverter. Limpar os dados do site apaga esses textos.</dd>
+  <dd>O arquivo não. O texto lido das páginas escaneadas fica salvo no seu próprio navegador, dos últimos 20 PDFs, para que uma nova conversão do mesmo arquivo seja mais rápida. Limpar os dados do site apaga esses textos.</dd>
   <dt>Preciso instalar algum programa?</dt>
   <dd>Não. O site funciona no computador e no celular, sem cadastro.</dd>
   <dt>Dá para converter só um trecho?</dt>
@@ -155,7 +171,7 @@ const GUIAS = [
   <dt>E se o PDF for escaneado?</dt>
   <dd>O Epubly lê o texto das imagens, processo chamado de OCR, e monta o EPUB do mesmo jeito. Veja <a href="/pdf-escaneado-para-epub/">como converter PDF escaneado</a>.</dd>
   <dt>Custa alguma coisa?</dt>
-  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
+  <dd>O Epubly é grátis para PDF de texto e escaneado, sem limite de páginas. Doações são voluntárias.</dd>
 </dl>`,
   },
   {
@@ -188,7 +204,7 @@ const GUIAS = [
   <dt>Funciona com PDF escaneado?</dt>
   <dd>Sim. O Epubly lê o texto das imagens, processo chamado de OCR. Veja <a href="/pdf-escaneado-para-epub/">como funciona com PDF escaneado</a>.</dd>
   <dt>Custa alguma coisa?</dt>
-  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
+  <dd>O Epubly é grátis para PDF de texto e escaneado, sem limite de páginas. Doações são voluntárias.</dd>
 </dl>`,
   },
   {
@@ -203,7 +219,7 @@ const GUIAS = [
     corpo: `
 <h2>Configurar uma vez</h2>
 <ol>
-  <li>No <a href="/">Epubly</a>, toque em <strong>Enviar ao e-reader</strong> no topo da página e copie o seu endereço pessoal.</li>
+  <li>No <a href="/">Epubly</a>, toque em <strong>Enviar ao e-reader</strong>, abra a aba <strong>KOReader</strong> e copie o seu endereço pessoal.</li>
   <li>No KOReader, abra <strong>Pesquisar → Catálogo OPDS</strong> e toque em <strong>+</strong>.</li>
   <li>Em nome, escreva <code>Epubly</code>. No campo de URL, ponha o endereço e salve.</li>
 </ol>
@@ -211,12 +227,12 @@ const GUIAS = [
 
 <h2>Mandar um livro</h2>
 <ol>
-  <li>No Epubly, antes de converter, ligue <strong>Guardar no meu catálogo do KOReader (24 h)</strong>.</li>
-  <li>Converta normalmente.</li>
+  <li>Converta o PDF no Epubly.</li>
+  <li>Toque em <strong>Enviar ao e-reader</strong>, abra a aba <strong>KOReader</strong> e toque em <strong>Guardar este EPUB no catálogo</strong>.</li>
   <li>No KOReader, abra o catálogo Epubly e toque no livro para baixar.</li>
 </ol>
 
-<div class="note"><p>O endereço funciona como senha: quem tiver ele vê os seus livros. O EPUB fica 24 horas no catálogo e depois é apagado. Se você não usar o catálogo, o EPUB não vai para o servidor.</p></div>
+<div class="note"><p>O endereço funciona como senha: quem o tiver vê os seus livros. O EPUB fica 24 horas no catálogo e depois é apagado. Se você não usar o catálogo, o EPUB não vai para o servidor.</p></div>
 
 <h2>Perguntas frequentes</h2>
 <dl class="faq">
@@ -259,7 +275,7 @@ const GUIAS = [
   <dt>Grifos e anotações funcionam?</dt>
   <dd>Sim. No EPUB dá para grifar, anotar e buscar palavras no e-reader.</dd>
   <dt>Quanto custa?</dt>
-  <dd>PDF de texto e PDF escaneado são gratuitos, sem limite de páginas. O escaneado é lido no seu próprio aparelho. Doações são voluntárias.</dd>
+  <dd>O Epubly é grátis para PDF de texto e escaneado, sem limite de páginas. Doações são voluntárias.</dd>
   <dt>E tabela, gráfico e fórmula?</dt>
   <dd>Entram como imagem no EPUB.</dd>
 </dl>`,
@@ -280,17 +296,17 @@ const LEGAIS = [
 <h2>O seu PDF</h2>
 <dl class="casos">
   <div><dt>PDF de texto</dt><dd><p>É o PDF em que dá para selecionar as palavras. Ele é lido no seu navegador, e o arquivo não é enviado.</p></dd></div>
-<div><dt>PDF escaneado</dt><dd><p>As páginas são lidas no seu próprio aparelho. As imagens não são enviadas ao Epubly nem a outras empresas.</p></dd></div>
-  <div><dt>PDF sem sumário</dt><dd><p>Quando o Epubly não reconhece um sumário, pequenos trechos de cada página vão uma vez para a IA, passando pelo servidor do Epubly e pela OpenRouter, para localizar os capítulos. Vale também para PDF de texto.</p></dd></div>
+<div><dt>PDF escaneado</dt><dd><p>Também é lido no seu aparelho. As páginas não são enviadas ao Epubly nem a outras empresas.</p></dd></div>
+  <div><dt>PDF de texto sem sumário</dt><dd><p>Quando o Epubly não reconhece o sumário de um PDF de texto, pequenos trechos de cada página vão uma vez para uma inteligência artificial, só para localizar os capítulos. Eles passam pelo servidor do Epubly e pelo serviço OpenRouter. Isso não acontece quando as páginas escaneadas são lidas no seu aparelho.</p></dd></div>
   <div><dt>Catálogo do KOReader</dt><dd><p>Só se você mandar guardar no catálogo, o EPUB vai para o servidor do Epubly com título, autor e número de páginas. O arquivo é apagado depois de 24 horas. Quem tiver o seu endereço pessoal vê os livros.</p></dd></div>
 </dl>
 
 <h2>O que fica no seu navegador</h2>
-<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não ler tudo de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, o código das páginas extras e a escolha sobre estatísticas.</p>
+<p>O texto lido das páginas escaneadas, dos últimos 20 PDFs, para não ler tudo de novo. Também ficam o idioma do site, o seu endereço do catálogo, o e-mail @kindle.com que você digitar, um número aleatório que identifica este navegador, o código da sua doação, se houver, e a escolha sobre estatísticas.</p>
 
 <h2>O que o servidor registra</h2>
 <dl class="casos">
-<div><dt>Uso da IA</dt><dd><p>Para limitar o uso da IA na busca de capítulos, o servidor pode guardar um identificador aleatório do seu navegador e o seu endereço IP (ou a faixa dele), apagados 40 dias depois do último uso.</p></dd></div>
+<div><dt>Busca de capítulos</dt><dd><p>Para evitar abuso da inteligência artificial, o servidor pode guardar o número aleatório do seu navegador e o seu endereço IP (ou a faixa dele), apagados 40 dias depois do último uso.</p></dd></div>
   <div><dt>Limites diários</dt><dd><p>Para evitar abuso, o IP também entra em contadores de conversões, envios ao catálogo e tentativas de doação, apagados em 24 horas.</p></dd></div>
   <div><dt>Pagamentos</dt><dd><p>O pagamento é feito no site do Mercado Pago ou, fora do Brasil, no do Stripe, e é lá que você informa os seus dados. O Epubly registra valor, data, número do pagamento, e o código ligado ao pagamento: por 30 dias se o pagamento não for concluído, por 400 dias se for.</p></dd></div>
 </dl>
@@ -298,6 +314,7 @@ const LEGAIS = [
 <h2>Outros serviços que o site usa</h2>
 <dl class="casos">
   <div><dt>Hospedagem e fontes</dt><dd><p>As páginas ficam no GitHub Pages e as letras vêm do Google Fonts. Como em qualquer site, esses serviços recebem o seu endereço IP quando a página abre.</p></dd></div>
+  <div><dt>Verificação contra robôs</dt><dd><p>Antes de usar o servidor, o site pode pedir que você confirme que não é um robô. Essa verificação é da Cloudflare, que recebe o seu endereço IP e dados do navegador.</p></dd></div>
   <div><dt>Google Analytics</dt><dd><p>Só é carregado se você aceitar. Recebe as páginas visitadas, dados do navegador e o que acontece na conversão: número de páginas e de palavras, tamanho do arquivo, duração, tipo de erro e cliques em botões como baixar e doar, com o valor escolhido. Nunca recebe o conteúdo nem o nome do arquivo.</p></dd></div>
 </dl>
 
@@ -333,19 +350,16 @@ const LEGAIS = [
 
 <h2>Limites</h2>
 <dl class="casos">
-  <div><dt>PDF de texto</dt><dd><p>Sem cota. É o PDF em que dá para selecionar as palavras.</p></dd></div>
-<div><dt>PDF escaneado</dt><dd><p>Sem cota. A leitura usa o processador do seu aparelho, então o tempo depende dele.</p></dd></div>
+  <div><dt>PDF de texto</dt><dd><p>Sem limite de páginas. É o PDF em que dá para selecionar as palavras.</p></dd></div>
+<div><dt>PDF escaneado</dt><dd><p>Sem limite de páginas. A leitura é feita no seu aparelho, então o tempo depende dele.</p></dd></div>
   <div><dt>Tabelas e fórmulas</dt><dd><p>Entram no EPUB como imagem.</p></dd></div>
-  <div><dt>O que não funciona</dt><dd><p>PDF com senha não abre. Manuscritos e páginas muito borradas saem com erros.</p></dd></div>
+  <div><dt>O que não funciona</dt><dd><p>PDF com senha não abre. Texto escrito à mão e página muito borrada saem com erros.</p></dd></div>
 </dl>
 
 <h2>Doações</h2>
 <ul>
-<li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago, e ajudam a manter o site.</li>
+<li>Doações são voluntárias, de R$ 5 a R$ 500, pelo Mercado Pago, e ajudam a manter o site no ar.</li>
 <li>Fora do Brasil, dá para doar em dólar, de US$ 3 a US$ 100, com cartão, pelo Stripe.</li>
-
-
-
 </ul>
 
 <h2>Código e contato</h2>
@@ -360,11 +374,11 @@ const MOLDURA = {
     pular: 'Ir para o conteúdo', inicio: 'Epubly, página inicial', nav: 'Principal', exemplos: 'Exemplos', como: 'Como funciona', converter: 'Converter PDF',
     pe: 'Feito e mantido por uma pessoa, no Brasil.', tPriv: 'Privacidade', tTermos: 'Termos', codigo: 'Código-fonte', contato: 'Contato',
     meu: 'Converter meu PDF', sem: 'Sem cadastro e sem instalar nada.', atualizado: 'Atualizado em', escolher: 'Escolher um PDF', outros: 'Outros guias', ogAlt: 'Epubly: converta PDF em EPUB para ler no e-reader' },
-  en: { html: 'en', og: 'en_US', base: '/en/', guias: '/en/guides/', privacidade: '/en/privacy/', termos: '/en/terms/', tGuias: 'Guides', data: 'December 28, 2026',
+  en: { html: 'en', og: 'en_US', base: '/en/', guias: '/en/guides/', privacidade: '/en/privacy/', termos: '/en/terms/', tGuias: 'Guides', data: 'December 31, 2026',
     pular: 'Skip to content', inicio: 'Epubly, home', nav: 'Main', exemplos: 'Examples', como: 'How it works', converter: 'Convert a PDF',
     pe: 'Made and maintained by one person, in Brazil.', tPriv: 'Privacy', tTermos: 'Terms', codigo: 'Source code', contato: 'Contact',
     meu: 'Convert my PDF', sem: 'No sign-up, nothing to install.', atualizado: 'Updated on', escolher: 'Choose a PDF', outros: 'Other guides', ogAlt: 'Epubly: convert PDF to EPUB for your e-reader', antes: 'Before, in the PDF', depois: 'After, in the EPUB' },
-  es: { html: 'es', og: 'es_ES', base: '/es/', guias: '/es/guias/', privacidade: '/privacidade/', termos: '/termos/', tGuias: 'Guías', data: '28 de diciembre de 2026',
+  es: { html: 'es', og: 'es_ES', base: '/es/', guias: '/es/guias/', privacidade: '/privacidade/', termos: '/termos/', tGuias: 'Guías', data: '31 de diciembre de 2026',
     pular: 'Ir al contenido', inicio: 'Epubly, inicio', nav: 'Principal', exemplos: 'Ejemplos', como: 'Cómo funciona', converter: 'Convertir PDF',
     pe: 'Hecho y mantenido por una persona, en Brasil.', tPriv: 'Privacidad', tTermos: 'Términos', codigo: 'Código fuente', contato: 'Contacto',
     meu: 'Convertir mi PDF', sem: 'Sin registro y sin instalar nada.', atualizado: 'Actualizado el', escolher: 'Elegir un PDF', outros: 'Otras guías', ogAlt: 'Epubly: convierte PDF en EPUB para leer en el e-reader', antes: 'Antes, en el PDF', depois: 'Después, en el EPUB' },

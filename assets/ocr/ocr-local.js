@@ -6,7 +6,7 @@
 var BASE = (function () { var s = document.currentScript && document.currentScript.src || location.href; return s.replace(/assets\/ocr\/[^\/]*$/, ''); })();
 var LINGUA = { pt: 'por', en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', la: 'lat' };
 var DICIONARIO = { por: 'pt', eng: 'en', spa: 'es', fra: 'fr' };   // vendor/ocr/idiomas/dic-*.txt: só baixa o da língua do livro
-var VERSAO = 'local11';   // suba quando a leitura guardada mudar de formato ou de resultado
+var VERSAO = 'local12';   // suba quando a leitura guardada mudar de formato ou de resultado
 
 function suporta() {
   try { return typeof WebAssembly === 'object' && typeof Worker === 'function' && typeof MessageChannel === 'function' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { return false; }
@@ -64,7 +64,7 @@ function abrirLeitor(lingua) {
 function girar(pg, giro) {
   try { if (pg._pageInfo && typeof pg._pageInfo.rotate === 'number') { if (pg._deFabrica == null) pg._deFabrica = pg._pageInfo.rotate; pg._pageInfo.rotate = (pg._deFabrica + (giro || 0)) % 360; return true; } } catch (e) {} return false;
 }
-async function desenhar(doc, n, giro) {
+async function desenhar(doc, n, giro, ver) {
   var pg = await doc.getPage(n); if (!girar(pg, giro)) giro = 0; var v1 = pg.getViewport({ scale: 1 }), e = 300 / 72, MAX = 15e6;   // iPhone não abre canvas acima de 16,7 MP
   // página gigante ou minúscula (PDF com medida errada): mira a altura de uma folha a 300 dpi
   var alt = v1.height * e; if (alt > 4200 || alt < 1700) e = Math.min(4200, Math.max(2400, alt)) / v1.height;
@@ -76,10 +76,11 @@ async function desenhar(doc, n, giro) {
   try { Object.defineProperty(g, 'imageSmoothingEnabled', { configurable: true, get: function () { return true; }, set: function () {} }); } catch (x) {}
   await pg.render({ canvasContext: g, viewport: vp }).promise;
   var d = g.getImageData(0, 0, c.width, c.height), r = { n: n, giro: giro || 0, W: c.width, H: c.height, wPt: v1.width, hPt: v1.height, ox: v1.viewBox[0] || 0, oy: v1.viewBox[1] || 0, rgba: d.data.buffer };
+  if (ver) try { ver(n, c); } catch (x) {}   // quem chamou pode mostrar a página que está sendo lida
   c.width = c.height = 0; if (pg.cleanup) try { pg.cleanup(); } catch (x) {} return r;
 }
 
-// op: { lingua: 'pt', dividir: false | undefined, guardado: {get, put}, aoAndar(feitas, total, fase) }
+// op: { lingua: 'pt', dividir: false | undefined, guardado: {get, put}, aoAndar(feitas, total, fase), aoVer(folha, canvas) }
 async function ler(doc, folhas, op) {
   op = op || {}; var fila = [], espera = [], acabou = false, vagas = [], giroAnt = 0, relendo = 0, livres = [], pendentes = [], refazer = [], lotes = [], semLote = [], pedidos = [], parados = [];
   var acorda = function (l) { while (l.length) l.shift()(); };
@@ -107,14 +108,14 @@ async function ler(doc, folhas, op) {
         while (fila.length >= Math.max(1, leitores.length)) await new Promise(function (r) { vagas.push(r); });
         var n = faltam[i], d = null, b;
         try {
-          d = await (adiante || desenhar(doc, n)), b = d.rgba; delete d.rgba; adiante = null;
+          d = await (adiante || desenhar(doc, n, 0, op.aoVer)), b = d.rgba; delete d.rgba; adiante = null;
           var pf = ofi.pedir('preparar', { n: n, rgba: b, W: d.W, H: d.H, dividir: op.dividir, girar: emPe ? undefined : { ant: giroAnt } }, [b]);
-          if (nv > 1 && i + 1 < faltam.length) { adiante = desenhar(doc, faltam[i + 1]); adiante.catch(function () {}); }
+          if (nv > 1 && i + 1 < faltam.length) { adiante = desenhar(doc, faltam[i + 1], 0, op.aoVer); adiante.catch(function () {}); }
           var f = await pf;
           if (f.sentido) {   // ANTES: capítulo xerocado de lado saía como "JO UWI OY OU". AGORA: a folha é virada e lida
             // sem certeza de qual é o lado de cima (só maiúsculas, tabela), vale o da folha anterior
             var gr = f.sentido.certo || !giroAnt ? f.sentido.giro : giroAnt; if (f.sentido.certo) giroAnt = gr;
-            d = await desenhar(doc, n, gr); b = d.rgba; delete d.rgba;
+            d = await desenhar(doc, n, gr, op.aoVer); b = d.rgba; delete d.rgba;
             f = await ofi.pedir('preparar', { n: n, rgba: b, W: d.W, H: d.H, dividir: op.dividir }, [b]);
           }
           var folha = Object.assign(d, { mapa: f.mapa, paginas: f.paginas.map(function (p) { return p.vazia ? { id: p.id, lado: p.lado, x0: p.x0, x1: p.x1, w: p.w, h: p.h, esc: p.esc, hx: p.hx, l: [] } : null; }), falta: 0 });

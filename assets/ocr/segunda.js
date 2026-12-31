@@ -33,6 +33,24 @@ function semFantasmas(ls) {
   return ls.filter(function (l, i) { return ch[i] > 0.3 || l.p.length < 4 || l.p.filter(function (w) { return !/[A-Za-zÀ-ÿ\d]/.test(w.t); }).length < l.p.length * 0.4 || !ls.some(function (m, k) {
     return k !== i && ch[k] > 0.6 && m.p.length > 3 && Math.min(l.b.y1, m.b.y1 + m.hx * 0.6) - Math.max(l.b.y0, m.b.y0 - m.hx * 0.6) > (l.b.y1 - l.b.y0) * 0.7 && Math.min(l.b.x1, m.b.x1) - Math.max(l.b.x0, m.b.x0) > (l.b.x1 - l.b.x0) * 0.8; }); });
 }
+// ANTES: a borda escura em volta da folha fotografada e o risco de caneta entre duas linhas eram "lidos" ("aenEAtcab", "ebbupiet_"): entravam no livro e ainda iam para a conferência,
+// onde não havia resposta certa. AGORA: palavra mal lida sem papel atrás dela, ou espremida no vão entre duas linhas bem lidas, não é texto e sai
+function soNoPapel(ls, papel, paraFolha, conhece) {
+  function tom(b, d) { var a = paraFolha(b.x0 - d, b.y0 - d), z = paraFolha(b.x1 + d, b.y1 + d), B = papel.B, v = [], x0 = Math.max(0, Math.min(a[0], z[0]) / B | 0), x1 = Math.min(papel.w - 1, Math.max(a[0], z[0]) / B | 0), y0 = Math.max(0, Math.min(a[1], z[1]) / B | 0), y1 = Math.min(papel.h - 1, Math.max(a[1], z[1]) / B | 0);
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) v.push(papel.t[y * papel.w + x]); v.sort(function (p, q) { return p - q; }); return v.length ? v[v.length * 0.8 | 0] : 255; }
+  function sabe(t) { return conhece && t.length > 2 && conhece(t.toLowerCase()); }
+  var bons = []; ls.forEach(function (l) { l.p.forEach(function (w) { if (w.c >= 80 && miolo(w.t).length > 2) bons.push(w); }); }); if (bons.length < 10) return ls;
+  var ts = bons.filter(function (w, i) { return i % Math.ceil(bons.length / 60) === 0; }).map(function (w) { return tom(w.b, 0); }).sort(function (p, q) { return p - q; }), folha = ts[ts.length >> 1];
+  ls.forEach(function (l) { l.p = l.p.filter(function (w) {
+    var m = miolo(w.t); if (w.nota || w.c >= (m.length < 3 ? 90 : 60)) return true; if (tom(w.b, 0) < folha * 0.55 && !(w.c >= 40 && sabe(m))) return false;
+    if (w.c >= 45 || !m || sabe(m)) return true; var h = w.b.y1 - w.b.y0, lg = w.b.x1 - w.b.x0;
+    if (l.p.some(function (o) { return o !== w && o.c >= 80 && miolo(o.t).length > 2 && Math.min(o.b.x1, w.b.x1) - Math.max(o.b.x0, w.b.x0) > lg * 0.6 && Math.min(o.b.y1, w.b.y1) - Math.max(o.b.y0, w.b.y0) > h * 0.2 && Math.abs(o.b.y0 + o.b.y1 - w.b.y0 - w.b.y1) > (o.b.y1 - o.b.y0) * 0.5; })) return false;   // em cima de uma palavra bem lida da linha, só que mais alto ou mais baixo que ela: risco de caneta
+    if (l.p.some(function (o) { return o.c >= 60 && miolo(o.t).length > 1; })) return true;   // linha com palavra bem lida é linha de verdade ("histor-" / "ical")
+    if (bons.some(function (o) { var oh = o.b.y1 - o.b.y0; return Math.abs(o.b.y0 + o.b.y1 - w.b.y0 - w.b.y1) < oh * 0.5 && Math.max(o.b.x0 - w.b.x1, w.b.x0 - o.b.x1) < oh * 2 && Math.min(o.b.x1, w.b.x1) - Math.max(o.b.x0, w.b.x0) < lg * 0.3; })) return true;   // vizinha, na mesma altura, de uma palavra bem lida que ficou em outra linha ("terras" / "ora")
+    var em = 0, bx = 0; bons.forEach(function (o) { var x = Math.min(o.b.x1, w.b.x1) - Math.max(o.b.x0, w.b.x0); if (x <= 0) return; if (o.b.y0 < w.b.y0 && o.b.y1 > w.b.y0 + h * 0.15 && o.b.y1 < w.b.y1) em += x; else if (o.b.y1 > w.b.y1 && o.b.y0 < w.b.y1 - h * 0.15 && o.b.y0 > w.b.y0) bx += x; });
+    if (em > lg * 0.5 && bx > lg * 0.5) return false; return true; }); });
+  return ls.filter(function (l) { return l.p.length; });
+}
 // Trechos a reler. ANTES: só a palavra suspeita, com uma vizinha de cada lado; "the state ar society" e "o sistema" lido "e sistema" passavam, porque o
 // primeiro leitor estava certo do erro. AGORA: a página toda, em pedaços de linha de até LARG alturas, os mais duvidosos primeiro. lim: teto, em alturas de linha
 var LARG = 24;
@@ -604,6 +622,6 @@ function porNotas(l) {
   });
   l.p = o;
 }
-var api = { perdidas: perdidas, lerPerdida: lerPerdida, ALT: ALT, semFantasmas: semFantasmas, escolher: escolher, recortar: recortar, altas: altas, chamadas: chamadas, recortarNota: recortarNota, decifrar: decifrar, alinhar: alinhar, chance: chance, sinais: sinais, noAlto: noAlto, voto: voto, miolo: miolo, comum: comum, sem: sem, motivo: motivo, fundir: fundir, aplicar: aplicar, porNotas: porNotas };
+var api = { perdidas: perdidas, lerPerdida: lerPerdida, ALT: ALT, semFantasmas: semFantasmas, soNoPapel: soNoPapel, escolher: escolher, recortar: recortar, altas: altas, chamadas: chamadas, recortarNota: recortarNota, decifrar: decifrar, alinhar: alinhar, chance: chance, sinais: sinais, noAlto: noAlto, voto: voto, miolo: miolo, comum: comum, sem: sem, motivo: motivo, fundir: fundir, aplicar: aplicar, porNotas: porNotas };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublySegunda = api;
 })(typeof self !== 'undefined' ? self : this);

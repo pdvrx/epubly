@@ -36,6 +36,7 @@ function limparFundo(g, W, H) {
       out[i] = r <= 0 ? 0 : r >= 1 ? 255 : (r * 255) | 0;
     }
   }
+  out.papel = { t: p, w: w, h: h, B: B };   // o tom do papel, bloco a bloco: diz se a "palavra" lida está no papel ou na borda escura da foto
   return out;
 }
 function filtro(a, w, h, r, horiz, f, ini) {
@@ -392,7 +393,7 @@ function prepararFolha(cinza, W, H, op) {
   op = op || {};
   var g = limparFundo(cinza, W, H), M = manchas(g, W, H, 128);
   if (op.girar) { var sn = sentido(M.cs, W, H); if (!sn.certo && !sn.ao && op.girar.ant) sn.giro = op.girar.ant; if (sn.giro) return { sentido: sn }; }   // a folha é redesenhada em pé (quase em branco: segue a anterior)
-  var hx = alturaLetra(M.cs), pont = limparPontilhado(g, W, H, hx);
+  var hx = alturaLetra(M.cs), papel = g.papel, pont = limparPontilhado(g, W, H, hx);
   if (pont) { M = manchas(g, W, H, 128); hx = alturaLetra(M.cs); }
   var mapa = mapaDeTinta(g, W, H), cs = apagarSujeira(g, W, H, M, hx);
   var gx = op.dividir === false ? null : acharLombada(cs, W, H, hx);
@@ -403,7 +404,7 @@ function prepararFolha(cinza, W, H, op) {
     // letra pequena demais para o leitor (altura do "x" < 20 px): amplia
     var esc = Math.min(2, Math.max(1, (op.alvo || 22) / hp));
     var e = endireitar(g, W, H, f[0], f[1], ang, curva && ajustaCurva(curva, ang, f[1] - f[0], H), esc);
-    return { lado: f[2], g: e.g, w: e.w, h: e.h, x0: f[0], x1: f[1], ang: ang, curva: curva ? curva.max : 0, hx: hp, esc: esc, paraFolha: e.paraFolha, letras: meus.filter(function (c) { return c.letra; }).length };
+    return { lado: f[2], g: e.g, w: e.w, h: e.h, x0: f[0], x1: f[1], ang: ang, curva: curva ? curva.max : 0, hx: hp, esc: esc, papel: papel, paraFolha: e.paraFolha, letras: meus.filter(function (c) { return c.letra; }).length };
   }) };
 }
 // o campo foi medido com y = base − x·tan(ang), contado da borda da meia folha; a rotação gira em torno do meio

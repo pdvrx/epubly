@@ -148,7 +148,7 @@ function criar(D, lg) {
   // "da critica", "um publico": depois de artigo só cabe o substantivo. A forma com acento, se for ao menos tão comum quanto a lida
   function substantivo(w) { if (w.length < 5 || semAcento(w) !== w || /^(?:metro|metros|forro|domino|camelo|secretaria|maca|cocos?|avos?)$/.test(w)) return null; var v = D.ac.get(w), fw = f(w), best = null, bf = -99; if (!v) return null;
     v.forEach(function (a) { if (a !== w && a.length === w.length && !/[ãõçàü]/.test(a) && !/[áéíóúâêô]$/.test(a) && f(a) > bf) { bf = f(a); best = a; } }); return best && bf - fw >= 0.5 ? best : null; }
-  var eu = { lg: 'pt', corrigir: corrigir, conhece: conhece, substantivo: substantivo, letraFalhada: letraFalhada, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, MIN: MIN };
+  var eu = { lg: 'pt', corrigir: corrigir, conhece: conhece, substantivo: substantivo, letraFalhada: letraFalhada, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, entre: function (a, b, livro) { return entre(D, a, b, livro); }, cara: function (w) { return cara(D, w).min; }, aprender: function (livro) { aprender(D, livro); }, juntas: function (a, b, livro) { return juntas(D, a, b, livro); }, troca: trocaLivre, MIN: MIN };
   // Livro de antes da reforma de 1931. ANTES: "Ministerio dos Negocios Interiores", "accôrdo", "tambem" e "numero", impressos assim e lidos certo, saíam "Ministério", "acordo",
   // "também": o livro ficava reescrito na grafia de hoje (100 palavras por capítulo). AGORA: se o próprio livro quase não acentua o meio da palavra, ou dobra as consoantes
   // ("elle", "commercio"), a grafia dele fica. O dicionário passa a conhecer a forma antiga da palavra de hoje e só põe o til e a cedilha que a leitura perdeu
@@ -164,7 +164,7 @@ function criar(D, lg) {
   // falta til ou cedilha onde a leitura deu a letra limpa ("condicões", "Justica"), ou sobra um ("lagõas")
   function faltaTil(w, r) { if (semAcento(r) !== semAcento(w)) return false; for (var i = 0; i < w.length; i++) if (w[i] !== r[i] && (/[ãõç]/.test(w[i]) || /[ãõç]/.test(r[i]) && /[aoc]/.test(w[i]) && !(r[i] === 'ã' && i === w.length - 1))) return true; return false; }
   function soGrafia(w, r) { return r.length <= w.length && (deHoje(w) === r || semAcento(r) === semAcento(w)) && !faltaTil(w, r); }
-  var antiga = Object.assign({}, eu, { antiga: true, f: function (w) { return Math.max(f(w), f(deHoje(w))); }, conhece: function (p) { return conhece(p) || D.F.has(deHoje(p.toLowerCase())); },
+  var antiga = Object.assign({}, eu, { antiga: true, entre: function () { return null; }, f: function (w) { return Math.max(f(w), f(deHoje(w))); }, conhece: function (p) { return conhece(p) || D.F.has(deHoje(p.toLowerCase())); },
     substantivo: function () { return null; }, acentuar: function (w, c) { var r = acentuar(w, c); return r && soGrafia(w, r) ? null : r; }, letraFalhada: function (w) { return D.F.has(deHoje(w)) ? null : letraFalhada(w); }, vizinho: function (w) { return D.F.has(deHoje(w)) ? null : vizinho(w); }, colada: function (p) { return D.F.has(deHoje(p.toLowerCase())) ? null : colada(p); },
     corrigir: function (p, conf, livro) { var w = p.toLowerCase(), r, k; if (/fl/.test(w) && !D.F.has(deHoje(w))) { k = w.replace(/fl/, 'ff'); if (D.F.has(deHoje(k))) return { t: comoEra(p, k), ok: true, troca: true }; }   // "oflicio"
       if (MEIO.test(w) && livro && !(livro.get(w) > 1) && livro.get(semAcento(w)) > 1) return { t: comoEra(p, semAcento(w)), ok: true };   // "Sáude" num livro que escreve "Saude"
@@ -251,8 +251,53 @@ function outra(D, lg) {
     if (/['’]/.test(w) && conf < 90) { var ap = /^(.{4,})(['’](?:s|t|d|ll|re|ve|m)?)$/.exec(p); if (ap && lg === 'en') { r = corrigir(ap[1], conf, livro); if (r.troca) return { t: r.t + ap[2], ok: true, troca: true }; } }
     return { t: p, ok: n >= 3 };
   }
-  return { lg: lg, corrigir: corrigir, outroLeitor: outroLeitor, conhece: conhece, substantivo: function () { return null; }, letraFalhada: function () { return null; }, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, sosia: sosia, MIN: MIN };
+  return { lg: lg, corrigir: corrigir, outroLeitor: outroLeitor, conhece: conhece, substantivo: function () { return null; }, letraFalhada: function () { return null; }, comoEra: comoEra, f: f, acentuar: acentuar, trocar: trocar, separar: separar, colada: colada, vizinho: vizinho, entre: function (a, b, livro) { return entre(D, a, b, livro); }, cara: function (w) { return cara(D, w).min; }, aprender: function (livro) { aprender(D, livro); }, juntas: function (a, b, livro) { return juntas(D, a, b, livro); }, troca: trocaLivre, sosia: sosia, MIN: MIN };
 }
-var api = { carregar: carregar, criar: criar, semAcento: semAcento };
+// ── A palavra que existe entre as duas leituras ─────────────────────────────
+// ANTES: a conferência oferecia as duas leituras mesmo quando nenhuma era palavra ("Teizoira" ou "Teilreira"): em 25 de 45 pares assim, medidos com o texto certo, nenhuma das duas
+// servia. AGORA: procura a palavra de verdade mais perto das DUAS ("Teixeira"): letra parecida pesa menos, palavra comum e palavra que o livro usa pesam mais. Na dúvida, não oferece nada
+function trocaLivre(a, b) { return troca(semAcento(a.toLowerCase()), semAcento(b.toLowerCase()), 99); }
+var PAR = {}, LETRA = {}; 'm|rn rn|m m|in in|m ni|m m|ni n|ii ii|n u|ii ii|u h|li li|h d|cl cl|d n|ri ri|n w|vv vv|w'.split(' ').forEach(function (k) { PAR[k] = 1; });
+'ce eo ea ao co ec oe ae oa oc bh hb un nu il li lt tl it ti ft tf rt tr ct tc fi if sa as gq qg vy yv ij ji fp pf nr rn'.split(' ').forEach(function (k) { LETRA[k] = 1; });
+function troca(a, b, lim) {   // quantas letras separam a leitura da palavra (parecidas contam 0,6; "rn" por "m", 0,5)
+  var n = b.length, P = null, A = [], C, i, j, v, mn; for (j = 0; j <= n; j++) A[j] = j;
+  for (i = 1; i <= a.length; i++) { C = [i]; mn = i; for (j = 1; j <= n; j++) { v = Math.min(A[j] + 1, C[j - 1] + 1, A[j - 1] + (a[i - 1] === b[j - 1] ? 0 : LETRA[a[i - 1] + b[j - 1]] ? 0.6 : 1));
+      if (j > 1 && PAR[a[i - 1] + '|' + b[j - 2] + b[j - 1]]) v = Math.min(v, A[j - 2] + 0.5); if (P && PAR[a[i - 2] + a[i - 1] + '|' + b[j - 1]]) v = Math.min(v, P[j - 1] + 0.5); C[j] = v; if (v < mn) mn = v; } if (mn > lim) return 99; P = A; A = C; }
+  return A[n];
+}
+// as duas leituras quase iguais e nenhuma no dicionário: junta as letras boas de cada uma ("empregadinbo" + "empregadínho" = "empregadinho"). cara: o trio de letras mais raro da palavra
+// (quantas palavras da língua têm "inb"?); com um trio que não existe, não é palavra
+function aprender(D, livro) {   // as palavras que o próprio livro repete também contam (grafia antiga, outra língua, nomes)
+  D.trios = new Map(); function por(p) { p = '^' + p + '$'; for (var i = 0; i < p.length - 2; i++) { var k = p.substr(i, 3); D.trios.set(k, (D.trios.get(k) || 0) + 1); } }
+  D.F.forEach(function (fr, p) { if (fr >= -6.6) por(p); }); if (livro) livro.forEach(function (n, p) { if (n > 1 && !D.F.has(p) && /^[a-zà-ÿ]{4,}$/.test(p)) for (var i = 0; i < 4; i++) por(p); }); }
+function cara(D, w) {
+  if (!D.trios) aprender(D);
+  w = '^' + w.toLowerCase() + '$'; var m = 1e9, s = 0; for (var i = 0; i < w.length - 2; i++) { var n = D.trios.get(w.substr(i, 3)) || 0; if (n < m) m = n; s += Math.log(n + 0.1); } return { min: m, soma: s / Math.max(1, w.length - 2) }; }
+// formas que o dicionário não traz, mas a palavra de origem sim: "encaminhará", "boicotagem", "empregadinho"
+function derivada(D, w) { var m = /^(.{3,}[aeiô]r)(?:á|ás|ão|ei|emos|ia|iam|íamos)$/.exec(w) || /^(.{4,}[ao])mente$/.exec(w); if (m) return D.F.has(m[1]); m = /^(.{3,})(?:agem|agens|inh[ao]s?|ador[ae]?s?)$/.exec(w); return !!m && (D.F.has(m[1] + 'ar') || /inh[ao]s?$/.test(w) && (D.F.has(m[1] + 'o') || D.F.has(m[1] + 'a'))); }
+function juntas(D, a, b, livro) {
+  a = a.toLowerCase(); b = b.toLowerCase(); var n = a.length, m = b.length, T = [], i, j, seg = [], x = '', y = ''; for (i = 0; i <= n; i++) { T[i] = [i]; for (j = 1; j <= m; j++) T[i][j] = !i ? j : Math.min(T[i - 1][j] + 1, T[i][j - 1] + 1, T[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); }
+  for (i = n, j = m; i || j;) { if (i && j && a[i - 1] === b[j - 1] && T[i][j] === T[i - 1][j - 1]) { if (x || y) { seg.unshift([x, y]); x = y = ''; } seg.unshift([a[i - 1]]); i--; j--; } else if (i && j && T[i][j] === T[i - 1][j - 1] + 1) { x = a[--i] + x; y = b[--j] + y; seg.unshift([x, y]); x = y = ''; } else if (i && T[i][j] === T[i - 1][j] + 1) { x = a[--i] + x; } else y = b[--j] + y; } if (x || y) seg.unshift([x, y]);
+  if (seg.filter(function (s) { return s.length > 1; }).length > 5) return null; var o = ['']; seg.forEach(function (s) { o = s.length < 2 || s[0] === s[1] ? o.map(function (p) { return p + s[0]; }) : [].concat.apply([], s.concat(s.map(semAcento)).filter(function (t, i, q) { return q.indexOf(t) === i; }).map(function (t) { return o.map(function (p) { return p + t; }); })); });
+  var best = null, bs = -99; o.forEach(function (w) { var v = D.F.has(w) || livro && livro.get(w) > (w === a || w === b ? 4 : 1) || derivada(D, w) ? 50 + (D.F.get(w) || -5) : cara(D, w).soma - (w.length === a.length && semAcento(w) === w && semAcento(a) === w && a !== w && b !== w ? 0.5 : 0); if (v > bs) { bs = v; best = w; } }); return best && { t: best, certa: bs > 20, min: cara(D, best).min };
+}
+function letras(s) { for (var m = 0, i = 0; i < s.length; i++) m |= 1 << (s.charCodeAt(i) - 97); return m; }
+function bits(v) { for (var n = 0; v; v &= v - 1) n++; return n; }
+function entre(D, a, b, livro) {
+  function so(t) { t = t || ''; return /^[^A-Za-zÀ-ÿ]*[A-Za-zÀ-ÿ]{4,}[^A-Za-zÀ-ÿ]*$/.test(t) ? semAcento(t.toLowerCase()).replace(/[^a-z]/g, '') : ''; }
+  a = so(a); b = so(b) || a; if (a.length < 5) return null;
+  if (!D.pontas) { D.pontas = new Map(); D.F.forEach(function (fr, w) { if (w.length < 4 || fr < -7.3) return; var s = semAcento(w), e = [w, s, fr, letras(s)]; ['<' + s.slice(0, 2), '>' + s.slice(-2)].forEach(function (k) { var g = D.pontas.get(k); if (!g) D.pontas.set(k, g = []); g.push(e); }); }); D.pontas.forEach(function (g) { g.sort(function (p, q) { return q[2] - p[2]; }); }); }
+  var L = Math.max(a.length, b.length), m = Math.min(a.length, b.length), perto = a !== b && troca(a, b, 9) <= 0.25 * L, best = null, bs = -11.3, seg = -99, vice = '', vis = new Set(), la = letras(a), lb = letras(b);
+  ['<' + a.slice(0, 2), '>' + a.slice(-2), '<' + b.slice(0, 2), '>' + b.slice(-2)].forEach(function (k, i, ks) { if (ks.indexOf(k) === i) (D.pontas.get(k) || []).forEach(function (e) {
+    var s = e[1], n = s.length; if (n < m - 1 || n > L + 2 || vis.has(e[0])) return; vis.add(e[0]);
+    var q = livro && livro.get(e[0]) || 0, bonus = q ? Math.min(1.5, 0.6 + Math.log10(q)) : 0, ma = 0.5 * Math.max(bits(la & ~e[3]), bits(e[3] & ~la)), mb = 0.5 * Math.max(bits(lb & ~e[3]), bits(e[3] & ~lb)), teto = perto ? 2 : Math.min(2.2, 0.26 * n);   // o mínimo que as letras diferentes já custam: quem não tem chance nem é medido
+    if (ma > teto && mb > teto || e[2] + bonus - 1.3 * (Math.min(ma, 3.5) + Math.min(mb, 3.5)) * 8 / Math.max(6, n) < bs - 0.5) return;
+    var x = troca(a, s, 3.5), y = a === b ? x : x > teto && mb > teto ? 99 : troca(b, s, x > teto ? teto : 3.5), t = a === b ? 2 * x : Math.min(x, 3.5) + Math.min(y, 3.5); if (t > (a === b ? 0.5 : perto ? 0.42 : 0.62) * n || Math.min(x, y) > teto) return;
+    var p = e[2] - 1.3 * t * 8 / Math.max(6, n) + bonus;
+    if (p > bs) { if (best && semAcento(best) !== s) { seg = bs; vice = best; } bs = p; best = e[0]; } else if (p > seg && !(best && semAcento(best) === s)) { seg = p; vice = e[0]; } }); });
+  if (best && bs - seg <= 0.45 && (best + 's' === vice || vice + 's' === best)) return a.length >= Math.max(best.length, vice.length) === best.length > vice.length ? best : vice;   // singular ou plural: decide o tamanho
+  return best && bs - seg > 0.45 ? best : null;
+}
+var api = { carregar: carregar, criar: criar, entre: entre, semAcento: semAcento };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublyDicionario = api;
 })(typeof self !== 'undefined' ? self : this);

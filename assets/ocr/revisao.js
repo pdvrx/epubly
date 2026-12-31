@@ -503,13 +503,42 @@ function vizinhaDoLivro(a, rep) { var best = null, n = 0, ib = 0; if (a.length <
   [rep.pontas.get('<' + a.slice(0, 2)), rep.pontas.get('>' + a.slice(-2))].forEach(function (g) { if (g) g.forEach(function (r) { var b = r[0], dl = a.length - b.length; if (r[1] < n || r[1] === n && r[2] >= ib || dl > 1 || dl < -1 || a === b) return; var m = Math.min(a.length, b.length), i = 0, j = 0; while (i < m && a[i] === b[i]) i++; while (j < m - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
     var x = a.slice(i, a.length - j), y = b.slice(i, b.length - j); if (!(x.length <= 1 && y.length <= 1 || PARES[x + '|' + y]) || j <= 1 && FLEXAO.test(x) && FLEXAO.test(y)) return; n = r[1]; ib = r[2]; best = b; }); });
   return best; }
+// palavra curta e rara que está a uma letra de uma muito comum ("ot" / "of", "sé" / "se", "hel" / "her"): existe no dicionário, por isso ninguém estranhava, e a frase perdia o sentido
+var CURTAS = /^(?:von|van|der|del|des|dei|les|que|qui|quo|hoc|vol|vols|op|art|eds?|cit|cf|pp|al|et|ie|ff|fls?|fis|inc|séc|caps?|págs?|orgs?|trad|ibid|id|est|une|aux|sur|par|ist|und|das|dos|dem|den|per|via|pro|vis|sus|ser|hão|hei|ata|dum|ll|ss|soa|jaz|nó|vãs|pára|voa|foz|vôo|gaz|ria|elo|dew|vow|lid|nay|ton|few|sin|tel|ant|ad|lo)$/;
+function curta(t, dic) {
+  var m = /^[“"‘'(«]*([a-zà-ÿ]{2,4})[.,;:!?)”"’'»]*$/.exec(t), a = m && m[1], b = null, g = -3.4; if (!a || !dic || !dic.f || CURTAS.test(a) || dic.f(a) > -4.9) return null;
+  var ABC = 'abcdefghijklmnopqrstuvwxyzáàâãéêíóôõúç'; for (var i = 0; i < a.length; i++) for (var j = 0; j < ABC.length; j++) { if (ABC[j] === a[i]) continue; var v = a.slice(0, i) + ABC[j] + a.slice(i + 1); if (a.length > 3 && semAc(v) !== semAc(a)) continue; var f = dic.f(v); if (f > g) { g = f; b = v; } }
+  return b; }
 function duvidas(pgs, dic, u) {
   var livro = new Map(), T = [], miolo = function (t) { return PONTA.exec(t)[2]; };
-  pgs.forEach(function (pg) { var L = u.linhas(pg), V = u.vizinhas(L), pula = new Set(); L.forEach(function (l, k) { l.p.forEach(function (w, i) { if (w.nota || !w.t || pula.has(w)) return; var t = miolo(w.t), z = null;
+  pgs.forEach(function (pg) { var L = u.linhas(pg), V = u.vizinhas(L), pula = new Set(); L.forEach(function (l, k) { l.p.forEach(function (w, i) { if (w.nota || !w.t || pula.has(w)) return; var t = miolo(w.t), z = null, an = i ? 0 : V.an[k] && V.an[k].p[V.an[k].p.length - 1];
     if (i === l.p.length - 1 && /[A-Za-zÀ-ÿ]-$/.test(w.t)) { z = V.de[k] && V.de[k].p[0]; if (!z || z.nota || !/^\W?[a-zà-ÿ]/.test(z.t)) return; pula.add(z); t = miolo(w.t.slice(0, -1)) + miolo(z.t); }   // metade de palavra sem a outra metade: não dá para julgar
-    var q = t.toLowerCase(); livro.set(q, (livro.get(q) || 0) + 1); T.push({ w: w, z: z, t: t, k: q, l: l, i: i, pg: pg }); }); }); });
+    var q = t.toLowerCase(); livro.set(q, (livro.get(q) || 0) + 1); T.push({ w: w, z: z, solta: !i && (!an || /-$/.test(an.t || '')), parte: !i && an && /-$/.test(an.t || '') && /^[a-zà-ÿ]/.test(t), t: t, k: q, l: l, i: i, pg: pg }); }); }); });
   var rep = []; livro.forEach(function (n, k) { if (n > 2 && k.length > 3) rep.push([k, n]); });
   function sabe(t) { return t.replace(/[\[\]]/g, '').split(/[^A-Za-zÀ-ÿ0-9'’]+/).every(function (x) { return x.length < 2 || dic.conhece(x = x.toLowerCase()) || /ü/.test(x) && dic.conhece(x.replace(/ü/g, 'u')) || /[lrz]es$/.test(x) && dic.conhece(x.slice(0, -2)) || /[áêô]$/.test(x) && dic.conhece(x.slice(0, -1) + { 'á': 'ar', 'ê': 'er', 'ô': 'or' }[x.slice(-1)]); }) && /[A-Za-zÀ-ÿ]{2}/.test(t); }
+  // O que oferecer ao lado da leitura. ANTES: sempre a do outro leitor, mesmo quando era tão ruim quanto a primeira ("isialo" ou "Esredo"): escolher entre duas opções sem resposta.
+  // AGORA: vale a outra leitura só se for palavra (ou quase igual à primeira: nome, língua estrangeira); senão, a palavra que existe entre as duas; e se nem isso, nenhuma: a pessoa digita ou apaga
+  // mudo: 1, sem opção, com o botão de apagar; 2, e a leitura também não vale nada (o campo vem vazio)
+  if (dic.aprender) dic.aprender(livro);
+  function opcao(x, w, z, ou, num, cl, k, firme) {
+    var dv = w.dv || '', m = miolo(ou), A = semAc(soLetras(x.t).toLowerCase()), ruim = w.c < 60, p = null;
+    if (!ou && !ruim && !dv || firme) return { ou: ou, mudo: 0 }; if (num && ruim && !/\d/.test(ou)) ou = ''; if (num || z || cl === 'letra' || A.length < 3) return { ou: ou, mudo: !ou && ruim ? 1 : 0 };
+    if (/\s/.test(w.t) && A.length > 3 && dic.conhece(A)) return { ou: w.t.replace(x.t, x.t.replace(/\s+/g, '')), mudo: 0 };   // "V OT O"
+    if (ou && (/[üñ]/.test(m) && !/[üñ]/.test(x.t) || sabe(m) || (livro.get(m.toLowerCase()) || 0) > 1)) return { ou: ou, mudo: 0 };
+    var B = semAc(soLetras(dv).toLowerCase()), d = B ? u.distancia(A, B, 99) / Math.max(A.length, B.length) : 1, n = k === 'n';
+    if (n && ou && A === B) return { ou: ou, mudo: 0 };   // só o acento muda ("systême" / "Système")
+    if (!n && ruim && dic.acentuar && (p = dic.acentuar(x.t.toLowerCase())) && p !== x.t.toLowerCase()) return { ou: w.t.replace(x.t, dic.comoEra(x.t, p)), mudo: 0 }; p = null;
+    var letras = !/[^A-Za-zÀ-ÿ]/.test(x.t), j = n && letras && B && dic.juntas && d <= 0.5 && !/[^A-Za-zÀ-ÿ]/.test(miolo(dv)) ? dic.juntas(x.t, miolo(dv), livro) : null, lim = x.t.toLowerCase();
+    if (j && j.certa) { p = !((livro.get(j.t) || 0) > 1) && dic.entre && dic.entre(w.t, dv, livro); if (!p || !((livro.get(p) || 0) > 1)) p = j.t; } else if (x.parte) j = null;   // começo de linha que é o fim da palavra partida ("de-" / "claratória"): não se completa
+    else if (dic.entre) { p = n ? dic.entre(w.t, d <= 0.6 ? dv : '', livro) || (ruim && B ? dic.entre(dv, '', livro) || d <= 0.6 && dic.entre(w.t, '', livro) || null : null) : B ? dic.entre(dv, '', livro) : null;
+      if (p && !n && (dic.troca(B, p) > 0.25 * p.length || dic.troca(B, p) >= dic.troca(B, A))) p = null;   // a lida existe: a outra leitura tem de apontar bem claro para outra palavra
+      if (p && n && !B && semAc(p).replace(/[aeos]{0,2}$/, '') === A.replace(/[aeos]{0,2}$/, '')) p = null;   // uma leitura só, e muda só o fim: é outra forma da mesma palavra ("caducará", "silvícola")
+      if (p && n && !B && /^[A-ZÀ-Þ][a-zà-ÿ]/.test(x.t) && !((livro.get(p) || 0) > 1)) p = null;   // nome próprio não se adivinha pelo dicionário ("Shils")
+      if (!p && j && j.min >= 6 && j.t !== lim && j.t !== miolo(dv).toLowerCase() && d <= 0.34 && dic.cara(lim) < 2) p = j.t;
+      if (!p && n && !B && letras && dic.cara(lim) < 1 && dic.cara(semAc(lim)) >= 5) p = semAc(lim); }   // "residí"
+    if (p && p !== lim) return { ou: w.t.replace(x.t, dic.comoEra(ruim && /^[A-ZÀ-Þ][a-zà-ÿ]+$/.test(miolo(dv)) ? miolo(dv) : x.t, p)), mudo: 0 };
+    if (n && ou && B && d <= 0.25) return j && j.t === lim ? { ou: '', mudo: 0 } : !j || j.t === miolo(dv).toLowerCase() || x.parte ? { ou: ou, mudo: 0 } : { ou: '', mudo: 1 };
+    return { ou: '', mudo: n && w.c < 30 && !/[’'-]/.test(x.t) && dic.cara && dic.cara(A) < 1 ? 2 : n ? 1 : 0 }; }
   var S = []; T.forEach(function (x) { var w = x.w, z = x.z; if (z && (z.dv && !w.dv || !z.dv === !w.dv && z.c < w.c)) w = z; if (!w.f) return;
     var t = z ? x.t : w.t, cl = classe(t), num = cl === 'num' || cl === 'misto', c = w.c, C = CHANCE; if (cl === 'url' || !soLetras(t) || /\.{4}/.test(t) || num && x.l.p.length < 3 && !(c < 50 || c < 77 && x.l.p.length > 1 && /\d/.test(w.dv || ''))) return;   // número de página não; número que os leitores não entenderam, sim
     // "(2002)" / "(2o02)", "100" / "1oo": o segundo leitor escreveu a letra parecida, e o número está certo
@@ -528,14 +557,21 @@ function duvidas(pgs, dic, u) {
     if (/[^\wÀ-ÿ\s.,;:!?()“”‘’'"%º°ª§\/–—-]/.test(w.t.replace(/^\W?[A-Za-z]=\d+\W*$/, ''))) v += C.sinal; if (k !== 'K' && CONFUSA.test(t.replace(/\b(?:e\.g|i\.e|a\.C|d\.C|p\.ex)\b|^\W*[A-Za-z]\d{1,2}\W*$/g, ''))) v += C.conf; if (w.sus === 'risco') v += C.risco;
     // sem outra leitura para oferecer: a palavra parecida que o livro repete ou, se não há, a do dicionário
     if (!ou && !z && k === 'n' && (cl === 'min' || cl === 'nome') && x.t.length > 4) { viz = viz || dic.vizinho && dic.vizinho(x.k); if (viz) ou = w.t.replace(x.t, cl === 'nome' ? viz[0].toUpperCase() + viz.slice(1) : viz); }
+    var cr = (livro.get(x.k) || 0) < 2 && !w.it && !z && !x.solta && !(a && /-$/.test(a.t)) && curta(w.t, dic);   // solta: começo de linha que pode ser o fim da palavra cortada na outra página ("espa-" / "ço")
+    if (cr) { v = Math.max(v, 0) + (c < 92 ? 0.4 : 0); if (!ou) ou = w.t.replace(x.t, cr); }
     if (w.sus === 'ano') v = Math.max(v, 0.6); else if (w.sus === 'aspas' || w.sus === 'altura') v = Math.max(v, -0.8);
-    if (v < CORTE) return; S.push({ w: w, v: v, ou: ou || w.sug || '', x: x, so: k !== 'K' && !num && x.t.length > 3 }); });
+    if (v < CORTE) return;
+    var op = opcao(x, w, z, ou || w.sug || '', num, cl, k, cr || w.sug); ou = op.ou;
+    // leve: o que não muda a leitura (sinal colado numa palavra que existe, iniciais, só o acento de diferença). Vai para o fim, para o que estraga a frase vir primeiro
+    var leve = /^\W*(?:[A-Za-zÀ-ÿ]\.){1,4}\W*$/.test(w.t) || cl === 'letra' && !w.dv || !num && !cr && ex && cl !== 'mai' && (!w.dv || semAc(soLetras(w.dv).toLowerCase()) === semAc(soLetras(x.t).toLowerCase()));
+    S.push({ w: w, leve: leve ? 1 : 0, v: v, ou: ou, mudo: op.mudo, x: x, so: k !== 'K' && !num && x.t.length > 3 }); });
   // poucas e bem escolhidas: as mais prováveis primeiro, 15 num livro comum, mais nos longos, e a palavra errada que se repete aparece uma vez só (a correção vale para todas)
-  S.sort(function (a, b) { return b.v - a.v; }); var vistas = {}, sai = [], max = Math.min(40, Math.max(15, Math.round(pgs.length / 8)));   // folha muito ruim: até 40, se a chance passa de 70%
-  S.forEach(function (d) { var x = d.x, w = d.w, ch = d.so && w.t + '|' + (x.z ? x.t : ''); if (ch && vistas[ch]) { if (!x.z) vistas[ch].iguais.push(w); return; } if (sai.length >= (d.v > 0.85 ? 40 : max)) return;
-    var P = x.l, i = P.p.indexOf(w), a = i > 0 ? P.p[i - 1] : null, z = i >= 0 ? P.p[i + 1] : null, o = { w: w, peso: Math.round(100 / (1 + Math.exp(d.v))), ou: d.ou === w.t ? '' : d.ou, folha: x.pg.folha, lado: x.pg.lado, caixa: w.f, antes: a && !a.nota ? a.t : '', depois: z && !z.nota ? z.t : '', iguais: [] };
+  // ANTES: o que passava do limite sumia: num livro de 300 páginas ficavam de fora 2 de cada 3, e com elas a maior parte dos erros que a lista sabia apontar. AGORA: vêm marcadas (mais), e a conferência mostra no fim, no botão "ver mais"
+  S.sort(function (a, b) { return a.leve - b.leve || b.v - a.v; }); var vistas = {}, sai = [], max = Math.min(40, Math.max(15, Math.round(pgs.length / 8)));   // folha muito ruim: até 40, se a chance passa de 70%
+  S.forEach(function (d) { var x = d.x, w = d.w, ch = d.so && w.t + '|' + (x.z ? x.t : ''); if (ch && vistas[ch]) { if (!x.z) vistas[ch].iguais.push(w); return; } if (sai.length >= 600) return; var mais = sai.length >= (d.v > 0.85 ? 40 : max) ? 1 : 0;
+    var P = x.l, i = P.p.indexOf(w), a = i > 0 ? P.p[i - 1] : null, z = i >= 0 ? P.p[i + 1] : null, o = { w: w, peso: Math.round(100 / (1 + Math.exp(d.v))), ou: d.ou === w.t ? '' : d.ou, folha: x.pg.folha, lado: x.pg.lado, caixa: w.f, antes: a && !a.nota ? a.t : '', depois: z && !z.nota ? z.t : '', iguais: [], leve: d.leve, mais: mais, mudo: d.mudo };
     if (ch) vistas[ch] = o; sai.push(o); });
   return sai; }
-var api = { revisar: revisar, duvidas: duvidas, vizinhaDoLivro: vizinhaDoLivro, alturaEsperada: alturaEsperada };
+var api = { revisar: revisar, duvidas: duvidas, curta: curta, vizinhaDoLivro: vizinhaDoLivro, alturaEsperada: alturaEsperada };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublyRevisao = api;
 })(typeof self !== 'undefined' ? self : this);

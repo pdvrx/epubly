@@ -6,7 +6,7 @@ O Epubly transforma PDF em EPUB no navegador, para ler no Kindle, no Kobo, no KO
 
 ## O que ele faz
 
-Se o PDF tem texto selecionável, o Epubly lê esse texto no próprio navegador, em segundos e sem custo. Se é escaneado, as páginas passam por OCR com um modelo de visão, e um livro inteiro leva alguns minutos.
+Se o PDF tem texto selecionável, o Epubly lê esse texto no próprio navegador, em segundos e sem custo. Se é escaneado, as páginas são lidas no próprio aparelho (OCR), sem enviar as imagens, e um livro de 150 páginas costuma levar de 10 a 20 minutos.
 
 Nos dois casos ele tenta remontar o livro, e não só copiar as letras:
 
@@ -16,7 +16,7 @@ Nos dois casos ele tenta remontar o livro, e não só copiar as letras:
 - artigos em duas colunas são lidos na ordem certa;
 - livro fotografado aberto, com duas páginas na mesma imagem, é separado em páginas.
 
-O resultado é um EPUB 3, que passa por uma checagem automática antes do download. Dá para mandar o arquivo ao KOReader por um catálogo OPDS pessoal, sem cabo e sem conta, ou ao Kindle por e-mail. Quem estuda ainda ganha a referência ABNT do texto e um arquivo .ris para o Zotero. A interface está em português ([epubly.app](https://epubly.app)), inglês ([/en/](https://epubly.app/en/)) e espanhol ([/es/](https://epubly.app/es/)).
+O resultado é um EPUB 3, que passa por uma checagem automática antes do download. Dá para mandar o arquivo ao KOReader por um catálogo OPDS pessoal, sem cabo e sem conta, ou ao Kindle por e-mail. A interface está em português ([epubly.app](https://epubly.app)), inglês ([/en/](https://epubly.app/en/)) e espanhol ([/es/](https://epubly.app/es/)).
 
 ## Como usar
 
@@ -33,7 +33,7 @@ PDF digital e PDF escaneado são gratuitos, sem limite de páginas. O escaneado 
 
 ## Privacidade
 
-O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, é lido no próprio navegador, sem enviar as imagens. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você ligar o catálogo do KOReader, e é apagado em 24 horas. Não existe cadastro.
+O arquivo PDF é aberto no seu navegador e não é enviado. Se ele for escaneado, é lido no próprio navegador, sem enviar as imagens. Se for digital e não tiver sumário nem marcadores, o começo e o fim de cada página vão uma vez para a IA, só para achar os capítulos. O EPUB só vai para o servidor se você guardar o livro no catálogo do KOReader, e é apagado em 24 horas. Não existe cadastro.
 
 ## O que ainda não sai bem
 

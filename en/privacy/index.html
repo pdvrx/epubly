@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:ital,opsz,wght@0,7..72,400..650;1,7..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/guia.css">
 <script defer src="/assets/guia.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://epubly.app/en/privacy/","url":"https://epubly.app/en/privacy/","name":"Privacy · Epubly","description":"What happens to your PDF on Epubly: what stays in the browser, what is sent, to whom and for how long.","inLanguage":"en","dateModified":"2026-12-28","isPartOf":{"@type":"WebSite","name":"Epubly","url":"https://epubly.app/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Epubly","item":"https://epubly.app/en/"},{"@type":"ListItem","position":2,"name":"Privacy","item":"https://epubly.app/en/privacy/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://epubly.app/en/privacy/","url":"https://epubly.app/en/privacy/","name":"Privacy · Epubly","description":"What happens to your PDF on Epubly: what stays in the browser, what is sent, to whom and for how long.","inLanguage":"en","dateModified":"2026-12-31","isPartOf":{"@type":"WebSite","name":"Epubly","url":"https://epubly.app/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Epubly","item":"https://epubly.app/en/"},{"@type":"ListItem","position":2,"name":"Privacy","item":"https://epubly.app/en/privacy/"}]}]}</script>
 </head>
 <body>
 <a class="sr-only" href="#conteudo">Skip to content</a>
@@ -56,32 +56,33 @@
     <p class="crumbs"><a href="/en/">Epubly</a><span class="aqui"> / Privacy</span></p>
     <h1>Privacy</h1>
     <p class="lede">What stays in your browser, what is sent, to whom and for how long. It depends on the kind of PDF and the options you turn on.</p>
-    <p class="data">Updated on <time datetime="2026-12-28">December 28, 2026</time></p>
+    <p class="data">Updated on <time datetime="2026-12-31">December 31, 2026</time></p>
     </div>
   </div></div>
   <div class="sheet"><div class="wrap"><article class="doc larga">
 <h2>Your PDF</h2>
 <dl class="casos">
   <div><dt>Text PDF</dt><dd><p>A PDF where you can select the words. It is read in your browser, and the file is not sent.</p></dd></div>
-<div><dt>Scanned PDF</dt><dd><p>Pages are read on your own device. The images are not sent to Epubly or to other companies.</p></dd></div>
-  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, through Epubly's server and OpenRouter, to locate the chapters. This also applies to text PDFs.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>It is also read on your device. The pages are not sent to Epubly or to other companies.</p></dd></div>
+  <div><dt>Text PDF without a table of contents</dt><dd><p>When Epubly does not recognize the table of contents of a text PDF, short excerpts of each page go once to an artificial intelligence service, only to locate the chapters. They pass through Epubly's server and the OpenRouter service. This does not happen when scanned pages are read on your device.</p></dd></div>
   <div><dt>KOReader catalog</dt><dd><p>Only if you choose to save to the catalog, the EPUB goes to Epubly's server with its title, author and page count. The file is deleted after 24 hours. Anyone with your personal address can see the books.</p></dd></div>
 </dl>
 
 <h2>What stays in your browser</h2>
-<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
+<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, a random number that identifies this browser, the code of your donation, if any, and your choice about statistics.</p>
 
 <h2>What the server records</h2>
 <dl class="casos">
-<div><dt>AI usage</dt><dd><p>To limit the use of AI in the chapter search, the server may keep a random identifier for your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
-  <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and payment attempts, deleted after 24 hours.</p></dd></div>
+<div><dt>Chapter search</dt><dd><p>To prevent abuse of the artificial intelligence service, the server may keep the random number of your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
+  <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and donation attempts, deleted after 24 hours.</p></dd></div>
   <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, and the code tied to the payment: for 30 days if the payment is not completed, for 400 days if it is.</p></dd></div>
 </dl>
 
 <h2>Other services the site uses</h2>
 <dl class="casos">
   <div><dt>Hosting and fonts</dt><dd><p>The pages are on GitHub Pages and the fonts come from Google Fonts. As on any site, these services receive your IP address when a page opens.</p></dd></div>
-  <div><dt>Google Analytics</dt><dd><p>Loaded only if you accept. It receives the pages visited, browser data and what happens in the conversion: number of pages and words, file size, duration, type of error and clicks on buttons such as download and buy, with the amount chosen. It never receives the content or the file name.</p></dd></div>
+  <div><dt>Robot check</dt><dd><p>Before it uses the server, the site may ask you to confirm you are not a robot. This check is run by Cloudflare, which receives your IP address and browser data.</p></dd></div>
+  <div><dt>Google Analytics</dt><dd><p>Loaded only if you accept. It receives the pages visited, browser data and what happens in the conversion: number of pages and words, file size, duration, type of error and clicks on buttons such as download and donate, with the amount chosen. It never receives the content or the file name.</p></dd></div>
 </dl>
 
 <h2 id="estatisticas">Your choice about statistics</h2>

@@ -1778,7 +1778,7 @@ function resumo(st) {
       lombada: f.paginas.length > 1 ? f.paginas[1].x0 * f.wPt / f.W : null };
   });
   return { folhas: out, corpo: st.M.corpo, corrigidas: st.corrigidas, faltas: st.faltas,
-    duvidas: st.duvidas.map(function (d, i) { return { i: i, t: d.w.t, c: d.w.c, peso: d.peso, folha: d.folha, lado: d.lado, caixa: d.caixa, antes: d.antes, depois: d.depois, ou: d.ou }; }) };
+    duvidas: st.duvidas.map(function (d, i) { return { i: i, t: d.w.t, c: d.w.c, peso: d.peso, folha: d.folha, lado: d.lado, caixa: d.caixa, antes: d.antes, depois: d.depois, ou: d.ou, mais: d.mais || 0, mudo: d.mudo || 0 }; }) };
 }
 // respostas da pessoa na conferência: [{ i: número da dúvida, t: texto certo ('' apaga) }]
 function corrigir(st, trocas) {

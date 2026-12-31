@@ -7,8 +7,8 @@
 // "grupo" liga a página às equivalentes nos outros idiomas (hreflang).
 'use strict';
 
-const CUSTO_EN = 'Text and scanned PDFs are both free, with no page limit. Scans are read on your own device. Donations are voluntary.';
-const CUSTO_ES = 'El PDF de texto y el escaneado son gratis, sin límite de páginas. El escaneado se lee en tu propio dispositivo. Las donaciones son voluntarias.';
+const CUSTO_EN = 'Epubly is free for text and scanned PDFs, with no page limit. Donations are voluntary.';
+const CUSTO_ES = 'Epubly es gratis para PDF de texto y escaneado, sin límite de páginas. Las donaciones son voluntarias.';
 
 const EN = [
   {
@@ -31,8 +31,8 @@ const EN = [
 
 <h2>Send a book</h2>
 <ol>
-  <li>Before converting, turn on <strong>Keep in my KOReader catalog (24 h)</strong>. If you forget, there is a button to save the EPUB after the conversion.</li>
-  <li>Convert the PDF.</li>
+  <li>Convert the PDF on Epubly.</li>
+  <li>Choose <strong>Send to e-reader</strong>, open the KOReader tab and tap <strong>Save this EPUB to the catalog</strong>.</li>
   <li>In KOReader, open the Epubly catalog and tap the book to download it.</li>
 </ol>
 
@@ -66,14 +66,15 @@ const EN = [
     fecho: 'Try it on one chapter first: type its page numbers in the “Pages” field.',
     corpo: `
 <h2>Is your PDF scanned?</h2>
-<p>Open it and try to select a sentence. If the selection grabs the whole page, or nothing at all, it is a scan. If you can select word by word, it is a text PDF and needs no OCR. Epubly checks this for you and asks before it uses OCR.</p>
+<p>Open it and try to select a sentence. If the selection grabs the whole page, or nothing at all, it is a scan. If you can select word by word, it is a text PDF and converts in seconds. If you are not sure, open it on Epubly: the site tells you when a PDF is scanned and shows how long the reading should take before it starts.</p>
 
 <h2>Step by step</h2>
 <ol>
   <li>Open <a href="/en/">Epubly</a> and choose the PDF.</li>
-  <li>Check the title and author, and set the language of the text.</li>
-  <li>For a single chapter, type its pages. If each image shows an open book, turn on the option for two pages per sheet.</li>
-  <li>Convert and keep the tab open. Reading takes about 12 minutes for every 150 pages.</li>
+  <li>Check the title and author, and set the language of the text. With the right language there are fewer mistakes.</li>
+  <li>For a single chapter, type its pages in the “Pages” field.</li>
+  <li>Tap “Convert to EPUB”, then “Read the pages”. Keep the tab open until it finishes.</li>
+  <li>If a list of words to check appears, correct only the ones that are wrong.</li>
   <li>Download the EPUB, or send it to <a href="/en/pdf-on-kindle/">Kindle</a>, <a href="/en/pdf-on-kobo/">Kobo</a> or <a href="/en/koreader-opds/">KOReader</a>.</li>
 </ol>
 
@@ -82,11 +83,23 @@ const EN = [
   <div><dt>Table of contents</dt><dd>Chapter headings become a contents list you can tap.</dd></div>
   <div><dt>Footnotes</dt><dd>They are taken out of the middle of the text.</dd></div>
   <div><dt>Two columns</dt><dd>Each column is read in the right order.</dd></div>
-  <div><dt>Open-book photos</dt><dd>With two pages per sheet on, each half becomes its own page.</dd></div>
+  <div><dt>Open-book photos</dt><dd>A photo with two pages is split, and each half becomes its own page.</dd></div>
 </dl>
 
+<h2>How long it takes</h2>
+<p>A 150-page book usually takes 10 to 20 minutes, depending on the device. The first time, the site also downloads about 10 MB, so Wi-Fi is better.</p>
+
+<h2>How the reading works</h2>
+<p>Turning the photo of a page into text is called OCR, optical character recognition. Epubly does it inside the browser, with your device’s processor, and the pages are not sent anywhere.</p>
+<ul>
+  <li>Each page is straightened, and the text is separated from the images.</li>
+  <li>Two readers read the text. When they disagree, a dictionary of the language helps to choose.</li>
+  <li>Words that are still doubtful go to the list to check, each with the piece of the page where it is. The ones that hurt reading most come first, and “See more” shows the rest.</li>
+</ul>
+<p>The list does not catch every mistake. Before you quote a passage, check the original PDF.</p>
+
 <h2>A 300-page book</h2>
-<p>There is no page limit. Reading takes longer on a phone, and you can use the “Pages” field to convert the book in parts. ${CUSTO_EN}</p>
+<p>${CUSTO_EN} Reading takes longer on a phone, and you can use the “Pages” field to convert the book in parts.</p>
 
 <h2>What does not come out well</h2>
 <ul>
@@ -99,8 +112,8 @@ const EN = [
 <dl class="faq">
   <dt>Where do the scanned pages go?</dt>
   <dd>They do not leave your device: the reading happens in your browser.</dd>
-  <dt>If I convert the same file again, does it count twice?</dt>
-  <dd>Not in the same browser. The text of the last 20 PDFs stays saved there, so pages already read do not use your quota again.</dd>
+  <dt>If I convert the same file again, does it take as long?</dt>
+  <dd>Not in the same browser. The text of the last 20 scanned PDFs stays saved there, so pages already read are not read again.</dd>
 </dl>`,
   },
   {
@@ -264,14 +277,15 @@ const ES = [
     fecho: 'Prueba primero con un capítulo: escribe sus páginas en el campo “Páginas”.',
     corpo: `
 <h2>¿Tu PDF es escaneado?</h2>
-<p>Ábrelo e intenta seleccionar una frase. Si la selección toma la página entera, o nada, es un escaneo. Si puedes marcar palabra por palabra, es un PDF de texto y no necesita OCR. Epubly lo comprueba por ti y pregunta antes de usar el OCR.</p>
+<p>Ábrelo e intenta seleccionar una frase. Si la selección toma la página entera, o nada, es un escaneo. Si puedes marcar palabra por palabra, es un PDF de texto y se convierte en segundos. Si tienes dudas, ábrelo en Epubly: el sitio avisa cuando el PDF es escaneado y muestra cuánto debe tardar la lectura antes de empezar.</p>
 
 <h2>Paso a paso</h2>
 <ol>
   <li>Abre <a href="/es/">Epubly</a> y elige el PDF.</li>
-  <li>Revisa el título y el autor, y elige el idioma del texto.</li>
-  <li>Si solo quieres un capítulo, escribe sus páginas. Si cada imagen muestra el libro abierto, activa la opción de dos páginas por hoja.</li>
-  <li>Convierte y deja la pestaña abierta. La lectura tarda unos 12 minutos cada 150 páginas.</li>
+  <li>Revisa el título y el autor, y elige el idioma del texto. Con el idioma correcto hay menos errores.</li>
+  <li>Si solo quieres un capítulo, escribe sus páginas en el campo “Páginas”.</li>
+  <li>Toca “Convertir a EPUB” y luego “Leer las páginas”. Deja la pestaña abierta hasta el final.</li>
+  <li>Si aparece una lista de palabras para revisar, corrige solo las que estén mal.</li>
   <li>Descarga el EPUB y envíalo al e-reader.</li>
 </ol>
 
@@ -280,7 +294,20 @@ const ES = [
   <div><dt>Índice</dt><dd>Los títulos de los capítulos forman un índice que puedes tocar.</dd></div>
   <div><dt>Notas al pie</dt><dd>Se separan del texto en vez de cortar el párrafo.</dd></div>
   <div><dt>Dos columnas</dt><dd>Cada columna se lee en el orden correcto.</dd></div>
+  <div><dt>Libro abierto</dt><dd>La foto con dos páginas se divide, y cada mitad pasa a ser una página.</dd></div>
 </dl>
+
+<h2>Cuánto tarda</h2>
+<p>Un libro de 150 páginas suele tardar de 10 a 20 minutos, según el dispositivo. La primera vez, el sitio también descarga unos 10 MB, así que es mejor usar Wi-Fi.</p>
+
+<h2>Cómo funciona la lectura</h2>
+<p>Convertir la foto de una página en texto se llama OCR, reconocimiento óptico de caracteres. Epubly lo hace dentro del navegador, con el procesador de tu dispositivo, y las páginas no se envían.</p>
+<ul>
+  <li>Cada página se endereza, y el sitio separa el texto de las imágenes.</li>
+  <li>Dos lectores leen el texto. Cuando no coinciden, el diccionario del idioma ayuda a elegir.</li>
+  <li>Las palabras que siguen en duda van a la lista de revisión, con el trozo de la página donde están. Las que más estorban la lectura vienen primero, y “Ver más” muestra el resto.</li>
+</ul>
+<p>La lista no detecta todos los errores. Antes de citar un pasaje, revisa el PDF original.</p>
 
 <h2>Cuánto cuesta</h2>
 <p>${CUSTO_ES}</p>
@@ -312,15 +339,15 @@ const ES = [
     corpo: `
 <h2>Configurar una vez</h2>
 <ol>
-  <li>En <a href="/es/">Epubly</a>, abre <strong>Enviar al e-reader</strong> en la parte de arriba y copia tu dirección personal.</li>
+  <li>En <a href="/es/">Epubly</a>, abre <strong>Enviar al e-reader</strong>, elige la pestaña <strong>KOReader</strong> y copia tu dirección personal.</li>
   <li>En KOReader, abre <strong>Buscar → Catálogo OPDS</strong> y toca <strong>+</strong>.</li>
   <li>En nombre, escribe <code>Epubly</code>. En la URL, pon la dirección y guarda.</li>
 </ol>
 
 <h2>Enviar un libro</h2>
 <ol>
-  <li>Antes de convertir, activa <strong>Guardar en mi catálogo de KOReader (24 h)</strong>.</li>
-  <li>Convierte el PDF.</li>
+  <li>Convierte el PDF en Epubly.</li>
+  <li>Abre <strong>Enviar al e-reader</strong>, elige la pestaña <strong>KOReader</strong> y toca <strong>Guardar este EPUB en el catálogo</strong>.</li>
   <li>En KOReader, abre el catálogo Epubly y toca el libro para descargarlo.</li>
 </ol>
 
@@ -390,25 +417,26 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
 <h2>Your PDF</h2>
 <dl class="casos">
   <div><dt>Text PDF</dt><dd><p>A PDF where you can select the words. It is read in your browser, and the file is not sent.</p></dd></div>
-<div><dt>Scanned PDF</dt><dd><p>Pages are read on your own device. The images are not sent to Epubly or to other companies.</p></dd></div>
-  <div><dt>PDF without a table of contents</dt><dd><p>When Epubly does not recognize a table of contents, short excerpts of each page go to the AI once, through Epubly's server and OpenRouter, to locate the chapters. This also applies to text PDFs.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>It is also read on your device. The pages are not sent to Epubly or to other companies.</p></dd></div>
+  <div><dt>Text PDF without a table of contents</dt><dd><p>When Epubly does not recognize the table of contents of a text PDF, short excerpts of each page go once to an artificial intelligence service, only to locate the chapters. They pass through Epubly's server and the OpenRouter service. This does not happen when scanned pages are read on your device.</p></dd></div>
   <div><dt>KOReader catalog</dt><dd><p>Only if you choose to save to the catalog, the EPUB goes to Epubly's server with its title, author and page count. The file is deleted after 24 hours. Anyone with your personal address can see the books.</p></dd></div>
 </dl>
 
 <h2>What stays in your browser</h2>
-<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, the code for your extra pages and your choice about statistics.</p>
+<p>The text read from the scanned pages of the last 20 PDFs, so the pages are not read again. Also the site language, your catalog address, the @kindle.com address you type, a random number that identifies this browser, the code of your donation, if any, and your choice about statistics.</p>
 
 <h2>What the server records</h2>
 <dl class="casos">
-<div><dt>AI usage</dt><dd><p>To limit the use of AI in the chapter search, the server may keep a random identifier for your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
-  <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and payment attempts, deleted after 24 hours.</p></dd></div>
+<div><dt>Chapter search</dt><dd><p>To prevent abuse of the artificial intelligence service, the server may keep the random number of your browser and your IP address (or its range), deleted 40 days after the last use.</p></dd></div>
+  <div><dt>Daily limits</dt><dd><p>To prevent abuse, the IP address also goes into counters of conversions, catalog uploads and donation attempts, deleted after 24 hours.</p></dd></div>
   <div><dt>Payments</dt><dd><p>You pay on Stripe's site (Mercado Pago in Brazil), and that is where you enter your details. Epubly records the amount, date, payment number, and the code tied to the payment: for 30 days if the payment is not completed, for 400 days if it is.</p></dd></div>
 </dl>
 
 <h2>Other services the site uses</h2>
 <dl class="casos">
   <div><dt>Hosting and fonts</dt><dd><p>The pages are on GitHub Pages and the fonts come from Google Fonts. As on any site, these services receive your IP address when a page opens.</p></dd></div>
-  <div><dt>Google Analytics</dt><dd><p>Loaded only if you accept. It receives the pages visited, browser data and what happens in the conversion: number of pages and words, file size, duration, type of error and clicks on buttons such as download and buy, with the amount chosen. It never receives the content or the file name.</p></dd></div>
+  <div><dt>Robot check</dt><dd><p>Before it uses the server, the site may ask you to confirm you are not a robot. This check is run by Cloudflare, which receives your IP address and browser data.</p></dd></div>
+  <div><dt>Google Analytics</dt><dd><p>Loaded only if you accept. It receives the pages visited, browser data and what happens in the conversion: number of pages and words, file size, duration, type of error and clicks on buttons such as download and donate, with the amount chosen. It never receives the content or the file name.</p></dd></div>
 </dl>
 
 <h2 id="estatisticas">Your choice about statistics</h2>
@@ -431,7 +459,7 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
     slug: 'terms', grupo: 'termos',
     titulo: 'Terms of use',
     seoTitle: 'Terms of use · Epubly',
-    descricao: 'Epubly’s rules in a few lines: what the service offers, its limits and how extra pages work.',
+    descricao: 'Epubly’s rules in a few lines: what the service offers, its limits and how donations work.',
     lede: 'What you can expect from Epubly and what it expects from you.',
     corpo: `
 <h2>The service</h2>
@@ -443,18 +471,16 @@ const LEGAIS_EN = ({ REPO, CONTATO }) => [
 
 <h2>Limits</h2>
 <dl class="casos">
-  <div><dt>Text PDF</dt><dd><p>No quota. This is a PDF where you can select the words.</p></dd></div>
-<div><dt>Scanned PDF</dt><dd><p>No quota. Reading uses your device, so the time depends on it.</p></dd></div>
+  <div><dt>Text PDF</dt><dd><p>No page limit. This is a PDF where you can select the words.</p></dd></div>
+<div><dt>Scanned PDF</dt><dd><p>No page limit. The reading happens on your device, so the time depends on it.</p></dd></div>
   <div><dt>Tables and formulas</dt><dd><p>They go into the EPUB as images.</p></dd></div>
   <div><dt>What does not work</dt><dd><p>Password-protected PDFs do not open. Handwriting and very blurry pages come out with errors.</p></dd></div>
 </dl>
 
 <h2>Donations</h2>
 <ul>
+<li>Donations are voluntary and help keep the site online.</li>
 <li>Outside Brazil, you can donate in US dollars, from US$ 3 to US$ 100, by card, through Stripe.</li>
-
-
-
 </ul>
 
 <h2>Code and contact</h2>
