@@ -41,6 +41,26 @@ function encaixar(pg) {
     if (resto) l.p = dir ? P.slice(0, -1) : P.slice(1); l.p = dir ? l.p.concat(A) : A.concat(l.p); l.b = { x0: Math.min(ini(l), ini(a)), y0: Math.min(l.b.y0, a.b.y0), x1: Math.max(fim_(l), fim_(a)), y1: Math.max(l.b.y1, a.b.y1) }; fora.push(a); return true; }); });
   if (fora.length) pg.l = pg.l.filter(function (l) { return fora.indexOf(l) < 0; });
 }
+// ANTES: na lista de notas do fim do livro, o "1." lido só como "." era jogado fora como cisco, e a nota ficava sem número (e sem ligação). AGORA: ponto sozinho na margem, no lugar do número, antes de maiúscula, diz que ali começa uma nota;
+// o número vem das vizinhas: entre a 4 e a 7 há dois pontos, são a 5 e a 6; depois de um título, a conta recomeça do 1. Se a conta não fecha, fica como estava
+function numeroDeNotaPerdido(pgs) {
+  var V = [], n = 0; pgs.forEach(function (pg) { var hx = pg.hx * pg.esc, L = linhasEmOrdem(pg); if (!L.length) return; var xs = L.filter(function (l) { return l.p.length > 4; }).map(function (l) { return l.b.x0; }).sort(function (a, b) { return a - b; }), esq = xs[xs.length >> 1]; if (xs.length < 6) { V.push({ fim: 1 }); return; }
+    L.forEach(function (l, i) { var w = l.p[0], z = l.p[1], so = l.p.map(function (q) { return q.t; }).join(' '), fora = l.b.x0 < esq - hx * 0.5 && l.b.x0 > esq - hx * 5;   // o número fica para fora do resto do texto
+      var num = /^(\d{1,3})[.,]?$/.test(w.nota ? String(w.num || w.t) : w.t), borda = (!i || i === L.length - 1) && !/[.,]$/.test(w.t);   // na primeira e na última linha, número sem ponto é o da página
+      if (fora && num && !borda && (z || /\.$/.test(w.t))) { var o = { v: parseInt(w.nota && w.num || w.t, 10), nota: w.nota && w, pg: pg, y: l.b.y0 }; V.push(o); return; }
+      if (fora && z && !w.nota && /^[.,:]$/.test(w.t) && w.c >= 50 && /^["“‘'(\[]?[A-ZÀ-Þ]/.test(z.t)) { V.push({ w: w, pg: pg, y: l.b.y0 }); return; }
+      if (l.p.length < 8 && l.b.x1 - l.b.x0 < (pg.w || 1e9) * 0.6 && i && i < L.length - 1 && /^(?:\d{1,2}[.)]?\s+)?["“]?[A-ZÀ-Þ]/.test(so) && !/[.,;:]$/.test(so) && !fora && L[i + 1].b.y0 - l.b.y1 > hx * 1.6 && l.b.y0 - L[i - 1].b.y1 > hx * 1.6) V.push({ tit: 1 }); }); });
+  // ANTES: na mesma lista, o número lido pequeno ("³ Readers") era tomado por chamada no meio da frase, e a nota grudava na de cima. AGORA: em folha que é só lista de notas, é o número da nota como os outros
+  var doPg = {}; V.forEach(function (x) { if (!x.pg) return; var k = pgs.indexOf(x.pg); (doPg[k] = doPg[k] || []).push(x); });
+  Object.keys(doPg).forEach(function (k) { var X = doPg[k], claros = X.filter(function (x) { return !x.nota; }).length; if (X.length < 4 || claros < X.length * 0.5 || Math.min.apply(null, X.map(function (x) { return x.y; })) > X[0].pg.h * 0.35) return;
+    X.forEach(function (x) { var w = x.nota; if (!w) return; w.t = x.v + '.'; ['nota', 'comeco', 'num', 'lido', 'antes', 'dv', 't1'].forEach(function (q) { delete w[q]; }); w.c = Math.max(w.c, 85); n++; }); });
+  // o ponto solto só vale em folha que tem pelo menos três notas numeradas, ou vizinha de uma: numa decisão da justiça, sujeira na margem virava "1. Justiça"
+  function claras(k) { return (doPg[k] || []).filter(function (o) { return o.v; }).length; }
+  V = V.filter(function (x) { if (!x.w) return true; var k = pgs.indexOf(x.pg); return claras(k) >= 3 || Math.max(claras(k - 1), claras(k + 1)) >= 3; });
+  var a = null, pend = []; function fecha(b) { if (pend.length && (a === null ? 0 : 1)) { var k = b == null ? null : b - a - 1; if (k === pend.length || b == null && pend.length) pend.forEach(function (w, i) { w.t = (a + 1 + i) + '.'; w.c = Math.max(w.c, 85); n++; }); } pend = []; }
+  V.forEach(function (x) { if (x.fim) return; if (x.tit) { fecha(null); a = 0; return; } if (x.w) { pend.push(x.w); return; } if (a !== null && x.v === 1 && a + pend.length > 0 && pend.length === 0) { a = 1; return; } fecha(x.v); a = x.v; }); fecha(null);
+  return n;
+}
 // Lixo que o reconhecedor "lê" em mancha, risco e grampo da xerox
 function limparRuido(pg) {
   var hx = pg.hx * pg.esc, txt = pg.l.filter(function (l) { return l.p.reduce(function (s, w) { return s + w.t.replace(/[^A-Za-zÀ-ÿ]/g, '').length; }, 0) >= 12; });
@@ -68,9 +88,16 @@ function limparRuido(pg) {
   pg.l = pg.l.filter(function (l) { var t = l.p.length < 3 && l.p.every(function (w) { return !w.nota; }) && liso(l); if (!t || t.length < 3 || /^\d{3}$/.test(t)) return true; var m = (l.b.y0 + l.b.y1) / 2;
     return !pg.l.some(function (o) { return o !== l && o.p.length > 3 && l.b.x0 > (o.b.x0 + o.b.x1) / 2 && l.b.x1 <= o.b.x1 + 4 && m > o.b.y0 && m < o.b.y1 && l.b.y0 >= o.b.y0 - 4 && l.b.y1 <= o.b.y1 + 4 && liso({ p: o.p.slice(-2) }).slice(-t.length - 3).indexOf(t) >= 0; }); });
   pg.l = pg.l.filter(function (l) { return !(l.p.length > 3 && l.b.y1 - l.b.y0 > (l.b.x1 - l.b.x0) * 3 && l.p.filter(function (w) { return w.c < 50; }).length > l.p.length * 0.8); });
+  // ANTES: no sumário de títulos curtos, a coluna dos números de página fica longe do texto e saía inteira como sujeira. AGORA: três números ou mais, sozinhos na linha, alinhados pela direita e crescendo de cima para baixo, ficam
+  var colNum = pg.l.filter(function (l) { return l.p.length === 1 && !l.p[0].nota && /^\d{1,4}$/.test(l.p[0].t) && l.p[0].c >= 40 && l.b.x0 > d && l.b.x1 < pg.w - hx; }), xn = colNum.map(function (l) { return l.b.x1; }).sort(function (a, b) { return a - b; })[colNum.length >> 1];
+  colNum = colNum.filter(function (l) { return Math.abs(l.b.x1 - xn) < hx * 1.2; }).sort(function (a, b) { return a.b.y0 - b.b.y0; }); var sobe = colNum.filter(function (l, i) { return !i || +l.p[0].t >= +colNum[i - 1].p[0].t; }).length; if (colNum.length < 3 || sobe < colNum.length * 0.8) colNum = [];
+  // ANTES: na lista de notas com o número para fora ("(10) A capilaridade social…"), o número lido certinho era apagado por estar fora da coluna do texto. AGORA: dois ou mais, um embaixo do outro, logo antes do texto, ficam
+  var naBeira = pg.l.filter(function (l) { var w = l.p[0], z = l.p[1]; return w && !w.nota && /^(?:\(\d{1,3}[a-z]?\)|\d{1,3}[a-z]?[.)])\.?$/.test(w.t) && w.c >= 70 && (!z || z.b.x0 - w.b.x1 < hx * 6); }); function vN(l) { return parseInt(l.p[0].t.replace(/\D/, ''), 10); }
+  naBeira = naBeira.filter(function (l) { return naBeira.some(function (o) { var dv = vN(o) - vN(l), dy = o.b.y0 - l.b.y0; return o !== l && Math.abs(o.p[0].b.x0 - l.p[0].b.x0) < hx * 1.5 && Math.abs(dv) <= 3 && (dv * dy > 0 || !dv && /[a-z]/.test(o.p[0].t + l.p[0].t)); }); });   // e em ordem: 4, 5, 6
+  naBeira.forEach(function (l) { l.p[0].beira = true; });
   pg.l.forEach(function (l) {
     var P0 = l.p; l.p = l.p.filter(function (w, i) {
-      if (w.nota || margem_.indexOf(l) >= 0) return true;
+      if (w.nota || margem_.indexOf(l) >= 0 || colNum.indexOf(l) >= 0 || w.beira) return true;
       var m = (w.b.x0 + w.b.x1) / 2, letras = /[A-Za-zÀ-ÿ0-9]/.test(w.t);
       if ((m < e || m > d) && !(l.p.length > 1 && w.c >= 88 && /[A-Za-zÀ-ÿ]{3}/.test(w.t) && w.b.x0 > hx * 2 && w.b.x1 < pg.w - hx * 2 && corrida(P0, i, m > d ? -1 : 1))) return false;   // fora da mancha de texto
       if (/^[|_~\\¦=<>«»+*^°.,;:'’‘"“”\-—–]+$/.test(w.t) && !letras) {             // sinal solto
@@ -93,7 +120,7 @@ function limparRuido(pg) {
   pg.l = pg.l.filter(function (l) {
     if (!l.p.length) return false;
     var t = l.p.map(function (w) { return w.t; }).join(''), c = l.p.reduce(function (s, w) { return s + w.c; }, 0) / l.p.length, al = t.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').length;
-    if (l.mg || l.p.some(function (w) { return w.nota; })) return true;
+    if (l.mg || l.p[0].beira || l.p.some(function (w) { return w.nota; })) return true;
     if (!al) return false;
     if (/^\d{1,4}$/.test(t)) return c > 35;
     if (al > 5 && l.p.every(function (w) { return w.sim; })) return true;   // última linha do parágrafo com uma palavra só, que os dois leitores leram igual ("privatização.")
@@ -225,7 +252,8 @@ function tirarBeirada(pg, dic) {
   var x0 = es[Math.floor(es.length * 0.15)] - hx * 3, x1 = ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.85))] + hx * 3,
     y0 = Math.min.apply(null, boas.map(function (l) { return l.b.y0; })), y1 = Math.max.apply(null, boas.map(function (l) { return l.b.y1; }));
   // ANTES: "&", "1", "—" lidos nas duas beiradas pareciam colunas de tabela e o parágrafo entre elas virava imagem. AGORA: sai a palavra que sobra fora da caixa
-  pg.l.forEach(function (l) { if (l.mg || l.p.length === 1 && /^\d{1,4}$/.test(l.p[0].t)) return; l.p = l.p.filter(function (w) { var m = (w.b.x0 + w.b.x1) / 2; return m > x0 && m < x1 || !w.nota && w.c >= 80 && /[A-Za-zÀ-ÿ0-9]{2}/.test(w.t); }); });
+  // ANTES: em folha quase toda de citação recuada, o número da nota do pé, que fica na margem de verdade, sobrava fora da caixa e sumia. AGORA: fica
+  pg.l.forEach(function (l) { if (l.mg || l.p.length === 1 && /^\d{1,4}$/.test(l.p[0].t)) return; l.p = l.p.filter(function (w, i) { var m = (w.b.x0 + w.b.x1) / 2; return m > x0 && m < x1 || w.beira || !i && w.nota && w.comeco && w.num && l.p[1] && l.p[1].b.x0 > x0 && l.p[1].b.x0 - w.b.x1 < hx * 1.5 && l.b.y0 > pg.h * 0.5 || !w.nota && w.c >= 80 && /[A-Za-zÀ-ÿ0-9]{2}/.test(w.t); }); });
   pg.l = pg.l.filter(function (l) {
     if (l.mg || !l.p.length || l.p.some(function (w) { return w.nota; })) return true; var y = (l.b.y0 + l.b.y1) / 2, x = (l.b.x0 + l.b.x1) / 2;
     if (y > y0 && y < y1 && x > x0 && x < x1) return true;
@@ -242,7 +270,7 @@ function tirarCiscos(pg) {
   var esq = Math.min.apply(null, col);   // margem esquerda do texto
   L.forEach(function (l, i) {
     if (l.p.length < 2) { if (l.p.length && !/[A-Za-zÀ-ÿ0-9]{2}/.test(l.p[0].t) && l.b.x1 < esq + hx * 2 && !/^\d$/.test(l.p[0].t)) l.p = []; return; }
-    while (l.p.length > 2) { var w = l.p[0], z = l.p[1], vao = z.b.x0 - w.b.x1; if (w.nota && w.num && /^\d+$/.test(w.lido || '') && w.b.x0 > esq - hx * 0.6 && vao < hx * 1.2) break;
+    while (l.p.length > 2) { var w = l.p[0], z = l.p[1], vao = z.b.x0 - w.b.x1; if (w.beira || w.nota && w.num && /^\d+$/.test(w.lido || '') && w.b.x0 > esq - hx * 0.6 && vao < hx * 1.2) break;
       var fora = w.b.x1 < esq + hx * 0.25, solto = !/[A-Za-zÀ-ÿ0-9]/.test(w.t) && !/^(?:[—–•*“‘"'(\[]|\.{2,}|…)$/.test(w.t); if (!fora && !solto) break; l.p.shift(); }
     var p = l.p[0], m = !p.nota && /^["“”'‘’*«»~=_.,;:·\-]+(?=[a-zà-ÿ])/.exec(p.t); if (!m) return;
     var resto = l.p.map(function (w) { return w.t; }).join(' ').slice(m[0].length) + ' ' + (L[i + 1] ? L[i + 1].p.map(function (w) { return w.t; }).join(' ') : '');
@@ -371,7 +399,52 @@ function colunaDe(pg) {
 }
 // O pé da página, antes de numerar. ANTES: a nota cujo número a leitura não viu ("⁶⁹ Nesse sentido, ver…") ficava colada na de cima ou virava parágrafo, e o "**" borrado de um "66" valia
 // como nota de asterisco. AGORA: a linha que começa onde começa o texto das outras notas, depois de uma nota acabada, entra na conta como nota sem número: só fica se a sequência pedir
+// ANTES: o número da nota partido em duas manchas ("2" e "1") virava duas notas, ou uma nota e uma chamada falsa: saía "211 This section", e a chamada 21 não ligava. AGORA: as manchas do
+// começo da nota são um número só. Onde os dois leitores discordam, guarda-se o que cada um viu, e a sequência das notas escolhe
+function numeroPartido(l) {
+  var P = l.p, k = 0, nn = 0, ops = []; function dig(t) { return (/^[“"*'’]?(\d{1,3})[º°*.)]?$/.exec(t || '') || [])[1]; }
+  for (; k < P.length && k < 3; k++) { var w = P[k], v = []; if (k && w.b.x0 - P[k - 1].b.x1 > l.hx * 0.75) break;
+    if (w.nota) { nn++; var a = dig(w.antes) || (/^[SsB]$/.test(w.antes || '') ? '5' : ''); if (a && +a) v.push(a); else if (a && w.num != null) v.push(a); if (w.num != null && v.indexOf(String(w.num)) < 0) v.push(String(w.num)); }
+    else if (/^\d$/.test(w.t)) v.push(w.t); else if (k && /^[SsB]$/.test(w.t) && P[k + 1] && P[k + 1].nota) continue; else break;
+    if (!v.length) break; ops.push(v); }
+  var z = P[k]; if (!nn || !z || !/^[“"‘'«(\[]?[A-Za-zÀ-ÿ]/.test(z.t)) return;
+  if (P[1] && !P[1].nota && P[2] && P[2].nota && P[0].b.x1 >= P[1].b.x0 && P[2].b.x1 < P[1].b.x1) { P[1].b = Object.assign({}, P[1].b, { x0: P[2].b.x1 + 1 }); P.splice(2, 1); }   // o resto do número caiu depois da primeira palavra
+  var w = P[0], alts = {}; function poe(t, c) { var n = +t; if (n && n < 1000 && !/^0/.test(t) && !(alts[n] <= c)) alts[n] = c; }
+  if (ops.length < 2) { if (ops[0].length < 2 || k > 1) return; ops[0].forEach(function (t) { poe(t, 0.15); }); delete alts[w.num]; w.alts = alts; return; }
+  if (k > ops.length) { ops.length = 2; }   // "1 S 5": o S do meio é o 5 do outro leitor
+  var js = ['']; ops.forEach(function (v) { var o = []; js.forEach(function (j) { v.forEach(function (t) { o.push(j + t); }); }); js = o; });
+  js.forEach(function (j, i) { poe(j, i ? 0.1 : 0); }); ops.forEach(function (v) { v.forEach(function (t) { if (t.length > 1) poe(t, 0.1); else poe(t, 0.6); }); }); if (ops.length === 2) ops[1].forEach(function (b) { ops[0].forEach(function (a) { poe(b + a, 0.35); }); });
+  w.nota = w.comeco = true; w.num = +js[0]; w.lido = w.antes = w.t = js[0]; w.c = 60; w.alts = alts; w.b = { x0: Math.min(w.b.x0, P[k - 1].b.x0), y0: w.b.y0, x1: Math.max(w.b.x1, P[k - 1].b.x1), y1: w.b.y1 }; P.splice(1, k - 1);
+}
+// ANTES: o primeiro algarismo de um ano no começo da linha virava número de nota ("1 975, John Wiley"), e o número colado na primeira palavra ficava no texto ("9This", "8Cf.").
+// AGORA: o ano volta inteiro, e o número colado vira o número da nota
+function numeroColado(pg, l) {
+  var w = l.p[0], z = l.p[1], m; if (!w) return;
+  if (w.nota && w.num != null && z && !z.nota && z.b.x0 - w.b.x1 < l.hx * 0.4 && /^\d{2,3}(?!\d)/.test(z.t) && /^(?:1[5-9]|20)\d\d(?!\d)/.test(w.num + z.t)) { z.t = w.num + z.t; z.b = Object.assign({}, z.b, { x0: Math.min(w.b.x0, z.b.x0) }); l.p.shift(); return; }
+  if (w.nota || l.p.length < 2 || !(l.b.y0 > pg.h * 0.45 && l.hx < pg.co * 0.93) || !(m = /^[“"‘'*]?([1-9]\d{0,2})([A-ZÀ-Þ][^\d\s]*)$/.exec(w.t)) || m[2].length < 2 && !pg.l.some(function (o) { return o.p.some(function (q, i) { return i && q.nota && q.num === +m[1]; }); })) return;
+  var x = w.b.x0 + (w.b.x1 - w.b.x0) * m[1].length / w.t.length; l.p.unshift({ t: m[1], nota: true, comeco: true, num: +m[1], lido: m[1], antes: m[1], c: 60, s: [], b: { x0: w.b.x0, y0: w.b.y0, x1: x, y1: w.b.y1 } }); w.t = m[2]; w.b = Object.assign({}, w.b, { x0: x + 1 });
+}
+// ANTES: a nota cujo número ninguém leu ficava sem ligação, mesmo com a chamada bem lida na página. AGORA: se sobra uma chamada bem lida sem nota e há um só começo de nota sem número onde ela caberia, é a nota dela
+var CREDITO = /^[“"‘']?\*?(?:From\b|Reprinted|Reproduced|Adapted|Source|Copyright|©|Fontes?\b|Font[a-z]:|Obs|Nota:|Note:|Elabora|Extraíd|Tradu|Transl|Tabel|Table|Figur|Quadro|Gráfico)/i;
+function notasSemNumero(pgs, pe, porPg) {
+  function sinal(l) { var t = l.p[0].t; return /^[“"‘']?\*/.test(t) || /^[‘'"]/.test(t) && !/[’'”"]/.test(textoDa(l).slice(1)); }   // o número lido como "*" ou aspa
+  if (pe.filter(function (e) { return e.w.val && e.w.num === e.w.val; }).length < 5) return;   // livro sem notas numeradas no pé
+  var ult = 0; pgs.forEach(function (pg, pi) { var N = porPg[pi] || {}, L = linhasEmOrdem(pg).filter(function (l) { return l.base; }), meu = pe.filter(function (e) { return e.pg === pi && e.w.val; }), F = {}, antes = ult, col = colunaDe(pg);
+    if (meu.length) ult = meu[meu.length - 1].w.val; if (col) { var V = L; L = []; for (var c = 0; c < col.n; c++) L = L.concat(V.filter(function (l) { return col(l) === c; })); }
+    L.forEach(function (l) { if (l.hx < pg.co * 0.93 && l.b.y0 > pg.h * 0.5) return; l.p.forEach(function (w, i) { if (i && w.nota && !w.comeco && w.num && w.c >= 85 && (w.lido === String(w.num) || w.lido === String(w.num).repeat(4)) && !N[w.num] && /[.,;:!?)\]”"’A-Za-zÀ-ÿ]$/.test(l.p[i - 1].t)) F[w.num] = (F[w.num] || 0) + 1; }); });
+    Object.keys(F).forEach(function (n) { if (!(+n > antes && +n <= antes + 6 || +n < 3)) delete F[n]; });   // fora da conta do livro
+    var P = L.filter(function (l, i) { return l.hx < pg.co * 0.93 && l.b.y0 > pg.h * 0.5 && !L.some(function (o, j) { return j > i && o.hx >= pg.co * 0.93 && o.p.length > 3 && (!col || col(o) === col(l)); }); }); if (!P.length || !Object.keys(F).length) return; var b = function (l) { return (l.base[0] + l.base[1]) / 2; }, g = []; for (var i = 1; i < P.length; i++) g.push((b(P[i]) - b(P[i - 1])) / pg.h); g = g.filter(function (x) { return x > 0; }); var m = g.length ? Math.min.apply(null, g) : 0;
+    g = []; for (i = 1; i < L.length; i++) if (L[i].hx >= pg.co * 0.93 && L[i - 1].hx >= pg.co * 0.93 && b(L[i]) > b(L[i - 1])) g.push(b(L[i]) - b(L[i - 1])); var passo = g.length ? med(g) : 0;
+    var C = P.filter(function (l, i) { var u = P[i - 1], w = l.p[0]; if (w.nota || l.p.length < 2 || !/^[“"‘']?\*?[A-ZÀ-Þ]/.test(w.t) || CREDITO.test(w.t) || !/[a-zà-ÿ]{2}/.test(textoDa(l)) || l.b.x1 - l.b.x0 < pg.co * 3) return false;
+      if (!u || col && col(u) !== col(l)) { var q = L[L.indexOf(l) - 1]; return !!q && (!col || col(q) === col(l)) && q.hx >= pg.co * 0.93 && b(l) - b(q) > passo * 1.15; } if (!/[.!?)\]”"’»]$/.test(u.p[u.p.length - 1].t)) return false; return (b(l) - b(u)) / pg.h > m * 1.25 || sinal(l) || l.b.x0 - u.b.x0 > l.hx * 0.8; });
+    Object.keys(F).forEach(function (n) { n = +n; if (F[n] > 1) return; var K = C.filter(function (l) { return l.p[0].val == null && meu.every(function (e) { return L.indexOf(e.l) < L.indexOf(l) ? e.w.val < n : e.w.val > n; }); }); if (K.length > 1 && K.filter(sinal).length === 1) K = K.filter(sinal); if (K.length !== 1) return; if (Object.keys(F).some(function (r) { return +r !== n && meu.every(function (e) { return L.indexOf(e.l) < L.indexOf(K[0]) ? e.w.val < +r : e.w.val > +r; }); })) return;
+      var l = K[0], w = l.p[0], k = { t: String(n), nota: true, comeco: true, num: n, val: n, lido: '', antes: '', c: 60, s: [], b: { x0: w.b.x0 - l.hx * 0.5, y0: w.b.y0, x1: w.b.x0 - 1, y1: w.b.y1 } }; if (sinal(l)) w.t = w.t.replace(/^[“"‘']?\*|^[‘'"]/, '');
+      if (/^[A-ZÀ-Þ]{2}[a-zà-ÿ]/.test(w.t) || w.t === 'TA' && /7/.test(n)) w.t = w.t.slice(1);   // o número lido como letra: "BEd" = "¹³Ed"
+      l.p.unshift(k); l.b = Object.assign({}, l.b, { x0: k.b.x0 }); ult = Math.max(ult, n); pe.push({ w: k, pg: pi, l: l }); (porPg[pi] = porPg[pi] || {})[n] = 1; }); });
+}
 function notasDoPe(pgs) {
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) { numeroColado(pg, l); }); });
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) { if (l.b.y0 > pg.h * 0.35 && l.hx < pg.co * 0.93) numeroPartido(l); }); });
   var numeros = 0, astros = 0; pgs.forEach(function (pg) { pg.chama = {}; pg.l.forEach(function (l) { l.p.forEach(function (w, i) { if (!w.nota) return; if (w.num != null && (i || !w.comeco)) { numeros++;
     // número achado dentro da própria linha da nota não é chamada; chamada bem lida vale mais que a adivinhada
     var q = l.p[0]; if (!(i && q.nota && q.comeco && l.b.y0 > pg.h * 0.35)) pg.chama[w.num] = Math.max(pg.chama[w.num] || 0, w.c >= 60 && w.lido === String(w.num) ? 2 : 1); } else if (i && /^\*{1,3}$/.test(w.antes || '')) astros++; }); }); });
@@ -395,12 +468,40 @@ function notasDoPe(pgs) {
     var N = pe.filter(function (l) { var w = l.p[0]; return w.nota && w.comeco && l.p[1]; }); if (!N.length) return;
     var x0 = med(N.map(function (l) { return l.p[0].b.x0; })), xt = med(N.map(function (l) { return l.p[1].b.x0; })), xd = Math.max.apply(null, pe.map(function (l) { return l.b.x1; })), junto = pe.filter(function (l) { return N.indexOf(l) < 0 && Math.abs(l.b.x0 - xt) < l.hx * 0.6; }).length > pe.filter(function (l) { return N.indexOf(l) < 0 && Math.abs(l.b.x0 - x0) < l.hx * 0.6; }).length;
     if (xt - x0 < co * 0.4) return;
-    pe.forEach(function (l, i) { var w = l.p[0], u = pe[i - 1], t = u && u.p[u.p.length - 1].t; if (w.nota || Math.abs(l.b.x0 - xt) > l.hx * 0.7 || !/^[“"‘'(\[]?[A-ZÀ-Þ\d]/.test(w.t) || l.p.length < 2) return;
+    pe.forEach(function (l, i) { var w = l.p[0], u = pe[i - 1], t = u && u.p[u.p.length - 1].t; if (w.nota || Math.abs(l.b.x0 - xt) > l.hx * 0.7 || !/^[“"‘'(\[*]?[A-ZÀ-Þ\d]/.test(w.t) || l.p.length < 2 || /^\*/.test(w.t) && CREDITO.test(w.t.slice(1))) return;
       var emenda = u && !/[.!?:;)\]”"’»]$/.test(t) && !(xd - u.b.x1 > l.hx * 5); if (emenda && junto) return; if (junto && u && !/[.!?)”"]$/.test(t)) return;
       l.p.unshift({ t: '', nota: true, comeco: true, fraca: emenda ? 2 : 1, num: null, lido: '', antes: '', c: 50, b: { x0: Math.min(x0, l.b.x0 - l.hx), y0: l.b.y0, x1: l.b.x0 - l.hx * 0.4, y1: l.b.y0 + l.hx } }); }); });
 }
-function numerarNotas(pgs) {
-  function custo(q, v) { if (q.fraca) return q.fraca === 2 ? 0.42 : 0.3; var t = q.lido || '', n = 0, s = String(v); if (q.num === v) return 0; if (certo(q)) return 1.6; if (q.num != null) { var u = String(q.num), dif = 0; if (u.length !== s.length) return s.length === u.length + 1 && (s[0] === u || s.slice(1) === u || s.slice(0, -1) === u) ? 1 : 1.6; for (var z = 0; z < s.length; z++) if (u[z] !== s[z]) dif++; return s.length > 1 && dif === 1 ? 0.95 : 1.6; } for (var i = 0; i < t.length; i++) if (s.indexOf(t[i]) >= 0) n++; return t.length ? 1.3 - n / t.length : 0.75; }
+// A chamada que foi lida e ficou no lugar errado. ANTES: o número colado na pontuação ("deficiências."98"), ou lido à parte, por cima da linha, saía como número comum ou virava um parágrafo de
+// um número só, e a nota do pé ficava sem chamada. AGORA: número que tem nota no pé da mesma página, ainda sem chamada, e um lugar só onde caiba, é a chamada. Repetido, sai
+function chamadasSoltas(pgs, porPg, noPe, tx) {
+  var b = function (l) { return (l.base[0] + l.base[1]) / 2; }, so = function (t) { return t.replace(/[^A-Za-zÀ-ÿ]/g, ''); };
+  pgs.forEach(function (pg, pi) { var N = porPg[pi], ha = {}; if (!N || !noPe[pi]) return; tx.forEach(function (e) { if (e.pg === pi && e.w.val) ha[e.w.val] = 1; });
+    var y0 = Math.min.apply(null, noPe[pi].map(function (l) { return l.b.y0; })), L = linhasEmOrdem(pg).filter(function (l) { return l.base && !(l.b.y0 >= y0 && l.hx < pg.co * 0.93); });
+    function nova(n, w, x0) { ha[n] = 1; return { t: String(n), nota: true, num: n, val: n, lido: String(n), antes: '', c: w.c, s: [], b: { x0: x0, y0: w.b.y0, x1: w.b.x1, y1: w.b.y1 } }; }
+    // os pedaços lidos por cima de outra linha: o número, sozinho ou com o fim da palavra de antes ("tivo 144")
+    var P = []; L.forEach(function (l) { var w = l.p[l.p.length - 1], m = l.p.length < 3 && !w.nota && /^[^\dA-Za-zÀ-ÿ]?(\d{1,3})$/.exec(w.t); if (!m || !N[+m[1]] || l.p.some(function (q) { return q.nota; })) return; var n = +m[1], c = (w.b.y0 + w.b.y1) / 2;
+      var d = L.filter(function (o) { return o !== l && o.p.length > 2 && b(o) - c > o.hx * 0.3 && b(o) - c < o.hx * 1.9 && w.b.x0 > o.b.x0 && w.b.x0 < o.b.x1 + o.hx * 2.5; })[0]
+        || L.concat(noPe[pi]).filter(function (o) { return o !== l && Math.abs(b(o) - c) < o.hx * 2.2 && o.p.some(function (q) { return q.nota && q.val === n && Math.abs((q.b.x0 + q.b.x1 - w.b.x0 - w.b.x1) / 2) < o.hx * 3; }); })[0]   // a chamada (ou a nota) já está lá: é repetido
+        || L.filter(function (o) { return o !== l && o.p.length > 2 && Math.abs(b(o) - c) < o.hx * 0.35 && w.b.x0 > (o.p[o.p.length - 1].b.x0 + o.p[o.p.length - 1].b.x1) / 2 && w.b.x0 < o.b.x1 + o.hx * 2.5; })[0]; if (!d) return;
+      var r = so(l.p.slice(0, -1).map(function (q) { return q.t; }).join('')); if (r && !d.p.some(function (q) { var k = so(q.t); return k.length >= r.length && k.slice(-r.length) === r; })) return; P.push({ l: l, d: d, w: w, n: n }); });
+    Object.keys(N).forEach(function (n) { n = +n; if (ha[n]) return; var solto = P.filter(function (o) { return o.n === n; })[0], C = [];
+      L.forEach(function (l) { if (P.some(function (o) { return o.l === l; })) return; l.p.forEach(function (w, i) { if (w.nota) return; var m = new RegExp('^(.*?)' + n + '([^A-Za-zÀ-ÿ0-9]{0,4})$').exec(w.t), a = l.p[i - 1], z = l.p[i + 1]; if (!m || /\d$/.test(m[1])) return; var pre = m[1];
+        if (z && !z.nota && !/^[“"‘'(\[]?[A-ZÀ-Þ]/.test(z.t) || /^[,:]/.test(m[2])) return;
+        if (/[A-Za-zÀ-ÿ\d]/.test(pre)) { if (!/[.!?)\]”"’][%*º°!?”"“'’]*$/.test(pre)) return; if (/\d\.$/.test(pre) && !/(?:^|[^\d.,])(?:1[5-9]|20)\d\d\.$/.test(pre) && !(solto && solto.d === l)) return; }
+        else if (!a || a.nota || !/[.!?)\]”"’%][%*º°!?]*$/.test(a.t) || /^\(?\d{1,3}\)?[.)]$/.test(a.t) || /^\W*[,;:(\[]/.test(pre)) return;
+        C.push({ l: l, i: i, pre: pre, pos: m[2] }); }); });
+      if (C.length === 1) { var c = C[0], w = c.l.p[c.i], x = w.b.x1 - (w.b.x1 - w.b.x0) * (String(n).length + c.pos.length) / Math.max(1, w.t.length), k = nova(n, w, x);
+        if (/[A-Za-zÀ-ÿ\d]/.test(c.pre)) { w.t = c.pre; w.b = Object.assign({}, w.b, { x1: x - 1 }); c.l.p.splice(c.i + 1, 0, k); } else c.l.p[c.i] = k; }
+      else if (!C.length && solto) { var j = solto.d.p.length; while (j > 0 && (solto.d.p[j - 1].b.x0 + solto.d.p[j - 1].b.x1) / 2 > solto.w.b.x0) j--; if (j && !solto.d.p[j - 1].nota) solto.d.p.splice(j, 0, nova(n, solto.w, Math.max(solto.w.b.x0, solto.d.p[j - 1].b.x1 + 1))); } });
+    P.forEach(function (o) { if (ha[o.n]) o.l.p = []; }); pg.l = pg.l.filter(function (l) { return l.p.length; });
+    // ANTES: o que o primeiro leitor tinha visto no lugar do número sobrava antes da chamada: "período.º8⁶⁸", "decisões.2º²⁰". AGORA: sai
+    L.forEach(function (l) { l.p = l.p.filter(function (w, i) { var z = l.p[i + 1]; return !(i && z && z.nota && z.val && !w.nota && /^[”"’'*º°%?!]+$/.test(w.t) && /[*º°%]/.test(w.t)); });
+      l.p.forEach(function (w, i) { var a = l.p[i - 1]; if (!w.nota || !w.val || !a || a.nota) return; var m = /^(.*?[A-Za-zÀ-ÿ\d].*?[.,;:!?)\]”"’])([\d%*º°!?'’"”“.]+)$/.exec(a.t); if (!m || !/[%*º°\d]/.test(m[2])) return;
+      var d = m[2].replace(/\D/g, ''); if (d && (/\d.$/.test(m[1]) || d.split('').some(function (c) { return String(w.val).indexOf(c) < 0; }))) return; a.t = m[1] + (/^\./.test(m[2]) && !/[.!?,;:]$/.test(m[1]) ? '.' : '') + (/[”"’]/.test(m[2]) && !/[”"’]/.test(m[1]) && /[“"]/.test(textoDa(l)) ? '”' : ''); }); }); });
+}
+function numerarNotas(pgs, dic) {
+  function custo(q, v) { if (q.fraca) return q.fraca === 2 ? 0.42 : 0.3; var t = q.lido || '', n = 0, s = String(v); if (q.num === v) return q.alts && q.alts[v] || 0; if (q.alts && q.alts[v] != null) return q.alts[v]; if (certo(q)) return 1.6; if (q.num != null) { var u = String(q.num), dif = 0; if (u.length !== s.length) return s.length === u.length + 1 && (s[0] === u || s.slice(1) === u || s.slice(0, -1) === u) ? 1 : 1.6; for (var z = 0; z < s.length; z++) if (u[z] !== s[z]) dif++; return s.length > 1 && dif === 1 ? 0.95 : 1.6; } for (var i = 0; i < t.length; i++) if (s.indexOf(t[i]) >= 0) n++; return t.length ? 1.3 - n / t.length : 0.75; }
   function certo(q) { return q.num != null && q.c >= 85 && (q.antes || '').replace(/[.)\s]/g, '') === String(q.num); }   // os dois leitores leram o mesmo número
   function resolver(evs, permitido, pedido) {   // caminho mais barato; cada evento pode ser descartado
     var M = 1; evs.forEach(function (e) { if (e.w.num) M = Math.max(M, e.w.num); }); M = Math.min(999, M + evs.length + 2);
@@ -435,9 +536,28 @@ function numerarNotas(pgs) {
   pgs.forEach(function (pg, i) { var col = colunaDe(pg), L = linhasEmOrdem(pg); if (col) { var V = L; L = []; for (var c = 0; c < col.n; c++) L = L.concat(V.filter(function (l) { return col(l) === c; })); } L.forEach(function (l) { l.p.forEach(function (w) { if (!w.nota) return; w.val = null; (w.comeco && w.b.y0 > pg.h * 0.35 ? pe : tx).push({ w: w, pg: i, l: l }); }); }); });
   // ANTES: o rodapé era numerado sem olhar o texto. AGORA: vale mais o número que o texto da mesma página chama
   var porPg = {}; resolver(pe, null, function (e, v) { return pgs[e.pg].chama[v]; });
-  pe.forEach(function (e) { if (!e.w.fraca) return; e.l.p.shift(); if (!e.w.val) return; e.l.p.unshift(e.w); e.l.b = Object.assign({}, e.l.b, { x0: Math.min(e.l.b.x0, e.w.b.x0) }); });
+  pe.forEach(function (e) { if (!e.w.fraca) return; e.l.p.shift(); if (!e.w.val) return; e.l.p[0].t = e.l.p[0].t.replace(/^\*(?=[A-ZÀ-Þ])/, ''); e.l.p.unshift(e.w); e.l.b = Object.assign({}, e.l.b, { x0: Math.min(e.l.b.x0, e.w.b.x0) }); });
   pe.forEach(function (e) { if (e.w.val) (porPg[e.pg] = porPg[e.pg] || {})[e.w.val] = 1; });
+  notasSemNumero(pgs, pe, porPg);
+  // ANTES: sujeira lida como número dentro da própria nota ("(1960).¹") gastava um lugar da conta, e a chamada certa do texto ficava com o número da vizinha ("31" virava 30). O mesmo com o
+  // algarismo de "Figure 5.3" e com a vírgula manchada, que ninguém leu como número. AGORA: nada disso é chamada
+  var noPe = {}; pe.forEach(function (e) { if (e.w.val && e.l.hx < pgs[e.pg].co * 0.93) (noPe[e.pg] = noPe[e.pg] || []).push(e.l); });
+  tx = tx.filter(function (e) { var i = e.l.p.indexOf(e.w), a = e.l.p[i - 1], g = pgs[e.pg]; if (i < 0) return false;
+    if (e.l.hx < g.co * 0.93 && (noPe[e.pg] || []).some(function (l) { return l === e.l || l.b.y0 <= e.l.b.y0 && l.b.x0 < e.l.b.x1 && l.b.x1 > e.l.b.x0; })) return false;
+    if (a && !a.nota && e.w.num != null && /^\(?n\.?[º°o]\.?$/i.test(a.t)) { e.w.nota = false; e.w.t = String(e.w.num); return false; }   // "nº 2": é do texto
+    if (a && !a.nota && /^\d/.test(e.w.antes || '') && /^\(?(?:figures?|figs?|figuras?|tab(?:le|ela|s)?|tables|tabelas|quadros?|gr[áa]ficos?|chapters?|cap[íi]tulos?|caps?|anexos?|p|pp)\.?$/i.test(a.t)) return false;
+    if (a && dic && !(porPg[e.pg] || {})[e.w.num] && /^[a-zà-ÿ]{2,}$/.test(a.t) && (/^[a-zà-ÿ]$/.test(e.w.antes || '') ? (a.t === 'qu' || !dic.conhece(a.t)) && dic.conhece(a.t + e.w.antes) : !e.w.antes && e.w.num != null && e.w.c < 70 && e.l.p[i + 1] && /^[a-zà-ÿ]/.test(e.l.p[i + 1].t))) return false;   // "principalment" + "e"; mancha entre duas palavras
+    if (a && /^\)[.,;:]*$/.test(e.w.antes || '') && e.w.c < 70 && /\([^)]*$/.test(a.t)) return false; if (e.w.comeco || e.w.num != null) return true; if (!e.w.lido) return !/^[.,;:]*$/.test(e.w.antes || '');
+    return e.w.c >= 50 || e.w.antes || Object.keys(porPg[e.pg] || {}).some(function (n) { return n.length > 1 ? e.w.lido.indexOf(n) >= 0 : e.w.lido.split(n).length - 1 > e.w.lido.length / 2; }); });
   resolver(tx, function (e, v) { return !!(porPg[e.pg] && porPg[e.pg][v]); });
+  // ANTES: de um "1" borrado, com as notas 12 e 13 no pé, a conta escolhia uma delas, às vezes a errada. AGORA: se a leitura serve igualmente para outra nota da página ainda sem chamada, não liga
+  tx.forEach(function (e, i) { var w = e.w, v = w.val, N = porPg[e.pg]; if (!v || !N || w.num === v) return; var c = custo(w, v), de = 0, ate = 1e4; for (var k = i - 1; k >= 0 && tx[k].pg === e.pg; k--) if (tx[k].w.val) { de = tx[k].w.val; break; } for (k = i + 1; k < tx.length && tx[k].pg === e.pg; k++) if (tx[k].w.val) { ate = tx[k].w.val; break; }
+    if (Object.keys(N).some(function (r) { r = +r; return r !== v && r > de && r < ate && custo(w, r) <= c; })) w.val = null; });
+  // ANTES: depois de várias chamadas perdidas, a conta do livro largava uma bem lida ("9", com a nota 9 no pé). AGORA: se a leitura só serve para uma nota da página ainda sem chamada, e está entre as vizinhas dela, liga
+  pgs.forEach(function (pg, pi) { var N = porPg[pi]; if (!N) return; var T = tx.filter(function (e) { return e.pg === pi; }), falta = Object.keys(N).filter(function (n) { return !T.some(function (e) { return e.w.val === +n; }); });
+    var cabe = function (e, k, n) { return !e.w.val && e.w.c >= 85 && e.w.lido && !(/^[69]+$/.test(e.w.lido) && /[“”"]/.test(e.w.antes || '')) && !/[A-Za-zÀ-ÿ]/.test(e.w.antes || '') && e.w.lido.split('').every(function (c) { return n.indexOf(c) >= 0; }) && T.every(function (o, j) { return !o.w.val || (j < k ? o.w.val < +n : o.w.val > +n); }); };
+    falta.forEach(function (n) { var C = T.filter(function (e, k) { return cabe(e, k, n); }); if (C.length === 1 && !falta.some(function (r) { return r !== n && cabe(C[0], T.indexOf(C[0]), r); })) C[0].w.acha = +n; }); T.forEach(function (e) { if (e.w.acha) e.w.val = e.w.acha; }); });
+  chamadasSoltas(pgs, porPg, noPe, tx);
   // artigo que cita a bibliografia por número: os números vão e voltam ("…autor⁸", "…específicos³"). ANTES: só ficava a chamada que seguia a conta.
   // AGORA: se várias lidas com firmeza estão fora da ordem, é esse o costume do livro, e ficam todas
   var solta = tx.filter(function (e) { return e.w.firme && !e.w.val; }); if (solta.length > 2 && solta.length > tx.length * 0.2) tx.forEach(function (e) { if (e.w.firme) e.w.val = e.w.varias || e.w.num; });
@@ -448,7 +568,8 @@ function numerarNotas(pgs) {
   // ANTES: chamada ilegível depois do ponto voltava como aspa: "that spring..”". AGORA: a aspa só volta se havia uma aberta; senão sai
   pgs.forEach(function (pg) { var ult = ''; linhasEmOrdem(pg).forEach(function (l) { l.p.forEach(function (w, i) { if (w.nota && !w.val && i && w.antes && !/[A-Za-zÀ-ÿ0-9]/.test(w.antes) && /[.,;:!?]$/.test(l.p[i - 1].t)) w.antes = ult === '“' && /[”"»]/.test(w.antes) ? '”' : ''; else if (!w.nota) { var q = w.t.match(/[“”"]|^[(\[]?[‘«]|»$/g); if (q) q = q.map(function (c) { return /[‘«]/.test(c) ? '“' : c === '»' ? '”' : c; }); if (q) ult = q[q.length - 1] === '"' ? (/^["(]/.test(w.t) ? '“' : '”') : q[q.length - 1]; } }); }); });
   pgs.forEach(function (pg) { pg.l.forEach(function (l) { for (var i = l.p.length - 1; i >= 0; i--) { var w = l.p[i]; if (w.nota && !w.val && /["”]/.test(w.antes || '') && SO_ASPA.test(w.antes) && (i || !w.comeco)) colarAspa(l, i); } }); });
-  pgs.forEach(function (pg) { pg.l.forEach(function (l) { l.p = l.p.filter(function (w) { if (!w.nota) return true; if (w.val) { w.t = String(w.val); return true; } if (w.antes && /[A-Za-zÀ-ÿ0-9)\]”"»]/.test(w.antes)) { w.t = w.antes; w.nota = false; w.cola = true; return true; } return false; }); }); });
+  // ANTES: quando a caixa da primeira palavra pegava também o número da nota, ele ia parar no fim da linha. AGORA: a palavra começa depois do número
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) { l.p = l.p.filter(function (w) { if (!w.nota) return true; if (w.val) { w.t = String(w.val); var z = l.p[1]; if (w === l.p[0] && z && z.b.x0 <= w.b.x1) z.b = Object.assign({}, z.b, { x0: Math.min(w.b.x1 + 1, z.b.x1 - 1) }); return true; } if (w.antes && /[A-Za-zÀ-ÿ0-9)\]”"»]/.test(w.antes)) { w.t = w.antes; w.nota = false; w.cola = true; return true; } return false; }); }); });
 }
 
 // ANTES: a chamada "*" lida como aspa ("fim de semestre”)") deixava a nota "*N. de T." do pé sem dono. AGORA: página com nota de asterisco embaixo, nenhum asterisco no texto
@@ -590,7 +711,7 @@ var PRONOME = /^(?:se|me|te|lhes?|nos|vos|l[oa]s?)$/;
 function hifenReal(l, de, dic) {
   var u = l.p[l.p.length - 1], z = de && de.p[0]; if (!u || !z || u.nota || z.nota || !/[A-Za-zÀ-ÿ]-$/.test(u.t) || !/^[a-zà-ÿ]/.test(z.t)) return;
   var esq = PONTA.exec(u.t.slice(0, -1))[2].split('-'), dir = PONTA.exec(z.t)[2].split('-'), a = esq[esq.length - 1].toLowerCase(), b = dir[0].toLowerCase();
-  if (!a || !b || dic.conhece(a + b)) return; var real = false;
+  if (!a || !b) return; if (dic.conhece(a + b)) { if (dic.f(a + b) > -9) u.em = b; return; } var real = false;
   if (dic.lg === 'pt' && PRONOME.test(b)) real = /^l[oa]s?$/.test(b) && /[áâêéíô]$/.test(a) || a.length >= 3 && dic.conhece(a);
   else if (esq.length > 1 || dir.length > 1) real = (a.length < 3 || dic.conhece(a)) && (b.length < 3 || dic.conhece(b) && (dic.lg === 'pt' || dic.f(b) > -5.7));   // "Pan-Maya- / nist"
   if (!real) return;
@@ -1141,24 +1262,64 @@ function acharRegioes(pg, folha, dic) {
   return regs;
 }
 
+// ANTES: o mesmo título saía certo numa folha e torto em outra ("SUPREMO TRIRUNAL FEDERAL", "TRIBUNAL PHENO", "Sufremo Tribunal Pederal"). AGORA: em linha de título, a palavra que não existe
+// e ficou com leitura fraca é trocada pela que o próprio livro traz, bem lida, ao lado da mesma vizinha. A leitura antiga continua na conferência
+function melhorLeitura(pgs, dic, livro, corpo) {
+  var alvo = {}, n = function (w) { return w && !w.nota ? w.t.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase() : ''; }, forte = function (w) { return w.sim && w.c >= 90 && !w.dv; }, tem = false;
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) {
+    var tx = l.p.map(function (w) { return w.t; }).join(''), L = tx.replace(/[^A-Za-zÀ-ÿ]/g, ''), cx = L.replace(/[^A-ZÀ-Þ]/g, '').length; if (l.p.length > 12 || L.length < 5 || !(l.tit || cx > L.length * 0.8 || (l.fs || 0) > corpo * 1.3 && l.p.length < 9)) return;
+    l.p.forEach(function (w, i) { var k = n(w); if (w.nota || k.length < 5 || /\d|[A-Za-zÀ-ÿ]-/.test(w.t) || !i && /^[a-zà-ÿ]/.test(w.t) || dic && dic.conhece(miolo(w.t).toLowerCase()) || !dic && (w.sim || w.c >= 80) || livro.get(miolo(w.t)) > 1) return;
+      var a = l.p[i - 1], z = l.p[i + 1]; [a && forte(a) && n(a).length > 3 ? n(a) + '|' : '', z && forte(z) && n(z).length > 3 ? '|' + n(z) : ''].forEach(function (c) { if (c) { (alvo[c] = alvo[c] || []).push({ w: w, k: k, v: {} }); tem = true; } }); }); }); });
+  if (!tem) return 0;
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) { l.p.forEach(function (w, i) { var b = n(w); if (b.length < 5 || /-$/.test(w.t) || !(dic ? w.c >= 75 && !w.dv && dic.conhece(miolo(w.t).toLowerCase()) : forte(w))) return; var a = l.p[i - 1], z = l.p[i + 1];
+    [a && alvo[n(a) + '|'], z && alvo['|' + n(z)]].forEach(function (A) { if (A) A.forEach(function (o) { var lim = Math.floor(Math.min(o.k.length, b.length) * 0.2); if (o.k !== b && distancia(o.k, b, lim) <= lim) { var m = miolo(w.t).toLowerCase(); o.v[m] = (o.v[m] || 0) + 1; } }); }); }); }); });
+  var feitas = 0; Object.keys(alvo).forEach(function (c) { alvo[c].forEach(function (o) { var q = Object.keys(o.v), w = o.w; if (q.length !== 1 || w.igualada) return; var m = PONTA.exec(w.t), mi = m[2], t = mi === mi.toUpperCase() ? q[0].toUpperCase() : /^[A-ZÀ-Þ]/.test(mi) ? q[0][0].toUpperCase() + q[0].slice(1) : q[0];
+    w.igualada = w.t; w.dv = w.t; w.t = m[1] + t + m[3]; w.sim = 0; w.ok = true; feitas++; }); });
+  return feitas;
+}
+// Quanto da linha foi bem lido, de 0 a 100, com todas as provas juntas: os dois leitores leram igual, a certeza, a palavra existe no dicionário ou aparece bem lida em outro lugar do livro.
+// A certeza sozinha não serve: título bom em letra grande vem com 75, e a textura de uma foto vira "TEMA E". Sem dicionário (alemão, italiano, latim) valem só a concordância e a certeza.
+// index.html usa para não deixar que linha ilegível vire título nem entre no sumário
+function nitidez(l, dic, livro) {
+  var tot = 0, bom = 0, ws = l.p.filter(function (w) { return !w.nota && w.t; }), soLetras = function (t) { return t.normalize('NFD').replace(/[^A-Za-zÀ-ÿ\d]/g, '').toLowerCase(); };
+  var existe = function (t, pal) { return dic && dic.conhece(t) || (livro.get(pal) || 0) > 1; };
+  var quase = function (p) { var z = p.slice(0, -1); return dic.vizinho(p) || dic.conhece(p.slice(1)) || ['', 'a', 'o', 'e', 's', 'r', 'm'].some(function (c) { return dic.conhece(z + c); }); };
+  ws.forEach(function (w) {
+    var t = w.t.replace(/ /g, ''), m = miolo(t), n = t.replace(/[^A-Za-zÀ-ÿ\d]/g, '').length, q; if (!n) return;
+    if (w.certo || w.sim && w.c >= 85 && n > 3) { tot += n; bom += n; return; }
+    // número romano sozinho na linha ("III", que o outro leitor viu "IM") é número de seção: em três letras não há outra prova
+    if (ws.length === 1 && w.c >= 60 && /^(?=[IVXLC])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})[.)]?$/.test(t)) { tot += n; bom += n; return; }
+    var dif = w.dv ? distancia(soLetras(w.t), soLetras(w.dv), 99) / Math.max(soLetras(w.t).length, soLetras(w.dv).length, 1) : 0;
+    if (/\d/.test(t) || n < 3 && !/^[AEO]$/i.test(m)) q = w.sim || w.c >= 85 && !w.dv ? 1 : w.c >= 60 && dif <= 0.5 ? 0.6 : 0;
+    else if (existe(m.toLowerCase(), m)) q = w.sim || w.c >= 85 && !w.dv ? 1 : w.c < 50 ? (n > 5 ? 0.6 : 0.2) : !w.dv || dif <= 0.5 ? 0.9 : n > 5 ? 0.7 : 0.3;
+    else q = w.sim ? 0.9 : w.c >= 85 && !w.dv ? (dic ? 0.6 : 0.9) : w.c < 50 ? 0 : w.dv && dif <= 0.35 ? 0.7 : w.dv ? 0.2 : 0.5;
+    if (q < 0.5 && dic && n > 5 && /^[A-Za-zÀ-ÿ]+$/.test(m) && quase(m.toLowerCase())) q = 0.5;   // uma letra errada ("INDIGENR", "vinvenção"): ainda se entende
+    tot += n; bom += n * q;
+  });
+  if (!tot) return 100;
+  // letras espaçadas ("V OT O", "REL A T O RIO", "A co Ó R DÃO"): junta tudo e vê se é uma palavra
+  var j = ws.map(function (w) { return w.t; }).join('').replace(/[^A-Za-zÀ-ÿ]/g, ''); if (bom < tot && ws.filter(function (w) { return /[A-Za-zÀ-ÿ]/.test(w.t); }).length + / /.test(ws[0].t) > 1 && j.length > 3 && j.length < 20 && existe(j.toLowerCase(), j)) return 100;
+  return Math.round(bom / tot * 100);
+}
 // ── Itens com posição, como os de um PDF digital ────────────────────────────
 function itensDaPagina(pg, folha, M) {
   var k = pg.pt / pg.esc, desl = margem(pg), out = [], alt = folha.hPt;
   linhasEmOrdem(pg).forEach(function (l, il) {
     var y = alt - (l.base[0] + l.base[1]) / 2 * k, run = null, d = desl((l.b.y0 + l.b.y1) / 2), h = l.hx;
     var X = function (x) { return Math.max(0.5, pg.x0 * pg.pt + (x - d) * k); };
-    function fecha() { if (run) { run.linha = il; run.tit = l.tit; run.leg = l.leg; run.np = l.np; run.qt = l.qt; run.ab = l.ab; out.push(run); run = null; } }   // linha: groupIntoLines não junta pedaços de colunas vizinhas
+    function fecha() { if (run) { run.linha = il; run.tit = l.tit; run.leg = l.leg; run.np = l.np; run.qt = l.qt; run.ab = l.ab; run.ql = l.ql; run.rc = l.rc; run.em = run._w[run._w.length - 1].em; out.push(run); run = null; } }   // linha: groupIntoLines não junta pedaços de colunas vizinhas
     l.p.forEach(function (w, i) {
       var x0 = X(w.b.x0), x1 = X(w.b.x1);
       if (w.nota) {
         fecha(); var fs = l.fs * 0.62;
-        out.push({ str: w.t, transform: [fs, 0, 0, fs, x0, y + l.fs * 0.36], width: Math.max(1, x1 - x0), height: fs, fontName: 'ocr', hasEOL: false, linha: il, np: l.np, qt: l.qt, ab: l.ab }); return;
+        out.push({ str: w.t, transform: [fs, 0, 0, fs, x0, y + l.fs * 0.36], width: Math.max(1, x1 - x0), height: fs, fontName: 'ocr', hasEOL: false, linha: il, np: l.np, qt: l.qt, ab: l.ab, nt: 1 }); return;
       }
       var ant = l.p[i - 1], vao = ant ? w.b.x0 - ant.b.x1 : 0, nome = w.ng ? 'ocr-Bold' : 'ocr';
       if (run && run.fontName === nome && run._it === w.it && (vao < h * 3 || l.corrida) && !(ant && ant.nota)) { run.str += (w.cola ? '' : ' ') + w.t; run.width = x1 - run.transform[4]; run._w.push(w); return; }
       if (run && !w.cola && (vao < h * 3 || l.corrida)) run.str += ' ';   // muda o estilo, o espaço fica: pela distância, "sustentado, _em_" saía "sustentado,em"
       fecha();
-      run = { str: w.t, transform: [l.fs, 0, w.it ? l.fs * 0.21 : 0, l.fs, x0, y], width: x1 - x0, height: l.fs, fontName: nome, hasEOL: false, _it: w.it, _w: [w] };
+      // ANTES: quando a caixa do número encostava na palavra, a nota saía "1Para o período", sem endereço, e a chamada não ligava. AGORA: depois do número da nota há sempre um espaço
+      run = { str: (i === 1 && ant.nota && l.np === 1 ? ' ' : '') + w.t, transform: [l.fs, 0, w.it ? l.fs * 0.21 : 0, l.fs, x0, y], width: x1 - x0, height: l.fs, fontName: nome, hasEOL: false, _it: w.it, _w: [w] };
     });
     fecha();
   });
@@ -1192,6 +1353,22 @@ function igualarCabecalhos(pgs) {
     if (tx.length === c.ws.length) c.ws.forEach(function (w, i) { w.t = tx[i]; w.ok = true; });
     else { c.ws[0].t = tx.join(' '); c.ws[0].ok = true; c.ws[0].b = { x0: c.ws[0].b.x0, y0: c.ws[0].b.y0, x1: c.ws[c.ws.length - 1].b.x1, y1: c.ws[0].b.y1 }; c.l.p = c.l.p.filter(function (w) { return w === c.ws[0] || c.ws.indexOf(w) < 0; }); }
   });
+}
+// ANTES: na folha com foto, o rodapé corrente ("186 A VIDA DA FLORESTA"), inteiro ou meio coberto ("MELO NO FIM DO MUNDO"), não era reconhecido e virava título. AGORA: linha curta, em letra
+// miúda, na altura em que o rodapé do livro se repete, com nada embaixo, leva a marca e não vira título; o texto fica
+// (1: só não é título; 2: nem abre capítulo). Letra menor que metade da do texto (dentro de foto ou mapa: "1. Apa") também não é título
+function rodapeCorrente(pgs, M) {
+  pgs.forEach(function (pg) { pg.l.forEach(function (l) { if (l.fs < M.corpo * 0.45 && l.n <= 45) l.rc = 2; }); });
+  // ANTES: o cabeçalho corrente que escapava em algumas folhas (tabela logo embaixo) virava título ou capítulo ("114 S EXECUTIVO E LEGISLATIVO…"). AGORA: mesmo texto e mesma altura
+  // do cabeçalho já tirado de outras folhas (3 ou mais), em letra que não é maior que a do texto: leva a marca
+  var K = {}; (M.cabs || []).forEach(function (c) { (K[c.k] = K[c.k] || []).push(c.y); });
+  var cabs = Object.keys(K).filter(function (k) { return k.length >= 9 && K[k].length >= 3; }); if (cabs.length) pgs.forEach(function (pg) { var y = function (l) { return (l.base[0] + l.base[1]) / 2 / pg.h; };
+    var achou = pg.l.filter(function (l) { if (!l.p.length || !l.base || l.fs > M.corpo * 1.05 || y(l) > 0.2) return false; var t = textoDa(l).toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+      return t.length >= 9 && cabs.some(function (k) { var lim = Math.max(1, Math.floor(k.length * 0.12)); return Math.abs(t.length - k.length) <= lim && K[k].some(function (v) { return Math.abs(v - y(l)) < 0.015; }) && distancia(t, k, lim) <= lim; }); });
+    achou.forEach(function (a) { pg.l.forEach(function (l) { if (l === a || l.base && l.p.length === 1 && /^\d{1,4}$/.test(l.p[0].t) && Math.abs(y(l) - y(a)) < 0.008) l.rc = 2; }); }); });
+  var P = M.pes || []; if (P.length < 4) return; var yn = med(P); if (P.filter(function (y) { return Math.abs(y - yn) < 0.01; }).length < P.length * 0.6) return;
+  pgs.forEach(function (pg) { var y = function (l) { return (l.base[0] + l.base[1]) / 2 / pg.h; }; pg.l.forEach(function (l) {
+    if (l.p.length && l.base && l.n <= 45 && (l.fs < M.corpo * 1.1 || /^\d{1,3}$/.test(l.p[0].t) && l.p.length === 1) && !l.np && !l.p[0].nota && Math.abs(y(l) - yn) < 0.012 && !pg.l.some(function (q) { return q.base && q.n > 20 && y(q) > yn + 0.015; })) l.rc = l.fs < M.corpo * 0.9 || l.n < 4 ? 2 : 1; }); });
 }
 // Cabeçalho e rodapé correntes, e o que sobra na borda da folha. O motor do Epubly só reconhece cabeçalho que se repete em 3
 // folhas; aqui basta repetir em 2 páginas, ou estar sozinho, miúdo, em cima de texto corrido.
@@ -1272,10 +1449,14 @@ function tirarBordas(pgs, M, dic) {
     // ANTES: "Capítulo 9", "Capítulo 10"… no alto da folha de abertura contavam como o mesmo cabeçalho repetido, e o rótulo sumia do livro. AGORA: com o título em letra maior logo embaixo, fica
     if (!o.pe && o.viz.fs > M.corpo * 1.2 && o.viz.fs > l.fs * 1.1 && /^\W*(?:cap[íi]tulo|chapter|parte|part|livro|book)\b\W*(?:\d{1,3}|[IVXLC]{1,7})?\W*$/i.test(o.t)) return;
     // ANTES: nota de uma linha com as mesmas palavras em duas páginas ("5. Idem, ibidem, p. 12" e "8. Idem, ibidem, p. 15") era tomada por rodapé repetido e sumia. AGORA: fica
+    // ANTES: nota de uma linha no fim de várias páginas ("¹⁶⁰ DCN, 6-4-1990. (Sessão Conjunta, p. 1.897.)") era tomada por rodapé repetido: a nota sumia do livro e a chamada ficava sem link.
+    // AGORA: linha que começa por número de nota e acaba em ponto fica, a não ser que o número ande junto com o da folha (aí é o da página)
+    var nt = o.pe && /[.!?)\]”"’»]$/.test(o.t) && o.ls.map(function (q) { return q.p[0]; }).filter(function (w) { return w && w.nota && w.comeco && w.val; })[0]; if (nt) { var dn = nt.val - o.pg.folha;
+      if (lista.filter(function (q) { return q !== o && q.pe && q.ls.some(function (r) { var w = r.p[0]; return w && w.nota && w.comeco && w.val && w.val - q.pg.folha === dn; }); }).length < 2) return; }
     if (o.pe && o.vez < 4 && !o.fixo) { var nn = /^(\d{1,3})[.)]\s/.exec(o.t); if (/\b(?:ibid(?:em)?|idem|op\.? ?cit|apud)\b/i.test(o.t) || nn && !lista.some(function (q) { return q !== o && q.pg !== o.pg && q.k === o.k && q.t.indexOf(nn[0]) === 0; })) return; }
     if (o.pe && o.vez < 4 && !o.fixo && (PE_DE_VERDADE.test(o.t) || o.ls.some(function (q) { return q.p[0] && (q.p[0].nota && /^[*†‡]/.test(q.p[0].antes || '') || /^[*†‡]/.test(q.p[0].t)); }))) return;
     if (!o.fixo && o.vez < 4 && (o.pe ? o.y < fim + 0.004 && !/^\d{1,4}\s|\s\d{1,4}$/.test(o.t) || linhasEmOrdem(o.pg).length < 13 : o.y > ini + 0.02)) return;
-    if (o.longe && repete || sozinho) { var dono = null, num = null; o.ls.forEach(function (q) { q.p.forEach(function (w, i) { if (!num && !w.nota && /^\d{1,4}$/.test(w.t) && (i === 0 || i === q.p.length - 1)) { num = w; dono = q; } }); });
+    if (o.longe && repete || sozinho) { if (o.vez >= 4) { if (o.pe) (M.pes = M.pes || []).push(o.y); else (M.cabs = M.cabs || []).push({ k: o.k.slice(1), y: o.y }); } var dono = null, num = null; o.ls.forEach(function (q) { q.p.forEach(function (w, i) { if (!num && !w.nota && /^\d{1,4}$/.test(w.t) && (i === 0 || i === q.p.length - 1)) { num = w; dono = q; } }); });
       o.pg.l = o.pg.l.filter(function (q) { return o.ls.indexOf(q) < 0; });
       if (num) o.pg.l.push(Object.assign({}, dono, { p: [num], b: num.b, n: num.t.length }));   // o número da página fica: o motor usa
     }
@@ -1548,6 +1729,17 @@ function itensDeLista(pgs) {
 }
 // "pareceu-" no fim da linha e "-me" no começo da outra: o hífen repetido é regra de quebra, não faz parte da palavra
 // ANTES: quando "-me" era a linha inteira, ela ficava vazia e a volta seguinte parava a conversão. AGORA: linha vazia é pulada (!a)
+// ANTES: título em maiúsculas partido pelo hífen no fim da linha ("… À SUA DIVERSI- / DADE", "AS CULTU- / RAS JUVENIS", "AUTORIDADE COA- / TORA") saía com o hífen no meio, e o resto da palavra
+// virava outro título. AGORA: a metade volta quando a palavra inteira existe; se só as duas metades existem ("NÃO- / HUMANOS"), o hífen é da palavra
+function juntarMaiusculas(pgs, duv, dic, livro) {
+  var pend = duv.map(function (d) { return d.w; });
+  pgs.forEach(function (pg) { var L = linhasEmOrdem(pg), tira = false; L.forEach(function (l, i) {
+    var q = linhaDeBaixo(L, i), a = l.p[l.p.length - 1], z = q && q.p[0], x = a && !a.nota && /([A-ZÀ-Þ]{2,})-$/.exec(a.t), y = z && !z.nota && /^([A-ZÀ-Þ]{2,})[^A-Za-zÀ-ÿ\d]*$/.exec(z.t); if (!x || !y || /[a-zà-ÿ]/.test(a.t) || pend.indexOf(a) >= 0 || pend.indexOf(z) >= 0) return;
+    var sabe = function (t) { return dic && dic.conhece(t.toLowerCase()) || livro.get(t) > 0 || livro.get(t.toLowerCase()) > 0; }, inteira = sabe(x[1] + y[1]); if (!inteira && !(sabe(x[1]) && sabe(y[1]))) return;
+    var v = q.p[1] && q.p[1].b.x0 - z.b.x1 < (q.hx || 20) * 3 ? z : a; v.t = (inteira ? a.t.slice(0, -1) : a.t) + z.t; v.c = Math.min(a.c, z.c); v.sim = a.sim && z.sim ? 1 : 0; v.dv = null;
+    if (v === z) l.p.pop(); else q.p.shift(); tira = true; });   // desce para a linha de baixo ("CULTURAS JUVENIS"); se lá só havia o resto ("DADE"), sobe
+    if (tira) pg.l = pg.l.filter(function (l) { return l.p.length; }); });
+}
 function juntarHifen(pgs, duv) {
   var pend = duv.map(function (d) { return d.w; });
   pgs.forEach(function (pg) { var L = linhasEmOrdem(pg); L.forEach(function (l, i) {
@@ -1721,6 +1913,7 @@ function montar(folhas, dic) {
   var pgs = [];
   soAsteriscos(folhas); tirarDePe([].concat.apply([], folhas.map(function (f) { f.paginas.forEach(function (p) { p.l = p.l || []; }); return f.paginas; })));
   bolinhas([].concat.apply([], folhas.map(function (f) { return f.paginas; })));
+  numeroDeNotaPerdido([].concat.apply([], folhas.map(function (f) { return f.paginas; })));
   folhas.forEach(function (f) { f.paginas.forEach(function (p) { p.pt = f.wPt / f.W; p.folha = f.n; p.l = p.l || []; p.fol = p.l.length ? folios(p) : []; if (p.l.length) { semRepetidas(p); encaixar(p); pontasSoltas(p, dic); partirNaRua(p); travessaoNoFim(p, dic); limparRuido(p); aspasComoNumero(p); tirarCiscos(p); tirarBeirada(p, dic); riscoNaMargem(p); pontaEsticada(p); ciscoNaPonta(p); caixas(p); pgs.push(p); } }); });
   carimboDeTombo(folhas, dic);
   folhas.forEach(function (f) { f.regioes = []; f.paginas.forEach(function (p) { var rg = acharRegioes(p, f, dic); p.comFigura = rg.some(function (g) { return g.tipo === 'figura' && g.y1 - g.y0 > f.H * 0.2; }); f.regioes = f.regioes.concat(rg); p.l.forEach(function (l) { l.p = l.p.filter(function (w) { return w.t; }); }); }); });
@@ -1730,7 +1923,7 @@ function montar(folhas, dic) {
   if (pgs.some(function (pg) { return pg.l.some(function (l) { return l.p.some(function (w) { return w.nota && w.num; }); }); })) pgs.forEach(function (pg) { pg.l.forEach(function (l) {
     var w = l.p[0]; if (l.p.length > 2 && !w.nota && /^[?»º°*®©¥¢]$/.test(w.t) && /^["“(]?[A-ZÀ-Þ]/.test(l.p[1].t) && l.b.y0 > pg.h * 0.35 && (w.t !== '*' || l.hx < pg.hx * pg.esc * 0.95)) { w.nota = true; w.comeco = true; w.num = null; w.lido = ''; w.antes = w.t; } }); });
   numerosDeParagrafo(pgs); numeroNaMargem(pgs); notasDoProprioNumero(pgs); notasEntreParenteses(pgs); notasComPonto(pgs); aspasDeNota(pgs);
-  numerarNotas(pgs); asteriscoComoAspa(pgs); fecharParenteses(pgs); marcadores(pgs);
+  numerarNotas(pgs, dic); asteriscoComoAspa(pgs); fecharParenteses(pgs); marcadores(pgs);
   igualarCabecalhos(pgs);
   // ANTES: máquina de escrever com letra inclinada deixava o livro inteiro em itálico, aos pedaços. AGORA: inclinação que é do livro todo não é itálico
   var incl = []; pgs.forEach(function (p) { p.l.forEach(function (l) { l.p.forEach(function (w) { if (!w.nota && w.i != null && w.t.length > 4) incl.push(w.i); }); }); });
@@ -1751,7 +1944,7 @@ function montar(folhas, dic) {
   // revisão final, com o livro inteiro à vista (revisao.js)
   // ANTES: um erro aqui parava a conversão inteira, com todas as folhas já lidas. AGORA: o livro sai assim mesmo, só sem o resto da revisão
   var rev = { feitas: 0 }; try { if (Revisao) rev = Revisao.revisar(pgs, dic, { linhas: linhasEmOrdem, vizinhas: vizinhas, lingua: lingua, distancia: distancia, tirarPrimeira: tirarPrimeira }); } catch (e) { console.error('revisão final interrompida', e); }
-  fix += rev.feitas; pgs.forEach(caixas);
+  fix += rev.feitas + melhorLeitura(pgs, dic, livro, M.corpo); pgs.forEach(caixas); rodapeCorrente(pgs, M);
   pgs.forEach(function (p) { p.l = p.l.filter(function (l) { l.p = l.p.filter(function (w) { return w.nota || w.t; }); return l.p.length; }); });
   pgs.forEach(function (p) { var ordem = linhasEmOrdem(p); p.l.forEach(function (l) { l.p.forEach(function (w, i) {
     if (w.dv && w.dv.replace(/[^A-Za-zÀ-ÿ\d]/g, '') === w.t.replace(/[^A-Za-zÀ-ÿ\d]/g, '')) w.dv = null;   // o dicionário já resolveu
@@ -1770,18 +1963,20 @@ function montar(folhas, dic) {
   // com dicionário, a lista é a da revisão: poucas, as de maior chance de erro (revisao.js)
   if (dic && Revisao && Revisao.duvidas) try { juntarHifen(pgs, []); duv = Revisao.duvidas(pgs, dic, { linhas: linhasEmOrdem, vizinhas: vizinhas, distancia: distancia }); } catch (e) { console.error('lista de dúvidas', e); }
   juntarHifen(pgs, duv);
+  juntarMaiusculas(pgs, duv, dic, livro);
   // linhas que existem na imagem e ficaram sem leitura: só dentro da caixa do texto e fora de tabela e figura (essas ficam como imagem)
   var faltas = []; pgs.forEach(function (p) { if (!p.falta || !p.falta.length) return; var L = linhasEmOrdem(p).filter(function (l) { return l.n > 25; }); if (L.length < 4) return; var hx = p.hx * p.esc, k = 1 / p.esc;
     var x0 = Math.min.apply(null, L.map(function (l) { return l.b.x0; })), x1 = Math.max.apply(null, L.map(function (l) { return l.b.x1; })), y0 = Math.min.apply(null, L.map(function (l) { return l.b.y0; })), y1 = Math.max.apply(null, L.map(function (l) { return l.b.y1; })), f = folhas.filter(function (q) { return q.n === p.folha; })[0];
     p.falta.forEach(function (r) { var x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2; if (r[2] - r[0] < hx * 5 || x < x0 || x > x1 || y < y0 - hx * 6 || y > y1 + hx * 6) return;
       if (f && f.regioes.some(function (g) { var X = p.x0 + x * k, Y = y * k; return X > g.x0 && X < g.x1 && Y > g.y0 && Y < g.y1; })) return; faltas.push({ folha: p.folha, lado: p.lado }); }); });
-  return { folhas: folhas, M: M, rev: rev, corrigidas: fix, duvidas: duv, paginas: pgs, faltas: faltas };
+  return { folhas: folhas, M: M, dic: dic, rev: rev, corrigidas: fix, duvidas: duv, paginas: pgs, faltas: faltas };
 }
 function resumo(st) {
-  var out = {};
+  var out = {}, livro = vocabulario(st.paginas);
+  st.paginas.forEach(function (p) { p.l.forEach(function (l) { var q = nitidez(l, st.dic, livro); l.ql = q < 75 ? q : undefined; }); });   // só a linha mal lida leva a nota: o resto do livro não gasta memória
   st.folhas.forEach(function (f) {
     var its = []; f.paginas.forEach(function (p, ip) { its = its.concat(itensDaPagina(p, f, st.M).map(function (t) { t.lado_ = ip; return t; })); });
-    out[f.n] = { itens: its.map(function (t) { return { str: t.str, dir: 'ltr', transform: [t.transform[0], 0, t.transform[2], t.transform[3], t.transform[4] + (f.ox || 0), t.transform[5] + (f.oy || 0)], width: t.width, height: t.height, fontName: t.fontName, hasEOL: false, linha: (f.paginas.length > 1 ? (t.lado_ || 0) * 1000 : 0) + t.linha, tit: t.tit, leg: t.leg, np: t.np, qt: t.qt, ab: t.ab }; }),
+    out[f.n] = { itens: its.map(function (t) { return { str: t.str, dir: 'ltr', transform: [t.transform[0], 0, t.transform[2], t.transform[3], t.transform[4] + (f.ox || 0), t.transform[5] + (f.oy || 0)], width: t.width, height: t.height, fontName: t.fontName, hasEOL: false, linha: (f.paginas.length > 1 ? (t.lado_ || 0) * 1000 : 0) + t.linha, tit: t.tit, leg: t.leg, np: t.np, qt: t.qt, ab: t.ab, ql: t.ql, rc: t.rc, em: t.em, nt: t.nt }; }),
       regioes: (f.regioes || []).map(function (r) { var k = f.wPt / f.W; return { left: r.x0 * k, right: r.x1 * k, top: r.y0 * k, bottom: r.y1 * k, tipo: r.tipo }; }),
       folios: f.paginas.map(function (p) { return p.fol || []; }),
       lombada: f.paginas.length > 1 ? f.paginas[1].x0 * f.wPt / f.W : null };
@@ -1791,9 +1986,9 @@ function resumo(st) {
 }
 // respostas da pessoa na conferência: [{ i: número da dúvida, t: texto certo ('' apaga) }]
 function corrigir(st, trocas) {
-  trocas.forEach(function (x) { var d = st.duvidas[x.i]; if (!d) return; (d.iguais || []).forEach(function (w) { if (w.t === d.w.t) w.t = x.t; }); d.w.t = x.t; });
+  trocas.forEach(function (x) { var d = st.duvidas[x.i]; if (!d) return; (d.iguais || []).forEach(function (w) { if (w.t === d.w.t) { w.t = x.t; w.certo = 1; } }); d.w.t = x.t; d.w.certo = 1; });
   st.paginas.forEach(function (p) { p.l.forEach(function (l) { l.p = l.p.filter(function (w) { return w.t; }); }); });
 }
-var api = { montar: montar, resumo: resumo, corrigir: corrigir };
+var api = { montar: montar, resumo: resumo, corrigir: corrigir, nitidez: nitidez, vocabulario: vocabulario };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublyMontagem = api;
 })(typeof self !== 'undefined' ? self : this);
