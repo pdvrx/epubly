@@ -230,6 +230,10 @@ function apagarSujeira(g, W, H, M, hx) {
   });
   var repor = [], achadas = [], boas = cs.filter(function (c) { return c.letra && !c.fora; });
   M.cs.forEach(function (c, i) { if (!c.mancha || c.fio || !c.fora) return; var r = letrasNaSombra(g, W, H, M, i + 1, hx, boas); if (r) { repor.push(r.pontos); achadas = achadas.concat(r.letras); } });
+  // ANTES: a letra grande que abre o capítulo, longe das vizinhas pelo próprio tamanho, era tomada por sujeira e apagada, e ninguém mais sabia dela. AGORA: sai da imagem do mesmo jeito (o leitor tropeça nela), mas
+  // vai recortada à parte, para ser lida sozinha (olhada.js, grandes)
+  M.soltas = []; cs.forEach(function (c) { if (!c.fora || c.fio || c.h < hx * 2.3 || c.h > hx * 14 || c.w > c.h * 1.5 || c.w < c.h * 0.12 || c.n < c.w * c.h * 0.1 || c.x0 < 6 || c.y0 < 6 || c.x1 > W - 7 || c.y1 > H - 7 || M.soltas.length > 11) return;
+    var q = { x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, w: c.x1 - c.x0 + 9, h: c.y1 - c.y0 + 9 }; q.px = new Uint8Array(q.w * q.h); for (var y = 0; y < q.h; y++) q.px.set(g.subarray((c.y0 - 4 + y) * W + c.x0 - 4, (c.y0 - 4 + y) * W + c.x0 - 4 + q.w), y * q.w); M.soltas.push(q); });
   if (apagou) for (var y = 0; y < M.h; y++) for (var x = 0; x < M.w; x++) if (fora[M.rot[y * M.w + x]]) {
     for (var dy = -1; dy < 3; dy++) for (var dx = -1; dx < 3; dx++) {
       var X = x * 2 + dx, Y = y * 2 + dy;
@@ -435,7 +439,10 @@ function prepararFolha(cinza, W, H, op) {
     // letra pequena demais para o leitor (altura do "x" < 20 px): amplia
     var esc = Math.min(2, Math.max(1, (op.alvo || 22) / hp));
     var e = endireitar(g, W, H, f[0], f[1], ang, curva && ajustaCurva(curva, ang, f[1] - f[0], H), esc);
-    return { lado: f[2], g: e.g, w: e.w, h: e.h, x0: f[0], x1: f[1], ang: ang, curva: curva ? curva.max : 0, hx: hp, esc: esc, papel: papel, paraFolha: e.paraFolha, letras: meus.filter(function (c) { return c.letra; }).length };
+    // da folha para a página pronta: o caminho de volta, por aproximação
+    function paraPagina(X, Y) { var x = (X - f[0]) * esc, y = Y * esc, k, p; for (k = 0; k < 4; k++) { p = e.paraFolha(x, y); x += (X - p[0]) * esc; y += (Y - p[1]) * esc; } return [x, y]; }
+    var soltas = (M.soltas || []).filter(function (c) { var m = (c.x0 + c.x1) / 2; return m >= f[0] && m < f[1]; }).map(function (c) { var a = paraPagina(c.x0, c.y0), z = paraPagina(c.x1, c.y1); return { x0: Math.round(a[0]), y0: Math.round(a[1]), x1: Math.round(z[0]), y1: Math.round(z[1]), px: c.px, w: c.w, h: c.h }; });
+    return { soltas: soltas, lado: f[2], g: e.g, w: e.w, h: e.h, x0: f[0], x1: f[1], ang: ang, curva: curva ? curva.max : 0, hx: hp, esc: esc, papel: papel, paraFolha: e.paraFolha, letras: meus.filter(function (c) { return c.letra; }).length };
   }) };
 }
 // o campo foi medido com y = base − x·tan(ang), contado da borda da meia folha; a rotação gira em torno do meio

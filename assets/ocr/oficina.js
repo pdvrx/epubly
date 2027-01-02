@@ -1,7 +1,7 @@
 /* Epubly · OCR no aparelho · Web Worker que faz as contas pesadas fora da tela.
    Uma folha passa por: preparar -> (reconhecedor) -> conferir -> (releitura) -> chamadas -> (algarismos) -> fechar -> (segundo leitor) -> segunda. */
-importScripts('preparo.js', 'leitura.js', 'segunda.js', 'dicionario.js', 'revisao.js', 'montagem.js');
-var P = self.EpublyPreparo, L = self.EpublyLeitura, D = self.EpublyDicionario, M = self.EpublyMontagem, S = self.EpublySegunda;
+importScripts('preparo.js', 'leitura.js', 'segunda.js', 'dicionario.js', 'revisao.js', 'olhada.js', 'montagem.js');
+var P = self.EpublyPreparo, L = self.EpublyLeitura, D = self.EpublyDicionario, M = self.EpublyMontagem, S = self.EpublySegunda, O = self.EpublyOlhada;
 var paginas = {}, dic = null, estado = null;
 function conhece(w) { return dic.conhece(w); }
 function comum(w) { return dic.f(w) > -6; }
@@ -40,9 +40,11 @@ var OPS = {
     r.l.forEach(function (l) { l.cortada = l.b.y1 > q.h - 6 && l.p.reduce(function (t, w) { return t + w.c; }, 0) < l.p.length * 55; });
     var trs = m.segunda ? S.escolher(r.l, dic && conhece, 3000) : [];   // ANTES: 1200 alturas de linha, e só as palavras suspeitas; "the state ar society" passava porque o primeiro leitor tinha certeza do erro. AGORA: a página toda (a maior folha medida, duas páginas de revista em letra miúda, tem 2.456)
     q.per = []; try { if (m.segunda) q.per = S.perdidas(r.l, q.A, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] linha pulada:', x); }   // linha riscada de caneta, que o primeiro leitor pulou
+    q.mk = []; if (trs.length) try { q.mk = O.procurar(q.g, q.w, q.h, r.l); } catch (x) { console.warn('[Epubly] marcas puladas:', x); }   // toda marca que flutua acima da linha, para a segunda olhada nas notas (olhada.js)
+    q.gr = []; if (trs.length) try { q.gr = O.grandes(q.g, q.w, q.h, r.l, q.soltas); } catch (x) { console.warn('[Epubly] letra grande pulada:', x); }   // a letra grande que abre o capítulo
     if (trs.length) {
       var recs = trs.map(function (t) { return S.recortar(q.g, q.w, q.h, r.l[t.li], t); }); q.altas = S.altas(q.g, q.w, q.h, r.l, trs);   // e cada chamada de nota sozinha, ampliada
-      q.r = r; q.trs = trs; return { recortes: recs.concat(q.altas.map(function (a) { return S.recortarNota(q.g, q.w, q.h, a); }), [].concat.apply([], q.per.map(function (l) { return l.ts.map(function (t) { return S.recortar(q.g, q.w, q.h, l, t); }); }))) }; }
+      q.r = r; q.trs = trs; return { recortes: recs.concat(q.altas.map(function (a) { return S.recortarNota(q.g, q.w, q.h, a); }), [].concat.apply([], q.per.map(function (l) { return l.ts.map(function (t) { return S.recortar(q.g, q.w, q.h, l, t); }); })), q.mk.map(function (m) { return O.recorte(q.g, q.w, q.h, m.q); }), q.gr.map(function (x) { return O.recorteGrande(q.g, q.w, q.h, x); })) }; }
     try { S.seculos(r.l, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] século pulado:', x); }
     delete paginas[m.id]; return r;
   },
@@ -54,6 +56,8 @@ var OPS = {
       t.alvo.forEach(function (i) { var w = l.p[i]; if (w.dv) s.dis++; });
     });
     if (m.lidos && q.per.length) { var ip = q.trs.length + q.altas.length, n0 = r.l.length; q.per.forEach(function (l) { var k = l.ts.length; try { if (S.lerPerdida(l, m.lidos.slice(ip, ip + k), r.l, dic)) r.l.push(l); } catch (x) { console.warn('[Epubly] linha pulada:', x); } ip += k; }); if (r.l.length > n0) r.l.sort(function (a, b) { return a.b.y1 - b.b.y1; }); }
+    if (m.lidos) q.gr.forEach(function (x, i) { O.guardarGrande(x, m.lidos[m.lidos.length - q.gr.length + i]); });
+    if (m.lidos && q.mk.length) { var im = m.lidos.length - q.gr.length - q.mk.length; q.mk.forEach(function (x, i) { O.guardar(x.l, x.q, m.lidos[im + i]); }); }
     r.l.forEach(S.porNotas); r.l = r.l.filter(function (l) { return l.p.length; }); try { S.seculos(r.l, q.g, q.w, q.h); } catch (x) { console.warn('[Epubly] século pulado:', x); }
     // ANTES: só a palavra pedida ao segundo leitor ganhava a posição na folha. AGORA: toda palavra que saiu da votação com dúvida; sem posição ela não tem recorte e não entra na conferência
     r.l.forEach(function (l) { l.p.forEach(function (w) { if (w.nota || w.f || !w.b || !(w.dv || w.c < 92 || dic && self.EpublyRevisao.curta(w.t, dic))) return; var a = q.paraFolha(w.b.x0, w.b.y0), z = q.paraFolha(w.b.x1, w.b.y1); w.f = [Math.round(a[0]), Math.round(a[1]), Math.round(z[0]), Math.round(z[1])]; }); });

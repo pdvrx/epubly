@@ -3041,7 +3041,7 @@ $('processBtn').addEventListener('click', async function () {
       }
       if (useLocalExtract) {
         if (twoColumns) addLog('Texto em duas colunas — extração local com separação de colunas', 'ok');
-        _folhaLida = isLocal; _tituloAParte = {}; _secEst = {}; _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
+        _folhaLida = isLocal; _paresNota = isLocal && localRead && localRead.notas || []; _tituloAParte = {}; _secEst = {}; _viradas = { com: 0, sem: 0, ini: {}, fim: {} };
         results = await extractDigitalText(srcDoc, false, twoColumns, cleanText, selectedPages, function(i, t) {
           if (isLocal) setProgress(80 + (i / t) * 6, T.stRead);
           else setProgress(10 + (i / t) * 76, i ? T.extracting + ' ' + i + ' ' + T.of + ' ' + t : T.stRead);
@@ -6117,6 +6117,8 @@ function _segueNaDeBaixo(z, c, esq, dir, fs, vao) {
     (tz.match(/(?:^|\s)[a-zà-ÿ]{2,}/g) || []).length > 3 && !/,\s\d{1,3}(?:[-–]\d{1,3})?(?:\s*[,;.]|$)/.test(tz + ' ' + tc);   // índice remissivo ("Long John, 22-23; splits with…") não é frase
 }
 function _chaveVirada(t, fim) { t = String(t || '').replace(/[*\s\-]+/g, ''); return fim ? t.slice(-24) : t.slice(0, 24); }
+var _paresNota = [];       // chamada e nota que a leitura no aparelho viu na mesma folha (paresDeNotas, em montagem.js)
+var _temCapitulos = false;  // lido no aparelho: o livro tem "CAPÍTULO I", "CAPÍTULO II"… (ver matchRomanNumeralSection)
 var _folhaLida = false;     // as páginas vêm da leitura no aparelho (assets/ocr), não de um PDF digital
 var _docFurniture = null;   // { chave normalizada: [{ y, fs }, ...] }
 function _furnKey(t) {
@@ -6437,6 +6439,8 @@ function _markLine(l) {
   if (l.textIt && l.textIt.indexOf('**') >= 0 && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;   // linha mista (ver groupIntoLines)
   if (l.isBold && l.isItalic) return '***' + l.text + '***';
   if (l.isBold) return '**' + l.text + '**';
+  // ANTES: linha em itálico que acaba na chamada "(*)" misturava o asterisco da nota com o do itálico. AGORA: o itálico fecha antes dela (lido no aparelho)
+  var _ast = _folhaLida && l.isItalic && /^(.*[^\s*(])(\s*(?:\(\*{1,3}\)|\*{1,3}))$/.exec(l.text); if (_ast && _ast[1].indexOf('*') < 0) return '*' + _ast[1] + '*' + _ast[2];
   if (l.isItalic && !(l.textIt && l.textIt.replace(/\*/g, '') === l.text)) return '*' + l.text + '*';
   // itálico no meio da linha, só se o texto não mudou depois de montada a linha (senão a versão marcada é velha)
   if (l.textIt && l.textIt.replace(/\*/g, '') === l.text) return l.textIt;
@@ -7821,7 +7825,8 @@ function moveFootnoteBlocks(text) {
     // ANTES: subentradas do sumário impresso em fonte menor ("3.1. Avaliação…….. 1016", cardio-oncologia p.9)
     // iam para as notas, e chamadas <sup>4</sup> do texto viravam link para elas. AGORA: bloco com pontilhado
     // de sumário seguido de número fica no corpo como linha de sumário.
-    if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0 && /(?:\.\s?){6,}\s*\d{1,4}\b/.test(pp)) body.push('\xA7TOCLINE\xA7' + pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
+    // ANTES: nota com uma lista de medidas ("cafeína ........ 0,875") também virava linha de sumário. AGORA: lido no aparelho, nota comprida continua nota
+    if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0 && !(_folhaLida && pp.length > 300) && /(?:\.\s?){6,}\s*\d{1,4}\b/.test(pp)) body.push('\xA7TOCLINE\xA7' + pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
     else if (pp.indexOf('\xA7FOOTNOTE\xA7') === 0) notes.push(pp.slice('\xA7FOOTNOTE\xA7'.length).trim());
     else body.push(pp);
   });
@@ -7874,6 +7879,8 @@ function blocksToText(blocks) {
     blocks.forEach(function (b) {
       var rc = b.lines && b.lines.length ? Math.min.apply(null, b.lines.map(function (l) { return l._rc || 0; })) : 0;
       if (rc && /^(?:title|section|subtitle)$/.test(b.type) || rc === 2 && b.type === 'body' && b.text && b.text.length < 60) b.type = 'solta';   // rodapé corrente da folha com foto ("186 A VIDA DA FLORESTA") não é título
+      // ANTES: "Detalhe curioso: Lúcio de Azevedo, relatando o fato, escreve:", que anuncia a citação de baixo, virava intertítulo. AGORA: frase comprida que termina em dois-pontos é parágrafo
+      if (b.type === 'section' && /[.,;:] .{8,}:\**$/.test(b.text || '') && b.text.length > 40) b.type = 'body';
       if (!b.text || b.text.length > 160 || !_malLido(b)) return;
       _tituloAParte['!' + _semMarca(b.text)] = 1; if (/^(?:title|section|subtitle)$/.test(b.type)) b.type = 'solta';   // à parte, para não se emendar na frase de cima nem na de baixo
     });
@@ -10159,7 +10166,7 @@ function mergeWrappedSections(pages) {
       var prev = out.length ? out[out.length - 1] : null;
       if (prev && prev.indexOf(SEC) === 0 && x.indexOf(SEC) === 0) {
         var a = prev.slice(SEC.length).trim(), b = x.slice(SEC.length).trim();
-        if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 && !(_folhaLida && _tituloAParte[b.replace(/\*+/g, '').replace(/\s+/g, ' ').trim()]) &&
+        if (!/^\d+(?:\.\d+)*[.)]?\s/.test(b) && a.length + b.length < 220 && !(_folhaLida && _tituloAParte[b.replace(/\*+/g, '').replace(/\s+/g, ' ').trim()]) && !(_folhaLida && /^\**[IVXLC]{1,6}\.? ?[-–—] ?[A-ZÀ-Þ]/.test(b)) &&
             (/[:,]$/.test(a) || _folhaLida && (_tituloSemFim(a) || _PEDE_MAIS.test(a)) || (isMostlyUppercaseLine(a) && isMostlyUppercaseLine(b)))) { out[out.length - 1] = SEC + a + ' ' + b; return; }
       }
       // ANTES: intertítulo numerado em 2 linhas cuja 2ª linha virava parágrafo ("5.4. Desafios na Avaliação do
@@ -10553,8 +10560,16 @@ function extractFootnotes(pages) {
     return fn.length > 1200 || fn.length > body.length * 0.8;
   }
 
+  // naLista: 1 depois do título "Notas", até o título seguinte (a lista vira a folha)
+  var naLista = 0;
+  function lista(text) {
+    if (!_folhaLida) return 0;
+    String(text).split('\n').forEach(function(l) { if (_NOTAS_RE.test(l.replace(/^\u00a7[A-Z-]+\u00a7/, '').replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ]+$/g, ''))) naLista = 1; else if (/^\u00a7(?:SECTION|TITLE)\u00a7/.test(l)) naLista = 0; });
+    return naLista;
+  }
   return pages.map(function(p) {
     var text = p.text || '';
+    lista(text);
     var existing = p.footnotes ? String(p.footnotes).trim() : '';
 
     var sm = sepRe.exec(text);
@@ -10574,6 +10589,9 @@ function extractFootnotes(pages) {
     if (m) {
       var fnText = m[2].trim();
       var body = text.slice(0, m.index).trimEnd();
+      // ANTES (folha lida no aparelho): a lista debaixo do título "Notas", no fim do capítulo, que cabia na folha ia para o rodapé dela, e as chamadas do capítulo ficavam sem link.
+      // AGORA: nota depois do título "Notas" fica no texto, para ligarNotasDoFim
+      if (naLista) return p;
       if (body && fnText && !/\u00a7(?:SECTION|TITLE|FIGSLOT)\u00a7/.test(fnText) && !tooBig(fnText, body)) {
         return Object.assign({}, p, {
           text: body,
@@ -10678,6 +10696,8 @@ function matchRomanNumeralSection(line) {
   var lt = cleanLineForChapter(line);
   var m = /^([IVXLC]+)\.\s+(.{3,80})$/.exec(lt);
   if (!m || !/[A-Za-z\u00C0-\u024F]{3,}/.test(m[2])) return null;
+  // ANTES: "II. — A REVOLUÇÃO DE 1848", divisão do Capítulo III, virava capítulo. AGORA: se o livro tem "CAPÍTULO I, II…", o romano com travessão é divisão dele
+  if (_folhaLida && _temCapitulos && /^[-–—]/.test(m[2])) return null;
   if (isFrontOrBackMatterTitle(m[2])) return null;
   return { title: lt.slice(0, 100), score: 90 };
 }
@@ -11350,6 +11370,7 @@ function _sumAceita(pages, cruas, R, K) {
 
 function scanLocalChapterBoundaries(pages, kind, repeatedIndex) {
   var scored = [];
+  _temCapitulos = _folhaLida && pages.filter(function (p) { return !isTocPageText(p.text) && /^(?:\xA7[A-Z]+\xA7)?[* ]*(?:CAP[ÍI]TULO|CHAPTER)\s+(?:[IVXLC]+|\d{1,2})\b/im.test(p.text || ''); }).length > 1;
   for (var i = 0; i < pages.length; i++) {
     if (isTocPageText(pages[i].text)) continue;   // o sumário impresso não marca início de capítulo
     if (isCatalogPageText(pages[i].text)) continue;   // ficha catalográfica / créditos também não
@@ -12527,6 +12548,21 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
   return html;
 }
 
+// Lido no aparelho: primeiro os pares que a leitura viu na mesma folha (paresDeNotas, em montagem.js), conferindo o texto antes da chamada e o começo da nota. ANTES: em livro que recomeça do 1 em cada página,
+// uma chamada perdida fazia a nota pegar a da página vizinha, e as seguintes trocavam todas
+function ligarPares(html) {
+  function so(t) { return String(t || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').normalize('NFD').toLowerCase().replace(/[^a-z]/g, ''); }
+  var ids = [], m, re = /id="(nota-\d+-(\d+))"[^>]*>([\s\S]{0,400})/g, k = 0; while ((m = re.exec(html))) { ids.push({ id: m[1], n: +m[2], t: so(m[3].split('</p>')[0]) }); re.lastIndex = m.index + 8; }
+  ids.forEach(function(x) {
+    var e = null, q; for (q = k; q < _paresNota.length && !e; q++) { var o = _paresNota[q], z = so(o.z).slice(0, 14); if (o.n === x.n && z.length > 3 && x.t.slice(0, z.length) === z) e = o; }
+    if (!e) return; k = q; var a = so(e.a).slice(-12); if (a.length < 4) return;
+    var fim = html.indexOf('id="' + x.id + '"'), tag = '<sup>' + x.n + '</sup>', p = fim; while ((p = html.lastIndexOf(tag, p - 1)) >= 0) {
+      if (/<(?:a epub:type="noteref"|p class="footnote")[^>]*>$/.test(html.slice(Math.max(0, p - 120), p))) { if (!p) break; continue; }   // já ligada, ou é o número da própria nota
+      if (so(html.slice(Math.max(0, p - 400), p).replace(/^[^<]*>/, '').replace(/<sup>.*?<\/sup>/g, '')).slice(-a.length) === a) { html = html.slice(0, p) + '<a epub:type="noteref" class="noteref" href="#' + x.id + '">' + tag + '</a>' + html.slice(p + tag.length); break; }
+      if (!p) break; }
+  });
+  return html;
+}
 // Liga a chamada <sup>N</sup> à nota id="nota-K-N" do rodapé: a ÚLTIMA chamada N antes da nota e depois do
 // rodapé anterior. É feito no capítulo inteiro (não por página) porque o parágrafo da chamada pode ter sido
 // emendado na página anterior (mergeCrossPageParagraphs) enquanto a nota ficou na página de origem.
@@ -12534,15 +12570,19 @@ function pageToHTML(text, dataUrl, imgId, footnotes, pageNum, figures, imgExt, o
 // virada de página foi emendado na página anterior, as chamadas iam junto e a nota ficava sem link
 // (Varia Historia: notas 5–11 sem link). AGORA: sem chamada na própria página, procura na página anterior.
 function linkFootnoteRefs(html) {
+  if (_folhaLida && _paresNota.length) html = ligarPares(html);
   var re = /<div class="page-footnotes">([\s\S]*?)<\/div>/g, m, segs = [], last = 0;
   while ((m = re.exec(html))) { segs.push({ body: html.slice(last, m.index), div: m[0], inner: m[1] }); last = m.index + m[0].length; }
   var tail = html.slice(last);
-  function linkIn(seg, it) {
+  // ANTES (folha lida no aparelho): sem chamada por perto, a nota de pé pegava a última chamada com o mesmo número, às vezes 18 folhas antes, e a chamada certa daquela lista ficava trocada.
+  // AGORA: a chamada tem de estar na folha da nota ou nas duas anteriores
+  function longe(t) { return _folhaLida && (t.match(/role="doc-pagebreak"/g) || []).length > 2; }
+  function linkIn(seg, it, depois) {
     var body = seg.body, pos = -1, sr = new RegExp('<sup>' + it[1] + '<\\/sup>', 'g'), sm;
     while ((sm = sr.exec(body))) {
       if (!/<a epub:type="noteref"[^>]*>$/.test(body.slice(Math.max(0, sm.index - 120), sm.index))) pos = sm.index;
     }
-    if (pos < 0) return false;
+    if (pos < 0 || longe(body.slice(pos) + (depois || ''))) return false;
     var tag = '<sup>' + it[1] + '</sup>';
     seg.body = body.slice(0, pos) + '<a epub:type="noteref" class="noteref" href="#' + it[0] + '">' + tag + '</a>' + body.slice(pos + tag.length);
     return true;
@@ -12550,9 +12590,25 @@ function linkFootnoteRefs(html) {
   segs.forEach(function(seg, k) {
     var ids = [], mi, idRe = /id="(nota-\d+-(\d+))"/g;
     while ((mi = idRe.exec(seg.inner))) ids.push([mi[1], mi[2]]);
-    ids.forEach(function(it) { if (!linkIn(seg, it) && k > 0) linkIn(segs[k - 1], it); });
+    ids.forEach(function(it) { if (_folhaLida && html.indexOf('class="noteref" href="#' + it[0] + '"') >= 0) return; if (!linkIn(seg, it) && k > 0) linkIn(segs[k - 1], it, seg.body); });
   });
+  if (_folhaLida) ligarAsteriscos(segs, longe);
   return linkEndnotes(segs.map(function(s) { return s.body + s.div; }).join('') + tail);
+}
+
+// Lido no aparelho: a nota "* Texto" do pé e a chamada "palavra*". ANTES: só nota com número ganhava link. AGORA: a de asterisco também, se na folha dela (ou nas duas de antes) sobra uma chamada só com o mesmo sinal
+var _astSeq = 0;
+function ligarAsteriscos(segs, longe) {
+  segs.forEach(function(seg) {
+    var usados = {};
+    seg.div = seg.div.replace(/<p class="footnote">((?:<(?:em|strong)>)?)(\(?(\*{1,3})\)?)(?=[^*])/g, function(m0, st, sinal, ast) {
+      if (usados[ast]) return m0; usados[ast] = 1;
+      var re = new RegExp('([A-Za-zÀ-ÿ\\d.,;:!?)”"»’](?:<\\/(?:em|strong)>)?\\s?)((?:\\(' + ast.replace(/\*/g, '\\*') + '\\)|' + ast.replace(/\*/g, '\\*') + '))(?![*\\wÀ-ÿ])', 'g'), m, C = [];
+      while ((m = re.exec(seg.body))) if (!longe(seg.body.slice(m.index)) && !/<[^>]*$/.test(seg.body.slice(0, m.index + m[1].length)) && seg.body.charAt(m.index + m[1].length - 1) !== '*') C.push(m);
+      if (C.length !== 1) return m0;
+      var k = ++_astSeq, p = C[0].index + C[0][1].length; seg.body = seg.body.slice(0, p) + '<a epub:type="noteref" class="noteref" href="#nota-ast-' + k + '"><sup>' + C[0][2] + '</sup></a>' + seg.body.slice(p + C[0][2].length);
+      return '<p class="footnote" id="nota-ast-' + k + '">' + st + sinal; });
+  });
 }
 
 // Notas de fim: seção "Notas" (artigo de revista) com parágrafos "1 Texto…", "2 Texto…". ANTES: nenhuma
@@ -12594,8 +12650,10 @@ function linkEndnotes(html) {
 var _NOTAS_RE = /^(?:notas?(?: (?:de fim|finais|bibliogr[áa]ficas|explicativas|do (?:cap[íi]tulo|autor|texto)))?|(?:end ?)?notes?|notas? e refer[êe]ncias|notes and references|notes to (?:the )?(?:text|chapters?)|referencias y notas|notas al final)$/i;
 function ligarNotasDoFim(chapters) {
   function puro(h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
-  function pecas(html) { var v = [], m, re = /<(h[1-6]|p|li|blockquote)\b([^>]*)>([\s\S]*?)<\/\1>/g; while ((m = re.exec(html))) { if (/^(?:li|blockquote)$/.test(m[1]) && /<(?:p|li)\b/.test(m[3])) { re.lastIndex = m.index + m[1].length + m[2].length + 2; continue; } v.push({ tag: m[1], at: m[2], a: m.index, b: m.index + m[0].length, t: puro(m[3]) }); } return v; }
-  function numero(t) { var m = /^[^\wÀ-ÿ]{0,2}(\d{1,3})(?!\d)(?:\s*[.)\]ªº°–—-]{1,2}\s*|\s+|(?=[A-ZÀ-Þ“"(]))(?=\S)/.exec(t); return m ? +m[1] : 0; }
+  function pecas(html) { var v = [], m, re = /<(h[1-6]|p|li|blockquote)\b([^>]*)>([\s\S]*?)<\/\1>/g; while ((m = re.exec(html))) { if (/^(?:li|blockquote)$/.test(m[1]) && /<(?:p|li)\b/.test(m[3])) { re.lastIndex = m.index + m[1].length + m[2].length + 2; continue; }
+    // ANTES: nota de pé de página já ligada à chamada da sua folha entrava na lista do fim do capítulo, perdia o endereço e ganhava a chamada de outra folha. AGORA: fica de fora
+    var nl = / id="(nota-[^"]+)"/.exec(m[2]); if (nl && html.indexOf('href="#' + nl[1] + '"') >= 0) continue; v.push({ tag: m[1], at: m[2], a: m.index, b: m.index + m[0].length, t: puro(m[3]) }); } return v; }
+  function numero(t) { var m = /^[^\wÀ-ÿ]{0,2}(\d{1,3})(?!\d)(?:\s*[.)\]ªº°–—-]{1,2}\s*|\s+|(?=[A-ZÀ-Þ“"(]))(?=\S)/.exec(t); return m && !/^\W{0,2}\d{1,2}\s?[ºª°]\)?\s*[—–-]/.test(t) ? +m[1] : 0; }   // "4º) — pela preguiça…" é enumeração dentro da nota, não a nota 4
   function titulo(p) { return /^h/.test(p.tag) || tipo(p.t) || p.t.length < 70 && p.t.length > 2 && !/[.;,]$/.test(p.t) && (/^(?:cap[íi]tulo|chapter|parte|part|introdu|conclus|pref[áa]c|ap[êe]ndice|appendix|ep[íi]log)/i.test(p.t) || !/[a-zà-ÿ]/.test(p.t) && /[A-ZÀ-Þ]{3}/.test(p.t)) && !numero(p.t); }
   function tipo(t) { return _NOTAS_RE.test(t.replace(/^[^A-Za-zÀ-ÿ]+|[^A-Za-zÀ-ÿ]+$/g, '')); }
   var G = [], corpo = [], aberta = false, livroTodo = false;   // G: grupos de notas; corpo: trechos do livro que não são notas
@@ -12645,12 +12703,16 @@ function ligarNotasDoFim(chapters) {
   G.filter(function(g) { return g.local; }).forEach(function(g) { var mesmos = G.filter(function(o) { return o.ci === g.ci; }); if (mesmos.length > 1 && corpo.filter(function(k) { return k.ci === g.ci; }).length < mesmos.length) return;
     var C = [].concat.apply([], corpo.filter(function(k) { return k.ci === g.ci && k.a < g.N[0].p.a; }).map(function(k) { return k.ch.filter(function(x) { return !x.dono; }); })), r = seq(C, g); if (r.length && (r.length >= g.N.length * 0.3 || r.length > 4)) { r.forEach(function(x) { x.c.dono = g; x.g = g; pares.push(x); }); g.ok = 1; } });
   // notas no fim do livro: cada grupo com um capítulo, ou com alguns seguidos, na ordem
-  var F = G.filter(function(g) { return !g.ok; }), K = F.length ? corpo.filter(function(k) { return k.ci < F[0].ci || k.ci === F[0].ci && k.a < F[0].N[0].p.a; }) : [];
+  // ANTES: a lista no fim de um capítulo podia ser dada a capítulos de muito antes, passando por cima da lista deles (as partes I a V de um estudo, com as notas no fim da última, iam para as notas de outro).
+  // AGORA: lista de capítulo só serve ao que está entre ela e a lista anterior; as do fim do livro, ao que vem antes delas
+  var F = G.filter(function(g) { return !g.ok; }), fimL = F.filter(function(g) { return !g.local; })[0];
+  function pode(g, k) { var z = g.local ? g : fimL; if (!(k.ci < z.ci || k.ci === z.ci && k.a < z.N[0].p.a)) return false; return !g.local || !G.some(function(o) { return o.local && o !== g && (o.ci < g.ci || o.ci === g.ci && o.N[0].p.a < g.N[0].p.a) && (k.ci < o.ci || k.ci === o.ci && k.a < o.N[0].p.a); }); }
+  var K = corpo.filter(function(k) { return F.some(function(g) { return pode(g, k); }); });
   if (F.length && K.length) {
     K.forEach(function(k) { k.ch = k.ch.filter(function(x) { return !x.dono; }); });
     var M = K.length, S = [], W = [], i, j, q; S[0] = []; S[0][0] = 0; for (j = 1; j <= M; j++) S[0][j] = S[0][j - 1] - K[j - 1].ch.length * 0.5;
     for (q = 1; q <= F.length; q++) { S[q] = []; W[q] = []; var g = F[q - 1]; for (j = 0; j <= M; j++) { S[q][j] = S[q - 1][j] - g.N.length * 0.3; W[q][j] = null; if (j && S[q][j - 1] - K[j - 1].ch.length * 0.5 > S[q][j]) { S[q][j] = S[q][j - 1] - K[j - 1].ch.length * 0.5; W[q][j] = 'pula'; } }
-      for (i = 0; i < M; i++) { var C = [], lab = rotulo(g, K[i]), fora = 0; for (j = i + 1; j <= M; j++) { if (j > i + 1 && rotulo(g, K[j - 1]) > 0) lab = Math.max(lab, 0); C = C.concat(K[j - 1].ch); if (!K[j - 1].ch.length && j > i + 1) continue; if (!C.length) break; var r = seq(C, g).length, v = S[q - 1][i] + r - (C.length - r) * 0.5 - (g.N.length - r) * 0.3 + lab * 6; if (r && v > S[q][j]) { S[q][j] = v; W[q][j] = i; } if (C.length > g.max * 2 + 12) break; } }
+      for (i = 0; i < M; i++) { var C = [], lab = rotulo(g, K[i]), fora = 0; for (j = i + 1; j <= M; j++) { if (!pode(g, K[j - 1])) break; if (j > i + 1 && rotulo(g, K[j - 1]) > 0) lab = Math.max(lab, 0); C = C.concat(K[j - 1].ch); if (!K[j - 1].ch.length && j > i + 1) continue; if (!C.length) break; var r = seq(C, g).length, v = S[q - 1][i] + r - (C.length - r) * 0.5 - (g.N.length - r) * 0.3 + lab * 6; if (r && v > S[q][j]) { S[q][j] = v; W[q][j] = i; } if (C.length > g.max * 2 + 12) break; } }
       for (j = 1; j <= M; j++) { var pv = S[q][j - 1] - K[j - 1].ch.length * 0.5; if (pv > S[q][j]) { S[q][j] = pv; W[q][j] = 'pula'; } } }
     j = M; q = F.length; while (q > 0) { var w = W[q][j]; if (w === 'pula') { j--; continue; } if (w == null) { q--; continue; } var gr = F[q - 1], R = seq([].concat.apply([], K.slice(w, j).map(function(k) { return k.ch; })), gr), L = K.slice(w, j).some(function(k) { return rotulo(gr, k) > 0; });
       if (L || R.length > 1 && R.length >= gr.N.length * 0.4) R.forEach(function(x) { x.g = gr; pares.push(x); }); j = w; q--; } }
@@ -12812,6 +12874,8 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
       // compara sem espaços: "Preven ção" no corpo é o mesmo título que "Prevenção" (hipertensão, cap. 1)
       // ANTES: título com chamada de nota ("…QUESTÃO DE PESQUISA⁹") saía duas vezes, uma com a chamada ligada e outra sem. AGORA: sai uma, com a ligação
       if (m && g === 0 && /class="noteref"/.test(m[3]) && _tocKey(_plainHtml(m[3].replace(/<a [^>]*class="noteref"[^>]*>.*?<\/a>/g, ''))).replace(/ /g, '') === _tocKey(c.title.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+/g, '')).replace(/ /g, '')) { c.titHtml = m[3]; c.html = m[1] + '\n' + c.html.slice(m[0].length); break; }
+      // ANTES: com a nota na lista do fim do capítulo, a chamada do título ainda não está ligada aqui, e o título voltava a sair duas vezes. AGORA: fica guardado no lugar até ligarNotasDoFim ligar, e só depois vira o título
+      if (m && g === 0 && _folhaLida && /<sup>\(?\d{1,3}\)?<\/sup>\s*$/.test(m[3]) && _tocKey(_plainHtml(m[3].replace(/<sup>.*?<\/sup>/g, ''))).replace(/ /g, '') === _tocKey(c.title.replace(/[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+/g, '')).replace(/ /g, '')) { c.html = m[1] + '\n<!--tit-->' + m[3] + '<!--/tit-->' + c.html.slice(m[0].length); break; }
       // ANTES: o nome vindo do sumário ("2. CONSTITUIÇÃO") e o impresso na página, com o algarismo perdido ou à parte ("CONSTITUIÇÃO"), saíam um embaixo do outro. AGORA: o número da frente não conta
       if (!m || _semNumero(_tocKey(_plainHtml(m[3]))) !== _semNumero(key)) break;
       c.html = m[1] + '\n' + c.html.slice(m[0].length);
@@ -12861,6 +12925,7 @@ async function buildEPUB(pages, title, author, lang, chapterMap, coverDataUrl) {
   var _tdSec = [], _kSec = 0; chapters.forEach(function(c) { var m, re = /<h2 class="section-head"[^>]*>([\s\S]*?)<\/h2>/g; while ((m = re.exec(c.html))) _tdSec.push(m[1]); });
   var _nvSec = niveisDosTitulos(_tdSec);
   if (_folhaLida) { try { ligarNotasDoFim(chapters); } catch (e) { console.error('notas do fim', e); } }   // um erro aqui não pode parar o livro
+  if (_folhaLida) chapters.forEach(function(c) { c.html = c.html.replace(/<!--tit-->([\s\S]*?)<!--\/tit-->/, function(m0, t) { c.titHtml = t; return ''; }); });
   chapters.forEach(function(c) { c.html = c.html.replace(/<h2 class="section-head"([^>]*)>([\s\S]*?)<\/h2>/g, function(m0, at, inner) { if (_nvSec[_kSec++] !== 3) return m0;
     var id = (/ id="([^"]+)"/.exec(at) || [])[1], e = _secEst[_chaveSec(inner)]; c.sections.forEach(function(s) { if (s.id === id) s.nv = 3; });
     return '<h3 class="section-head"' + at + '>' + (e && e.i && !/<(?:em|i)\b/.test(inner) ? '<em>' + inner + '</em>' : inner) + '</h3>'; }); });
