@@ -5220,7 +5220,9 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       var _outraLinha = rprev.linha != null && rcur.linha != null && rprev.linha !== rcur.linha;
       var crossesGutter = (gutterX != null) && [].concat(gutterX).some(function(g) { return rprev.transform[4] < g && rcur.transform[4] >= g; }) && (_outraLinha || rgap > rfs * 0.8);
       var bigGap = rgap > Math.max(40, rfs * 6);
-      if (crossesGutter || bigGap) runs.push([]);
+      // ANTES: duas notas impressas na mesma linha do pé ("2 ASCMB, f. 15v.   3 ASCMB, f. 6.") saíam como uma só. AGORA: a leitura marcou onde a segunda começa
+      var outraNota = _outraLinha && rcur.np === 1 && rprev.np;
+      if (crossesGutter || bigGap || outraNota) runs.push([]);
       runs[runs.length-1].push(rcur);
     }
     runs.forEach(function(its){
@@ -5236,6 +5238,8 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
     its.forEach(function(it) { if (/[A-Za-zÀ-ÿ]{2}/.test(it.str) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
     // ANTES: linha sem palavra nenhuma, só o ano que fecha a frase e a chamada ("1988." e "65" no alto), ficava sem medida e a chamada se perdia. AGORA: na falta de palavra, vale o ano
     if (!_lineMaxFs && its.length < 4) its.forEach(function(it) { if (/^\D?(?:1[5-9]|20)\d\d\D{0,3}$/.test(it.str.trim()) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
+    // ANTES: "1978-82." e a nota "67" sozinhos na linha: a chamada saía como número comum. AGORA: se a leitura já disse qual dos dois é a chamada, vale o outro
+    if (!_lineMaxFs && its.some(function(it) { return it.nt; })) its.forEach(function(it) { if (!it.nt && /\d/.test(it.str) && _supFs(it) > _lineMaxFs) { _lineMaxFs = _supFs(it); _baseY = it.transform[5]; } });
     var _supIdx = {}, _supRanges = [], _itRanges = [], _bdRanges = [];
     if (_lineMaxFs) its.forEach(function(it, i) {
       var dy = it.transform[5] - _baseY;
@@ -5243,7 +5247,7 @@ function groupIntoLines(items, vp, glyphLines, gutterX) {
       var _neg = /^[−–-]\d{1,3}$/.test(it.str.trim());
       if (!_neg && !/^\d{1,3}(?:[,–-]\d{1,3})*$/.test(it.str.trim())) return;
       // ANTES: a chamada lida no aparelho depois de "?", "!" ou "%" ("…para o Congresso?⁴⁷"), ou de um número só ("1978-82.⁶⁷"), saía como número comum. AGORA: a leitura já disse que é chamada
-      if (it.nt && its.length > 1 && (!i || /[A-Za-zÀ-ÿ0-9.,;:)\]"”’?!%»'…]$/.test(its[i - 1].str))) { _supIdx[i] = true; return; }
+      if (it.nt && its.length > 1 && (!i || /[A-Za-zÀ-ÿ0-9.,;:)\]"”’?!%»'…º°]$/.test(its[i - 1].str))) { _supIdx[i] = true; return; }
       if (_neg && (i === 0 || !/[A-Za-z0-9)]$/.test(its[i - 1].str))) return;
       if (_supFs(it) > _lineMaxFs * 0.8 || dy < _lineMaxFs * 0.2 || dy > _lineMaxFs * 0.75) return;
       if (i === 0 ? its.length < 2 : !/[A-Za-zÀ-ÿ0-9.,;:)\]"”’]$/.test(its[i - 1].str)) return;
@@ -12679,6 +12683,8 @@ function ligarNotasDoFim(chapters) {
       for (i = ini; i < P.length; i++) { var p = P[i], n = numero(p.t);
         if (titulo(p)) { if (tipo(p.t)) { continue; }
           if (!segue(i + 1, g ? g.max : 0) && !(capNotas && i + 1 >= P.length)) { if (!capNotas) { corpo.push({ ci: ci, a: p.a, b: c.html.length, g: G.length }); break; } continue; }
+          // ANTES: o cabeçalho da página no meio da lista ("NOTES TO PAGES 70-78") começava outro grupo, e as notas dali em diante ficavam sem ligação. AGORA: se a conta segue (24, cabeçalho, 25), é o mesmo grupo
+          var pn = 0; for (var pv_ = i + 1; pv_ < P.length && pv_ < i + 4 && !pn; pv_++) if (!titulo(P[pv_])) pn = numero(P[pv_].t); if (g && g.T.length && pn > 1 && pn === g.max + 1 && /\d/.test(p.t)) continue;
           if (!g || g.T.length) g = grupo(ci, p.t, !capNotas); else g.rot = p.t; continue; }
         if (!g) g = grupo(ci, '', !capNotas);
         var prox = 0, pq; for (pq = i + 1; pq < P.length && pq < i + 4 && !prox; pq++) prox = numero(P[pq].t);
@@ -12688,7 +12694,12 @@ function ligarNotasDoFim(chapters) {
   });
   // as notas do grupo são a maior sequência que sobe: "114" e "1990" no começo de uma linha de continuação ficam de fora, e um número perdido não derruba os seguintes. Número fora da conta entre dois que se completam ("2., 8., 4.") é o que falta
   G.forEach(function(g) { var T = g.T, L = [], A = [], m = -1, i, j; for (i = 0; i < T.length; i++) { L[i] = 1; A[i] = -1; for (j = 0; j < i; j++) { var d = T[i].n - T[j].n; if (d > 0 && d <= (i - j) + 12 && L[j] + 1 - d * 0.01 > L[i]) { L[i] = L[j] + 1 - d * 0.01; A[i] = j; } } if (m < 0 || L[i] > L[m]) m = i; }
-    var ok = {}; while (m >= 0) { ok[m] = 1; m = A[m]; } T.forEach(function(x, k) { if (ok[k]) g.N.push(x); else if (ok[k - 1] && ok[k + 1] && T[k + 1].n === T[k - 1].n + 2) g.N.push({ n: T[k - 1].n + 1, p: x.p, lido: x.n }); else if (x.p.tag === 'p' && !x.p.at) (g.resto = g.resto || []).push(x.p); }); g.max = g.N.reduce(function(a, x) { return Math.max(a, x.n); }, 0); });
+    var ok = {}; while (m >= 0) { ok[m] = 1; m = A[m]; } T.forEach(function(x, k) { if (ok[k]) g.N.push(x); else if (ok[k - 1] && ok[k + 1] && T[k + 1].n === T[k - 1].n + 2) g.N.push({ n: T[k - 1].n + 1, p: x.p, lido: x.n }); else if (x.p.tag === 'p' && !x.p.at) (g.resto = g.resto || []).push(x.p); }); g.max = g.N.reduce(function(a, x) { return Math.max(a, x.n); }, 0);
+    // ANTES: a nota com o número mal lido ("44, Calderone’s brother…") ou perdido ("A typical solution…", entre a 14 e a 16) ficava fora da lista, e a chamada dela sem ligação. AGORA: se falta um número só e há um
+    // parágrafo só em que a nota pode começar, é ele. Só ganha número e endereço se o texto do livro chama essa nota
+    for (i = g.N.length - 1; i > 0; i--) { var n1 = g.N[i - 1], n2 = g.N[i]; if (n2.n - n1.n !== 2) continue; var v = n1.n + 1, E = (g.resto || []).filter(function(p) { return p.a > n1.p.a && p.a < n2.p.a; }).sort(function(a, b) { return a.a - b.a; }), c1 = E.filter(function(p) { return new RegExp('^\\W{0,2}' + v + '\\s?[,;:]?\\s*["“(]?[A-ZÀ-Þ]').test(p.t); });
+      if (!c1.length) { var ant = n1.p.t; c1 = E.filter(function(p) { var r = /[.!?)\]”"’]$/.test(ant) && /^["“(]?[A-ZÀ-Þ]/.test(p.t) && !/^\W?\d/.test(p.t); ant = p.t; return r; }); if (c1.length === 1) c1[0].sem = 1; }
+      if (c1.length !== 1) continue; g.N.splice(i, 0, { n: v, p: c1[0], sem: c1[0].sem }); g.resto.splice(g.resto.indexOf(c1[0]), 1); } });
   G = G.filter(function(g) { return g.N.length; }); if (!G.length) return 0;
   // chamadas ainda soltas, na ordem do livro
   corpo.forEach(function(k) { k.ch = []; var h = chapters[k.ci].html, m, re = /<sup>\(?(\d{1,3})\)?<\/sup>/g; re.lastIndex = k.a; while ((m = re.exec(h)) && m.index < k.b) { var antes = h.slice(Math.max(0, m.index - 140), m.index); if (/<a [^>]*noteref[^>]*>$/.test(antes)) continue; if (h.lastIndexOf('<div class="page-footnotes">', m.index) > h.lastIndexOf('</div>', m.index)) continue; k.ch.push({ n: +m[1], ci: k.ci, a: m.index, b: m.index + m[0].length }); } });
@@ -12722,7 +12733,7 @@ function ligarNotasDoFim(chapters) {
   pares.forEach(function(x) { var s = ++_endnoteSeq, id = 'fim-' + s + '-' + x.x.n, vt = 'volta-' + s; x.x.id = id; x.x.vt = (x.c.ci === x.g.ci ? '' : arq(x.c.ci)) + '#' + vt; mud[x.c.ci].push({ a: x.c.a, b: x.c.b, f: function(h) { return '<a epub:type="noteref" class="noteref" id="' + vt + '" href="' + (x.c.ci === x.g.ci ? '' : arq(x.g.ci)) + '#' + id + '">' + h + '</a>'; } }); });
   G.forEach(function(g) { var usado = g.N.some(function(x) { return x.id; }); if (!usado) return;
     g.N.forEach(function(x) { mud[g.ci].push({ a: x.p.a, b: x.p.b, f: function(h) { var at = (/^<\w+([^>]*)>/.exec(h) || [])[1] || ''; if (x.p.tag === 'p' && !at) h = '<p class="footnote">' + h.slice(3); if (!x.id) return h;
-      if (/^<\w+[^>]*\sid="/.test(h)) h = h.replace(/(^<\w+[^>]*?)\sid="[^"]*"/, '$1'); h = h.replace(/^<(\w+)/, '<$1 id="' + x.id + '"'); return h.replace(/^((?:<[^>]+>|[^\w<À-ÿ])*)(\d{1,3})/, '$1<a class="volta" href="' + x.vt + '">$2</a>'); } }); });
+      if (/^<\w+[^>]*\sid="/.test(h)) h = h.replace(/(^<\w+[^>]*?)\sid="[^"]*"/, '$1'); h = h.replace(/^<(\w+)/, '<$1 id="' + x.id + '"'); if (x.sem) return h.replace(/^(<\w+[^>]*>)/, '$1<a class="volta" href="' + x.vt + '">' + x.n + '</a>. '); return h.replace(/^((?:<[^>]+>|[^\w<À-ÿ])*)(\d{1,3})/, '$1<a class="volta" href="' + x.vt + '">$2</a>'); } }); });
     (g.resto || []).forEach(function(p) { mud[g.ci].push({ a: p.a, b: p.b, f: function(h) { return '<p class="footnote">' + h.slice(3); } }); }); });
   chapters.forEach(function(c, ci) { mud[ci].sort(function(a, b) { return b.a - a.a; }).forEach(function(m) { c.html = c.html.slice(0, m.a) + m.f(c.html.slice(m.a, m.b)) + c.html.slice(m.b); }); });
   return pares.length;

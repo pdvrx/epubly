@@ -9,13 +9,15 @@ var ALT = 48, VAZIO = '\u0000';
 function med(v) { v = v.slice().sort(function (a, b) { return a - b; }); return v[v.length >> 1]; }
 
 // Marcas que flutuam na linha l, entre x0 e x1, com a tinta clara também. Cada uma: caixa, as aspas que vêm coladas antes dela (asp) e onde é o chão (pe)
-function marcas(g, W, H, l, x0, x1) {
+// claro: até que tom de cinza é tinta. Número de traço fino perde um pedaço no tom de sempre (o "7" ficava sem a perna)
+function marcas(g, W, H, l, x0, x1, claro) {
+  claro = claro || 212;
   var hx = l.hx, f = (l.base[1] - l.base[0]) / Math.max(1, l.b.x1 - l.b.x0), x, y, out = [];
   x0 = Math.max(0, Math.round(x0)); x1 = Math.min(W, Math.round(x1)); var w = x1 - x0; if (w < 4) return out;
   function reta(x) { return l.base[0] + (x - l.b.x0) * f; }
   var topo = Math.max(0, Math.round(Math.min(reta(x0), reta(x1)) - hx * 2.7)), h = Math.min(H, Math.round(Math.max(reta(x0), reta(x1)) + hx * 1)) - topo; if (h < 4) return out;
   var V = new Uint8Array(w * h), fila = [], M = [];
-  for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[(topo + y) * W + x0 + x] < 212) V[y * w + x] = 1;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (g[(topo + y) * W + x0 + x] < claro) V[y * w + x] = 1;
   for (var k = 0; k < V.length; k++) { if (V[k] !== 1) continue; var m = { x0: w, x1: 0, y0: h, y1: 0, n: 0, t: 255 }; fila.push(k); V[k] = 2;
     while (fila.length) { var q = fila.pop(), a = q % w, b = (q - a) / w, tom = g[(topo + b) * W + x0 + a]; m.n++; if (tom < m.t) m.t = tom; if (a < m.x0) m.x0 = a; if (a > m.x1) m.x1 = a; if (b < m.y0) m.y0 = b; if (b > m.y1) m.y1 = b;
       for (var dy = -1; dy < 2; dy++) for (var dx = -1; dx < 2; dx++) { var c = a + dx, d = b + dy; if (c < 0 || d < 0 || c >= w || d >= h) continue; var r = d * w + c; if (V[r] === 1) { V[r] = 2; fila.push(r); } } }
@@ -33,7 +35,9 @@ function marcas(g, W, H, l, x0, x1) {
   var D = A.filter(function (m) { return m.h >= hx * 0.52; }), P = A.filter(function (m) { return m.h < hx * 0.52 && m.h > hx * 0.2 && m.n > 5; }), G = [];
   D = D.filter(function (u) {
     // alto de letra partida, e o "?" e o "!", que têm o ponto debaixo do traço
-    return !M.some(function (m) { return m !== u && m.y0 > u.y0 + 2 && m.y1 > u.b - hx * 0.2 && m.y1 < u.b + hx * 0.6 && m.h > hx * 0.12 && Math.min(m.x1, u.x1) - Math.max(m.x0, u.x0) > Math.min(m.w, u.w) * 0.5; }); });
+    return !M.some(function (m) { return m !== u && m.y0 > u.y0 + 2 && m.y1 > u.b - hx * 0.2 && m.y1 < u.b + hx * 0.6 && m.h > hx * 0.12 && Math.min(m.x1, u.x1) - Math.max(m.x0, u.x0) > Math.min(m.w, u.w) * 0.5
+      // (ANTES: a vírgula debaixo do fim do número, "reses”³,", fazia dele um "?". AGORA: o ponto do "?" fica no meio, a vírgula fica para o lado)
+      && (m.h > hx * 0.6 || Math.abs(m.x0 + m.x1 - u.x0 - u.x1) / 2 < u.w * 0.35); }); });
   D.forEach(function (m) { var u = G[G.length - 1]; if (u && m.x0 - u.x1 < hx * 0.66 && Math.min(u.y1, m.y1) - Math.max(u.y0, m.y0) > Math.min(u.y1 - u.y0, m.h) * 0.4) { u.p.push(m); u.x1 = Math.max(u.x1, m.x1); u.y0 = Math.min(u.y0, m.y0); u.y1 = Math.max(u.y1, m.y1); } else G.push({ p: [m], x0: m.x0, x1: m.x1, y0: m.y0, y1: m.y1, b: m.b }); });
   // aspas coladas no número ('occur.”23'): são mais baixas do que ele e acabam mais alto. Saem do bloco, dos dois lados. Quando a diferença é pequena pode ser
   // também algarismo antigo, de altura desigual: o bloco vai das duas formas
@@ -41,12 +45,17 @@ function marcas(g, W, H, l, x0, x1) {
     [0.78, 0.93].forEach(function (k) { var p = u.p.slice(), asp = 0, iv; function miuda(m) { return m !== alto && m.h < alto.h * k && m.y1 < alto.y1 - hx * 0.08; }
       while (p.length > 1 && miuda(p[0])) { iv = iv == null ? p[0].x0 : iv; p.shift(); asp++; } while (p.length > 1 && miuda(p[p.length - 1])) p.pop();
       if (!v.length || v[0].p.length !== p.length) v.push({ p: p, asp: asp, iv: iv, b: u.b }); }); return v; }));
+  // ANTES: o número encostado nas aspas ("reses”³") era uma mancha só, larga demais para ser lida. AGORA: a mancha larga também vai cortada onde a tinta é mais rala, só com a parte da direita
+  G.slice().forEach(function (u) { var m = u.p[0]; if (u.p.length > 2 || m.w < m.h * 0.8 || m.w > m.h * 2 || m.h < hx * 0.5) return; var mn = 1e9, mx = 0, cl = -1, c, j, de = Math.round(m.w * 0.3), ate = Math.round(m.w * 0.72);
+    for (c = 0; c < m.w; c++) { var s = 0; for (j = m.y0; j <= m.y1; j++) s += Math.max(0, 200 - g[(topo + j) * W + x0 + m.x0 + c]); if (s > mx) mx = s; if (c >= de && c <= ate && s < mn) { mn = s; cl = c; } }
+    if (cl < 0 || mn > mx * 0.4) return; var y0 = m.y1, y1 = m.y0; for (c = cl + 1; c < m.w; c++) for (j = m.y0; j <= m.y1; j++) if (g[(topo + j) * W + x0 + m.x0 + c] < 200) { if (j < y0) y0 = j; if (j > y1) y1 = j; } if (y1 - y0 + 1 < hx * 0.5) return;
+    var n = { x0: m.x0 + cl + 1, x1: m.x1, y0: y0, y1: y1, n: m.n, t: m.t, b: m.b }; n.w = n.x1 - n.x0 + 1; n.h = y1 - y0 + 1; G.push({ p: [n].concat(u.p.slice(1)), asp: 1, iv: m.x0, b: u.b }); });
   G.forEach(function (u) { var p = u.p, asp = u.asp, iv = u.iv;
     u.x0 = p[0].x0; u.x1 = Math.max.apply(null, p.map(function (m) { return m.x1; })); u.y0 = Math.min.apply(null, p.map(function (m) { return m.y0; })); u.y1 = Math.max.apply(null, p.map(function (m) { return m.y1; }));
     if (u.x1 - u.x0 < hx * 0.1 || u.x1 - u.x0 > hx * 2.6) return; var alt = u.y1 - u.y0 + 1;
     P.forEach(function (m) { if (m.x1 <= (iv == null ? u.x0 : iv) + 1 && u.x0 - m.x1 < hx * 1 && m.y0 < u.y0 + alt * 0.6) { asp++; iv = iv == null ? m.x0 : Math.min(iv, m.x0); } });
     // quanto falta até a letra seguinte e a anterior, das que pisam na linha: o apóstrofo de "Play's" tem letra colada dos dois lados, a chamada não
-    var dep = 99, ant = 99, xe = iv == null ? u.x0 : iv; M.forEach(function (m) { if (m.y1 < u.b - hx * 0.3) return; if (m.x0 > u.x1 - 1 && m.h > hx * 0.6) dep = Math.min(dep, (m.x0 - u.x1) / hx); if (m.x1 < xe + hx * 0.25) ant = Math.min(ant, (xe - m.x1) / hx); });
+    var dep = 99, ant = 99, xe = iv == null ? u.x0 : iv; M.forEach(function (m) { if (m.y1 < u.b - hx * 0.3) return; if (m.x0 > u.x1 - 1 && m.h > hx * 0.6 && m.y0 < u.b - hx * 0.5) dep = Math.min(dep, (m.x0 - u.x1) / hx); if (m.x1 < xe + hx * 0.25) ant = Math.min(ant, (xe - m.x1) / hx); });
     out.push({ x0: x0 + u.x0, x1: x0 + u.x1, y0: topo + u.y0, y1: topo + u.y1, pe: topo + u.b, hx: hx, q: p.length, asp: asp, alt: alt / hx, sob: (u.b - u.y1) / hx, dep: dep, ant: ant }); });
   return out;
 }
@@ -89,14 +98,19 @@ function medir(T, vistas) {
 }
 function noTrecho(x, pi, li, q) { return !(pi < x.de[0] || pi > x.ate[0] || pi === x.de[0] && (li < x.de[1] || li === x.de[1] && q.x0 < x.de[2]) || pi === x.ate[0] && (li > x.ate[1] || li === x.ate[1] && q.x0 > x.ate[2])); }
 // vistas: [{ pi, li, q: marca, r: o que o segundo leitor achou }]. Devolve as chamadas achadas: [{ n, pi, li, q }]
-function decidir(r, faltas, vistas, regua) {
+// ANTES: livro de algarismo antigo, em que o "1" é desenhado como um "I" pequeno: o leitor dizia "I", e a chamada não era achada. AGORA: se as outras chamadas 1 do livro também são lidas assim, vale
+function umComoI(T, vistas) { var i = 0, t = 0; T.forEach(function (c) { if (c.n !== 1) return; vistas.forEach(function (v) { if (v.pi !== c.pg || v.li !== c.li || v.q.x0 > c.x1 || v.q.x1 < c.x0) return; t++; if (/^[Il|]$/.test(texto(v.r))) i++; }); }); return i > 2 && i > t * 0.3; }
+function decidir(r, faltas, vistas, regua, comoI) {
   var C = [], usadas = [];
   faltas.forEach(function (x) { var n = String(x.n), K = [];
     vistas.forEach(function (v) { var P = r.paginas[v.pi].corpoL[v.li].p;
       // chamada vem depois de uma palavra, numa linha de texto: o "1" do número da página "291" e o número no começo da linha não são chamadas
       if (!P.some(function (w) { return !w.nota && /[A-Za-zÀ-ÿ]{2}/.test(w.t); }) || !P.some(function (w) { return !w.nota && (w.b.x0 + w.b.x1) / 2 < v.q.x0; })) return;
-      if (!noTrecho(x, v.pi, v.li, v.q)) return; var t = texto(v.r), c = chance(v.r, n) - (t ? chance(v.r, t) : 0); if (cabe(v.q, x.n, regua, c)) K.push({ x: x, v: v, c: c, t: t }); });
-    K.sort(function (a, b) { return b.c - a.c; }); var k = K[0]; if (!k || k.c < (n.length > 1 && n !== '11' ? -2.5 : regua ? -1.2 : -0.5) || K.some(function (o) { return o.c > k.c - 4 && !(o.v.pi === k.v.pi && o.v.li === k.v.li && o.v.q.x0 <= k.v.q.x1 && o.v.q.x1 >= k.v.q.x0); })) return;   // dois lugares possíveis: fica como estava
+      if (!noTrecho(x, v.pi, v.li, v.q)) return; var t = texto(v.r), c = chance(v.r, n) - (t ? chance(v.r, t) : 0); if (comoI && n === '1' && /^[Il|]$/.test(t)) c = Math.max(c, -0.5); // chamada entre parênteses: "cega. (1)"
+      if (t === '(' + n + ')' && v.q.alt > 0.7 && v.q.alt < 1.7 && v.q.sob > 0.15) { K.push({ x: x, v: v, c: 0, t: t }); return; } if (cabe(v.q, x.n, regua, c)) K.push({ x: x, v: v, c: c, t: t }); });
+    // a mesma marca vista a partir de duas linhas (o leitor partiu uma em pedaços: "view." e "vie 1]") é um lugar só: fica com a linha em que a palavra de antes foi bem lida
+    var firme = function (o) { var P = r.paginas[o.v.pi].corpoL[o.v.li].p.filter(function (w) { return !w.nota && (w.b.x0 + w.b.x1) / 2 < o.v.q.x0; }); return P.length ? P[P.length - 1].c || 0 : 0; }, mesma = function (o, k) { var a = o.v.q, b = k.v.q; return o.v.pi === k.v.pi && a.x0 <= b.x1 && a.x1 >= b.x0 && a.y0 <= b.y1 && a.y1 >= b.y0; };
+    K.sort(function (a, b) { return mesma(a, b) && a.v.li !== b.v.li && Math.abs(a.c - b.c) < 2 ? firme(b) - firme(a) || b.c - a.c : b.c - a.c; }); var k = K[0]; if (!k || k.c < (n.length > 1 && n !== '11' ? -2.5 : regua ? -1.2 : -0.5) || K.some(function (o) { return o.c > Math.max(k.c - 4, -4) && !mesma(o, k); })) return;   // dois lugares possíveis: fica como estava
     C.push(k); });
   C.sort(function (a, b) { return b.c - a.c; }); var out = [];
   C.forEach(function (k) { if (usadas.indexOf(k.v) >= 0) return; usadas.push(k.v); out.push({ n: k.x.n, x: k.x, pi: k.v.pi, li: k.v.li, q: k.v.q, c: k.c }); });
@@ -104,7 +118,8 @@ function decidir(r, faltas, vistas, regua) {
 }
 // O fim da palavra sem o que o leitor pôs no lugar da chamada: '(QCA)."”' -> '(QCA).'; asp: aspas que existem mesmo ali, antes do número
 function semResto(t, n, asp) {
-  var o = t, s = String(n), dupla = /["“”]/; for (;;) { var c = t.slice(-1), a = t.slice(-2, -1); if (t.length < 2) return o;
+  var o = t, s = String(n), dupla = /["“”]/, pc = /^(.*[A-Za-zÀ-ÿ.,;:!?]['’"“”])%([.,;:]?)$/.exec(t); if (pc) return pc[1] + pc[2];   // 'reses”³,' lido 'reses”%,'
+  for (;;) { var c = t.slice(-1), a = t.slice(-2, -1); if (t.length < 2) return o;
     if (/["“”'’‘*°º^~`´§]/.test(c) || /\d/.test(c) && s.indexOf(c) >= 0 && /[^\dA-Za-zÀ-ÿ]/.test(a) || /[!?]/.test(c) && /[.,;:)\]”"][!?]*$/.test(t.slice(0, -1)) || /[.,;:]/.test(c) && /[\d"“”'’*°º]/.test(a) && /[.,;:!?)]["“”'’*°º]*\d*$/.test(t.slice(0, -1)) && /\d|["“”'’*°º]/.test(a) && !/[A-Za-zÀ-ÿ]\d*$/.test(t.slice(0, -1)) && !/\d\d$/.test(t.slice(0, -1))) { t = t.slice(0, -1); continue; } break; }
   if (!/[A-Za-zÀ-ÿ0-9]/.test(t)) return o;
   var f = /^(.*[A-Za-zÀ-ÿ)\]][.,;:!?…]+["“”’])[^"“”’]{1,3}[.,]?["“”’]?$/.exec(o); if (asp && f && /\d/.test(o.slice(f[1].length))) t = f[1].slice(0, -1);   // 'truth."s9.”' com a nota 59
@@ -126,9 +141,16 @@ function anotar(L, l, q, n) {
 }
 // As marcas que vale guardar, na página que está sendo lida: [{ l: linha, q: marca }]. Aspas, acento solto e apóstrofo no meio da palavra ficam de fora
 function procurar(g, W, H, linhas) {
-  var out = []; linhas.forEach(function (l) { if (!l.base || !(l.hx > 4) || !l.p.some(function (w) { return !w.nota && /[A-Za-zÀ-ÿ]{2}/.test(w.t); })) return;
-    marcas(g, W, H, l, l.b.x0 - l.hx, l.b.x1 + l.hx * 3.6).forEach(function (q) { var r = (q.x1 - q.x0 + 1) / (q.y1 - q.y0 + 1);
-      if (q.alt < 0.66 || q.alt > 1.6 || q.sob < 0.2 || q.sob > 1.2 || q.dep < 0.22 || q.ant > 1.3 || r < 0.12 || r > 3 || q.q > 4 || !l.p.some(function (w) { return !w.nota && (w.b.x0 + w.b.x1) / 2 < q.x0; })) return; out.push({ l: l, q: q }); }); });
+  // ANTES: numa linha de uma palavra só ("things.³⁴") a altura da letra sai errada, e o número parecia grande demais para ser chamada. AGORA: ali vale a altura das linhas vizinhas
+  var T = linhas.filter(function (l) { return l.base && l.p.length > 3; });
+  function vizinha(l) { if (l.p.length > 2 || T.length < 4) return l.hx; var y = l.base[0], V = T.slice().sort(function (a, b) { return Math.abs(a.base[0] - y) - Math.abs(b.base[0] - y); }).slice(0, 3).map(function (o) { return o.hx; }), m = med(V); return Math.max.apply(null, V) < Math.min.apply(null, V) * 1.15 && Math.abs(l.hx / m - 1) > 0.15 && Math.abs(l.hx / m - 1) < 0.5 ? m : l.hx; }
+  var out = []; linhas.forEach(function (lo) { var l = lo; if (!l.base || !(l.hx > 4) || !l.p.some(function (w) { return !w.nota && /[A-Za-zÀ-ÿ]{2}/.test(w.t); })) return;
+    var hv = vizinha(l); if (hv !== l.hx) l = { b: l.b, base: l.base, p: l.p, hx: hv };
+    var V = marcas(g, W, H, l, l.b.x0 - l.hx, l.b.x1 + l.hx * 3.6);
+    // de novo, com a tinta mais clara: só o que muda de tamanho
+    marcas(g, W, H, l, l.b.x0 - l.hx, l.b.x1 + l.hx * 3.6, 234).forEach(function (q) { var d = l.hx * 0.12; if (!V.some(function (o) { return Math.abs(o.x0 - q.x0) < d && Math.abs(o.x1 - q.x1) < d && Math.abs(o.y0 - q.y0) < d && Math.abs(o.y1 - q.y1) < d; })) V.push(q); });
+    V.forEach(function (q) { var r = (q.x1 - q.x0 + 1) / (q.y1 - q.y0 + 1);
+      if (q.alt < 0.66 || q.alt > 1.6 || q.sob < 0.2 || q.sob > 1.2 || q.dep < 0.22 || q.ant > 1.3 || r < 0.12 || r > 3 || q.q > 4 || !l.p.some(function (w) { return !w.nota && (w.b.x0 + w.b.x1) / 2 < q.x0; })) return; if (!out.some(function (o) { return o.l === lo && o.q.x0 === q.x0 && o.q.x1 === q.x1 && o.q.y0 === q.y0 && o.q.y1 === q.y1; })) out.push({ l: lo, q: q }); }); });
   return out;
 }
 // Guarda a leitura da marca junto da linha, em pouco espaço: para cada passo do leitor, as quatro letras mais prováveis e quanto
@@ -177,9 +199,9 @@ function guardarGrande(x, lido) {
 function olhar(r, lacunas) {
   var faltas = r.faltas, vistas = [], T = r.chamadas.slice(), achadas = [];
   r.paginas.forEach(function (pg, pi) { pg.corpoL.forEach(function (l, li) { ((l.de || l).mk || []).forEach(function (m) { vistas.push({ pi: pi, li: li, q: m, r: abrir(m) }); }); }); });
-  var regua = medir(T, vistas);
+  var regua = medir(T, vistas), comoI = umComoI(T, vistas);
   for (var volta = 0; volta < 4 && faltas.length; volta++) {
-    var A = decidir(r, faltas, vistas, regua).filter(function (x) { var pg = r.paginas[x.pi]; return anotar(pg.origem || pg.l.map(function (l) { return l.de || l; }), pg.corpoL[x.li].de, x.q, x.n); }); if (!A.length) break;
+    var A = decidir(r, faltas, vistas, regua, comoI).filter(function (x) { var pg = r.paginas[x.pi]; return anotar(pg.origem || pg.l.map(function (l) { return l.de || l; }), pg.corpoL[x.li].de, x.q, x.n); }); if (!A.length) break;
     A.forEach(function (x) { vistas = vistas.filter(function (v) { return !(v.pi === x.pi && v.li === x.li && v.q.x0 <= x.q.x1 && v.q.x1 >= x.q.x0); }); faltas = faltas.filter(function (f) { return f !== x.x; }); T.push({ n: x.n, pg: x.pi, li: x.li, x0: x.q.x0, x1: x.q.x1 }); achadas.push(x); });
     T.sort(function (a, b) { return a.pg - b.pg || a.li - b.li || a.x0 - b.x0; }); if (!regua) regua = medir(T, vistas);
     // o trecho de cada número que ainda falta encolhe: fica entre a chamada de antes e a de depois
@@ -188,6 +210,6 @@ function olhar(r, lacunas) {
   }
   return { achadas: achadas, regua: regua, vistas: vistas, faltas: faltas };
 }
-var api = { procurar: procurar, recorte: recorte, guardar: guardar, grandes: grandes, recorteGrande: recorteGrande, guardarGrande: guardarGrande, olhar: olhar, chance: chance, cabe: cabe, noTrecho: noTrecho, abrir: abrir, semResto: semResto };
+var api = { procurar: procurar, recorte: recorte, guardar: guardar, grandes: grandes, recorteGrande: recorteGrande, guardarGrande: guardarGrande, olhar: olhar, umComoI: umComoI, chance: chance, cabe: cabe, noTrecho: noTrecho, abrir: abrir, semResto: semResto };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.EpublyOlhada = api;
 })(typeof self !== 'undefined' ? self : this);
